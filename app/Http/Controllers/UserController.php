@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\UserRequest;
+use App\Models\Dealership;
+use App\Models\Department;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Http\Request;
+use Spatie\Permission\Models\Role;
+
+class UserController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        return view('users.index');
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+        $roles = Role::where('name', '!=', 'Super-Admin')->get();
+        $departments = Department::all();
+        return view('users.form', compact('roles', 'departments'));
+    }
+
+    /**
+     * administrator a newly created resource in storage.
+     */
+    public function store(UserRequest $request)
+    {
+        // if ($request->user()->cannot('create_administrators')) {
+        //     abort(403);
+        // }
+        $data = $request->validated();
+        $roles = Role::whereIn('id', $data['roles'])->get();
+        $user = User::create($data);
+        $user->update([
+            'password' => Hash::make($request->password),
+        ]);
+
+        $user->syncRoles($roles->pluck('name')->toArray());
+        $user->departments()->attach($data['departments']);
+        $user->addImage($data['image']);
+
+        if ($data['status'] == 'fired') {
+            $user->delete();
+        }
+
+        return redirect()->route('users.index')->with('success', 'Пользователь создан');
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(User $user)
+    {
+        //
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(User $user)
+    {
+        $roles = Role::where('name', '!=', 'Super-Admin')->get();
+        $departments = Department::all();
+        return view('users.form', compact('user', 'roles', 'departments'));
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(UserRequest $request, User $user)
+    {
+        // if ($request->user()->cannot('edit_administrators')) {
+        //     abort(403);
+        // }
+        $data = $request->validated();
+        $roles = Role::whereIn('id', $data['roles'])->get();
+
+        $user->update($data);
+        if ($request->password) {
+            $user->update([
+                'password' => Hash::make($request->password)
+            ]);
+        }
+
+        // Handle image separately
+        if (isset($data['image'])) {
+            // Only process if it's a new image (base64)
+            if (str_starts_with($data['image'], 'data:image')) {
+                $user->addImage($data['image']);
+            }
+            unset($data['image']);
+        }
+
+        $user->departments()->sync($data['departments']);
+        $user->syncRoles($roles->pluck('name')->toArray());
+
+        if ($data['status'] == 'fired' && !$user->trashed()) {
+            $user->delete();
+        }
+
+        if ($data['status'] != 'fired' && $user->trashed()) {
+            $user->restore();
+        }
+
+        return redirect()->route('users.index')->with('success', 'Пользователь успешно отредактирован');
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Request $request, User $user)
+    {
+        // if ($request->user()->cannot('delete_administrators')) {
+        //     abort(403);
+        // }
+        $user->delete();
+        return redirect()->route('users.index')->with('success', 'Пользователь удален');
+    }
+
+    public function list(Request $request)
+    {
+        $start = $request->get('start', 0);
+        $length = $request->get('length', 1);
+        $search = $request->get('search', ['value' => null])['value'];
+        $name = $request->get('name', null);
+        $surname = $request->get('surname', null);
+        $middle_name = $request->get('middle_name', null);
+        $page = $start / $length + 1;
+        $per_page = $length;
+
+        $users = User::when($search, function ($query) use ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%');
+                $q->orWhere('username', 'like', '%' . $search . '%');
+                $q->orWhere('phone', 'like', '%' . $search . '%');
+                $q->orWhere('email', 'like', '%' . $search . '%');
+            });
+        })
+            ->when($name, function ($query) use ($name) {
+                $query->where('name', 'like', '%' . $name . '%');
+            })
+            ->when($surname, function ($query) use ($surname) {
+                $query->where('surname', 'like', '%' . $surname . '%');
+            })
+            ->when($middle_name, function ($query) use ($middle_name) {
+                $query->where('middle_name', 'like', '%' . $middle_name . '%');
+            })
+            ->withTrashed()
+            // ->whereHas('roles', function ($q) {
+            //     $q->where('name', '!=', 'Super-Admin');
+            // })
+            ->latest()
+            ->paginate($per_page, ['*'], 'page', $page);
+
+        $data = [
+            'draw' => $request->get('draw'),
+            'recordsTotal' => $users->total(),
+            'recordsFiltered' => $users->total(),
+            'data' => $this->parseUsers($users)
+        ];
+
+        return response()->json($data);
+    }
+
+    public function parseUsers($users)
+    {
+        $data = [];
+        foreach ($users as $user) {
+            $data[] = [
+                view('users.components.name-column', compact('user'))->render(),
+                $user->username,
+                // view('users.components.image-column', compact('user'))->render(),
+                view('users.components.role-column', compact('user'))->render(),
+                view('users.components.status-column', compact('user'))->render(),
+                $user->created_at->format('d.m.Y'),
+                view('users.components.more-button', compact('user'))->render()
+            ];
+        }
+
+        return $data;
+    }
+}
