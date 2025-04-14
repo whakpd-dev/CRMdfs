@@ -2,7 +2,7 @@
     <div class="sidebar-header">
 
         <a href="{{ route('index') }}" class="sidebar-brand">
-            se<span>LL</span>
+            task<span>ER</span>
         </a>
         <div class="sidebar-toggler not-active">
             <span></span>
@@ -13,11 +13,11 @@
     <div class="sidebar-body">
         <ul class="nav">
             @include('partials.sidebar.navItem', [
-                'name' => 'Дешборд',
+                'name' => 'Главное',
                 'routeName' => 'index',
                 'icon' => 'box',
             ])
-            <li class="nav-item nav-category">Главное</li>
+            <li class="nav-item nav-category">Меню</li>
 
 
             {{-- @include('partials.sidebar.navItem', [
