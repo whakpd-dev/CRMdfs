@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title')
-    Дешборд
+    Главное
 @endsection
 
 @section('content')
