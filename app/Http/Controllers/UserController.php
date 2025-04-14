@@ -48,7 +48,10 @@ class UserController extends Controller
 
         $user->syncRoles($roles->pluck('name')->toArray());
         $user->departments()->attach($data['departments']);
-        $user->addImage($data['image']);
+
+        if (isset($data['image'])) {
+            $user->addImage($data['image']);
+        }
 
         if ($data['status'] == 'fired') {
             $user->delete();
