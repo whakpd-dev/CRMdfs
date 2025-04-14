@@ -3,7 +3,7 @@
 
 <head>
     @include('layouts.sections.meta')
-    <title>@yield('title') | sell</title>
+    <title>@yield('title') | tasker</title>
     @include('layouts.sections.favicon')
     @include('layouts.sections.links')
     @stack('css')

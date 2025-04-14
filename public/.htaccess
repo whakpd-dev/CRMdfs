@@ -6,8 +6,8 @@
     RewriteEngine On
     
     # Set the base directory
-    RewriteCond %{REQUEST_URI} ^/sell/public/
-    RewriteRule ^sell/public/(.*)$ /sell/public/$1 [L]
+    RewriteCond %{REQUEST_URI} ^/tasker/public/
+    RewriteRule ^tasker/public/(.*)$ /tasker/public/$1 [L]
     
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .

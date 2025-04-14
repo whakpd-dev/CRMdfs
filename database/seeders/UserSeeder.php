@@ -18,7 +18,7 @@ class UserSeeder extends Seeder
         $user =   User::updateOrCreate([
             'name' => 'Admin',
             'username' => 'admin',
-            'email' => 'admin@sell.com',
+            'email' => 'admin@tasker.com',
             'phone' => '',
             'password' => bcrypt('12345678'),
         ]);
