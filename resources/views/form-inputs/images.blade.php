@@ -49,14 +49,14 @@
                     @endif
                 </div>
                 <div class="position-absolute m-1" style="top:0;right:0;">
-                    <form method="POST" action="{{ route('media.destroy', $file->id) }}" class="delete-media-form"
-                        data-file-id="{{ $file->id }}">
-                        @csrf
-                        @method('DELETE')
-                        <button type="button" class="btn-close bg-danger delete-media-btn"
-                            style="width: 18px; height: 18px; opacity: 0.8; border-radius: 50%;" aria-label="Delete"
-                            title="Delete file"></button>
-                    </form>
+                    <button type="button"
+                        class="btn-close bg-danger delete-media-btn"
+                        data-file-id="{{ $file->id }}"
+                        data-action="{{ route('media.destroy', $file->id) }}"
+                        data-csrf="{{ csrf_token() }}"
+                        style="width: 18px; height: 18px; opacity: 0.8; border-radius: 50%;"
+                        aria-label="Delete"
+                        title="Delete file"></button>
                 </div>
             </div>
         @endforeach
@@ -74,10 +74,9 @@
             document.querySelectorAll('.delete-media-btn').forEach(function(btn) {
                 btn.addEventListener('click', function(e) {
                     e.preventDefault();
-                    const form = btn.closest('form');
-                    const fileId = form.getAttribute('data-file-id');
-                    const action = form.getAttribute('action');
-                    const token = form.querySelector('input[name="_token"]').value;
+                    const fileId = btn.getAttribute('data-file-id');
+                    const action = btn.getAttribute('data-action');
+                    const token = btn.getAttribute('data-csrf');
                     if (confirm('Are you sure you want to delete this file?')) {
                         fetch(action, {
                                 method: 'DELETE',
@@ -89,7 +88,7 @@
                             .then(response => {
                                 if (response.ok) {
                                     // Remove the image container from the DOM
-                                    const container = form.closest('.image-container');
+                                    const container = btn.closest('.image-container');
                                     if (container) container.remove();
                                 } else {
                                     return response.json().then(data => {
