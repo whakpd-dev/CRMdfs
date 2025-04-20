@@ -29,7 +29,7 @@
 <div class="uploaded-files d-flex flex-wrap gap-3 my-3">
     @isset($files)
         @foreach ($files as $file)
-            <div class="position-relative" style="width: 100px;">
+            <div class="position-relative image-container" style="width: 100px;">
                 <div class="file-preview rounded overflow-hidden bg-white shadow-sm"
                     style="height: 100px; transition: all 0.2s ease;">
                     @if (Str::startsWith($file->mime_type, 'image/'))
@@ -48,12 +48,12 @@
                         </div>
                     @endif
                 </div>
-                <div class=" position-absolute  m-1" style="top:0;right:0;">
-
-                    <form method="POST" action="{{ route('media.destroy', $file->id) }}" class="delete-media-form">
+                <div class="position-absolute m-1" style="top:0;right:0;">
+                    <form method="POST" action="{{ route('media.destroy', $file->id) }}" class="delete-media-form"
+                        data-file-id="{{ $file->id }}">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" class="btn-close bg-danger "
+                        <button type="button" class="btn-close bg-danger delete-media-btn"
                             style="width: 18px; height: 18px; opacity: 0.8; border-radius: 50%;" aria-label="Delete"
                             title="Delete file"></button>
                     </form>
@@ -67,6 +67,42 @@
     <script>
         $(document).ready(function() {
             $('.dropify').dropify();
+        });
+    </script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.delete-media-btn').forEach(function(btn) {
+                btn.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const form = btn.closest('form');
+                    const fileId = form.getAttribute('data-file-id');
+                    const action = form.getAttribute('action');
+                    const token = form.querySelector('input[name="_token"]').value;
+                    if (confirm('Are you sure you want to delete this file?')) {
+                        fetch(action, {
+                                method: 'DELETE',
+                                headers: {
+                                    'X-CSRF-TOKEN': token,
+                                    'Accept': 'application/json',
+                                },
+                            })
+                            .then(response => {
+                                if (response.ok) {
+                                    // Remove the image container from the DOM
+                                    const container = form.closest('.image-container');
+                                    if (container) container.remove();
+                                } else {
+                                    return response.json().then(data => {
+                                        throw data;
+                                    });
+                                }
+                            })
+                            .catch(error => {
+                                alert('Failed to delete file.');
+                            });
+                    }
+                });
+            });
         });
     </script>
 @endpush
