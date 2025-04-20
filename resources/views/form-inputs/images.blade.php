@@ -48,14 +48,16 @@
                         </div>
                     @endif
                 </div>
-                <form method="POST" action="{{ route('media.destroy', $file->id) }}"
-                    class="delete-media-form position-absolute  m-1" style="top:0;right:0;">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn-close bg-danger "
-                        style="width: 18px; height: 18px; opacity: 0.8; border-radius: 50%;" aria-label="Delete"
-                        title="Delete file"></button>
-                </form>
+                <div class=" position-absolute  m-1" style="top:0;right:0;">
+
+                    <form method="POST" action="{{ route('media.destroy', $file->id) }}" class="delete-media-form">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn-close bg-danger "
+                            style="width: 18px; height: 18px; opacity: 0.8; border-radius: 50%;" aria-label="Delete"
+                            title="Delete file"></button>
+                    </form>
+                </div>
             </div>
         @endforeach
     @endisset
