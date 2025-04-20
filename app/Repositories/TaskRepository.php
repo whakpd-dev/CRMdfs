@@ -15,4 +15,5 @@ interface TaskRepository
     public function editData(Task $task);
     public function update(Task $task, TaskRequest $request);
     public function destroy($id);
+    public function complete(Task $task);
 }

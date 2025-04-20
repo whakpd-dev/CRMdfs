@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Schedule;
 use App\Models\User;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -15,6 +16,7 @@ return new class extends Migration
         Schema::create('tasks', function (Blueprint $table) {
             $table->id();
             $table->string('title');
+            $table->foreignIdFor(User::class, 'user_id')->nullable();
             $table->foreignIdFor(User::class, 'responsible_id')->nullable();
             $table->foreignIdFor(User::class, 'executor_id')->nullable();
             $table->text('description')->nullable();
@@ -27,6 +29,7 @@ return new class extends Migration
             $table->boolean('is_reviewed')->default(false);
             $table->foreignIdFor(User::class, 'reviewer_id')->nullable();
             $table->date('review_date')->nullable();
+            $table->foreignIdFor(Schedule::class, 'schedule_id')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });

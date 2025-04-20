@@ -17,15 +17,28 @@ class EloquentTaskRepository implements TaskRepository
         $start = $request->get('start', 0);
         $length = $request->get('length', 1);
         $search = $request->get('search', ['value' => null])['value'];
+        $cycling = $request->get('cycling', false);
+        $reviewed = $request->get('reviewed', false);
         $page = $start / $length + 1;
         $per_page = $length;
-
         $tasks = Task::when($search, function ($query) use ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                     ->orWhere('description', 'like', "%{$search}%");
             });
         })
+            ->when($cycling == true, function ($query) {
+                $query->has('schedule');
+            })
+            ->when($cycling == false, function ($query) {
+                $query->whereDoesntHave('schedule');
+            })
+            ->when($reviewed == true, function ($query) {
+                $query->where('is_reviewed', true);
+            })
+            ->when($reviewed == false, function ($query) {
+                $query->where('is_reviewed', false);
+            })
             ->latest()
             ->paginate($per_page, ['*'], 'page', $page);
 
@@ -58,6 +71,9 @@ class EloquentTaskRepository implements TaskRepository
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
 
+        $cycle = $data['cycle'] ?? null;
+        unset($data['cycle']);
+
         $task = Task::create($data);
 
         if (!empty($files)) {
@@ -74,6 +90,10 @@ class EloquentTaskRepository implements TaskRepository
             foreach ($subtasks as $subtask) {
                 $task->subtasks()->create($subtask);
             }
+        }
+
+        if ($cycle) {
+            $schedule = $task->schedule()->create(['cycle' => $cycle]);
         }
 
         return $task;
@@ -104,6 +124,9 @@ class EloquentTaskRepository implements TaskRepository
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
 
+        $cycle = $data['cycle'] ?? null;
+        unset($data['cycle']);
+
         if (!empty($files)) {
             foreach ($files as $file) {
                 $task->addMedia($file)->toMediaCollection('tasks');
@@ -121,6 +144,10 @@ class EloquentTaskRepository implements TaskRepository
                     $task->subtasks()->create($subtask);
                 }
             }
+        }
+
+        if ($cycle) {
+            $schedule = $task->schedule()->updateOrCreate(['task_id' => $task->id], ['cycle' => $cycle]);
         }
 
         return $task;
@@ -142,6 +169,8 @@ class EloquentTaskRepository implements TaskRepository
         foreach ($tasks as $task) {
             $data[] = [
                 $task->title,
+                $task->created_at->format('d.m.Y H:i'),
+                view('tasks.components.cycle', compact('task'))->render(),
                 view('tasks.components.more-button', compact('task'))->render()
             ];
         }
@@ -157,5 +186,21 @@ class EloquentTaskRepository implements TaskRepository
             'statuses' => Task::STATUSES,
             'priorities' => Task::PRIORITIES
         ];
+    }
+
+    public function complete(Task $task)
+    {
+
+        if ($task->needs_review && ($task->user_id !== auth()->id())) {
+            return false;
+        }
+
+        $task->update([
+            'reviewer_id' => auth()->id(),
+            'review_date' => now(),
+            'is_reviewed' => true
+        ]);
+
+        return true;
     }
 }

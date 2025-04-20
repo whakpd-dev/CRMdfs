@@ -20,6 +20,10 @@ class TaskRequest extends FormRequest
         if (!$this->exists('needs_review')) {
             $this->merge(['needs_review' => false]);
         }
+
+        if (!$this->isMethod('PUT') && !$this->isMethod('PATCH')) {
+            $this->merge(['user_id' => auth()->id()]);
+        }
     }
 
     /**
@@ -46,6 +50,8 @@ class TaskRequest extends FormRequest
             'files.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx,zip',
             'subtasks' => 'nullable|array',
             'subtasks.*.title' => 'nullable|string',
+            'cycle' => 'nullable|integer',
+            'user_id' => 'nullable|exists:users,id',
         ];
     }
 }

@@ -45,12 +45,18 @@ class TaskController extends Controller
 
     public function edit(Task $task)
     {
+        if ($task->schedule_id) {
+            return redirect()->route('tasks.index')->with('error', 'Нельзя редактировать задачу, связанную с графиком');
+        }
         $editData = $this->taskRepository->editData($task);
         return view('tasks.form', $editData);
     }
 
     public function update(Task $task, TaskRequest $request)
     {
+        if ($task->schedule_id) {
+            return redirect()->route('tasks.index')->with('error', 'Нельзя редактировать задачу, связанную с графиком');
+        }
         $this->taskRepository->update($task, $request);
         try {
             return redirect()->route('tasks.index')->with('success', 'Задача успешно обновлена');
@@ -66,6 +72,19 @@ class TaskController extends Controller
             return redirect()->route('tasks.index')->with('success', 'Задача успешно удалена');
         } catch (Exception $e) {
             return redirect()->back()->with('error', 'Не удалось удалить задачу');
+        }
+    }
+
+    public function complete(Task $task)
+    {
+        try {
+            $result = $this->taskRepository->complete($task);
+            if ($result) {
+                return redirect()->route('tasks.index')->with('success', 'Задача успешно завершена');
+            }
+            return redirect()->back()->with('error', 'Не удалось завершить задачу, У вас нет прав');
+        } catch (Exception $e) {
+            return redirect()->back()->with('error', 'Не удалось завершить задачу');
         }
     }
 }

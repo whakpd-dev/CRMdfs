@@ -31,7 +31,7 @@
 
             },
             ajax: {
-                url: "{{ route('tasks.list') }}",
+                url: "{{ route('tasks.list') }}?cycling={{ request()->get('cycling') ? 1 : 0 }}&reviewed={{ request()->get('reviewed') ? 1 : 0 }}",
                 data: function(d) {
                     return d;
                 }

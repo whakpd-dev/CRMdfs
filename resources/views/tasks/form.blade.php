@@ -22,7 +22,6 @@
     <div class="row">
         <div class="col-md-12 grid-margin stretch-card">
             <div class="card">
-
                 <div class="card-body">
                     <form method="post" action="{{ isset($task) ? route('tasks.update', $task->id) : route('tasks.store') }}"
                         enctype="multipart/form-data" autocomplete="off">
@@ -36,7 +35,7 @@
                                 @include('form-inputs.input', [
                                     'inputName' => 'title',
                                     'attrName' => 'title',
-                                    'attrValue' => isset($task) ? $task->title : null,
+                                    'attrValue' => isset($task) ? $task->title : request('title') ?? null,
                                     'label' => 'Название',
                                     'required' => true,
                                     'type' => 'text',
@@ -74,7 +73,9 @@
                                     'inputId' => 'responsible_id',
                                     'label' => 'Ответственный',
                                     'attrName' => 'responsible_id',
-                                    'attrValue' => isset($task) ? $task->responsible_id : null,
+                                    'attrValue' => isset($task)
+                                        ? $task->responsible_id
+                                        : request('responsible_id') ?? null,
                                     'inputName' => 'responsible_id',
                                     'required' => true,
                                 ])
@@ -84,13 +85,19 @@
                                     'inputId' => 'executor_id',
                                     'label' => 'Соисполнитель',
                                     'attrName' => 'executor_id',
-                                    'attrValue' => isset($task) ? $task->executor_id : null,
+                                    'attrValue' => isset($task)
+                                        ? $task->executor_id
+                                        : request('executor_id') ?? null,
                                     'inputName' => 'executor_id',
                                     'required' => true,
                                 ])
 
                                 @include('form-inputs.department-select', [
-                                    'attrValue' => isset($task) ? $task->departments->pluck('id')->toArray() : [],
+                                    'attrValue' => isset($task)
+                                        ? $task->departments->pluck('id')->toArray()
+                                        : (request('departments')
+                                            ? explode(',', request('departments'))
+                                            : []),
                                     'departments' => $departments,
                                 ])
 
@@ -135,15 +142,17 @@
                                     'class' => 'select2', // for Select2 JS
                                 ])
 
-                                {{-- @include('form-inputs.textarea', [
-                                    'inputName' => 'result',
-                                    'attrName' => 'result',
-                                    'attrValue' => isset($task) ? $task->result : null,
-                                    'label' => 'Результат',
-                                    'required' => false,
-                                    'inputId' => 'result',
-                                    'classes' => '',
-                                ]) --}}
+                                @if (isset($task) && $task->executor_id == auth()->user()->id)
+                                    @include('form-inputs.textarea', [
+                                        'inputName' => 'result',
+                                        'attrName' => 'result',
+                                        'attrValue' => isset($task) ? $task->result : null,
+                                        'label' => 'Результат',
+                                        'required' => false,
+                                        'inputId' => 'result',
+                                        'classes' => '',
+                                    ])
+                                @endif
 
                                 @include('form-items.checkbox', [
                                     'inputName' => 'needs_review',
@@ -154,6 +163,17 @@
                                     'inputId' => 'needs_review',
                                 ])
 
+
+
+                                @include('form-inputs.input', [
+                                    'inputName' => 'cycle',
+                                    'attrName' => 'cycle',
+                                    'attrValue' => isset($task) ? $task->schedule?->cycle : null,
+                                    'label' => 'Цикл (в днях)',
+                                    'required' => false,
+                                    'type' => 'number',
+                                    'inputId' => 'cycle',
+                                ])
 
                             </div>
 

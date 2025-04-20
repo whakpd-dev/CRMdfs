@@ -50,6 +50,7 @@ Route::middleware(['auth'])
 
         // tasks
         Route::get('tasks/list', [TaskController::class, 'list'])->name('tasks.list');
+        Route::post('tasks/complete/{task}', [TaskController::class, 'complete'])->name('tasks.complete');
         Route::resource('tasks', TaskController::class);
 
         // delete media

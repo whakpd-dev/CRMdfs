@@ -26,6 +26,7 @@ class Task extends Model implements HasMedia
 
     protected $fillable = [
         'title',
+        'user_id',
         'responsible_id',
         'executor_id',
         'description',
@@ -37,6 +38,7 @@ class Task extends Model implements HasMedia
         'needs_review',
         'is_reviewed',
         'reviewer_id',
+        'schedule_id',
         'review_date',
     ];
 
@@ -46,6 +48,11 @@ class Task extends Model implements HasMedia
         'estimated_time' => 'integer',
         'review_date' => 'datetime',
     ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
 
     public function responsible()
     {
@@ -74,12 +81,13 @@ class Task extends Model implements HasMedia
             ->useDisk('tasks');
     }
 
+    public function schedule()
+    {
+        return $this->hasOne(Schedule::class, 'task_id');
+    }
 
-
-    // departments
-
-    // responsible
-    // executor
-    // subtasks
-    // attachments
+    public function scheduledFrom()
+    {
+        return $this->belongsTo(Schedule::class, 'schedule_id');
+    }
 }
