@@ -36,7 +36,7 @@
                                 @include('form-inputs.input', [
                                     'inputName' => 'title',
                                     'attrName' => 'title',
-                                    'attrValue' => $task->title ?? null,
+                                    'attrValue' => isset($task) ? $task->title : null,
                                     'label' => 'Название',
                                     'required' => true,
                                     'type' => 'text',
@@ -49,7 +49,7 @@
                                 @include('form-inputs.textarea', [
                                     'inputName' => 'description',
                                     'attrName' => 'description',
-                                    'attrValue' => $task->description ?? null,
+                                    'attrValue' => isset($task) ? $task->description : null,
                                     'label' => 'Описание',
                                     'required' => false,
                                     'inputId' => 'description',
@@ -62,7 +62,7 @@
                                     'required' => false,
                                     'multiple' => true,
                                     'inputId' => 'task_files',
-                                    'files' => $task->getMedia('tasks') ?? [],
+                                    'files' => isset($task) ? $task->getMedia('tasks') : [],
                                 ])
 
                                 @include('tasks.form.subtasks')
@@ -74,7 +74,7 @@
                                     'inputId' => 'responsible_id',
                                     'label' => 'Ответственный',
                                     'attrName' => 'responsible_id',
-                                    'attrValue' => $task->responsible_id ?? null,
+                                    'attrValue' => isset($task) ? $task->responsible_id : null,
                                     'inputName' => 'responsible_id',
                                     'required' => true,
                                 ])
@@ -84,7 +84,7 @@
                                     'inputId' => 'executor_id',
                                     'label' => 'Соисполнитель',
                                     'attrName' => 'executor_id',
-                                    'attrValue' => $task->executor_id ?? null,
+                                    'attrValue' => isset($task) ? $task->executor_id : null,
                                     'inputName' => 'executor_id',
                                     'required' => true,
                                 ])
@@ -138,7 +138,7 @@
                                 {{-- @include('form-inputs.textarea', [
                                     'inputName' => 'result',
                                     'attrName' => 'result',
-                                    'attrValue' => $task->result ?? null,
+                                    'attrValue' => isset($task) ? $task->result : null,
                                     'label' => 'Результат',
                                     'required' => false,
                                     'inputId' => 'result',
@@ -148,7 +148,7 @@
                                 @include('form-items.checkbox', [
                                     'inputName' => 'needs_review',
                                     'attrName' => 'needs_review',
-                                    'attrValue' => $task->needs_review ?? false,
+                                    'attrValue' => isset($task) ? $task->needs_review : false,
                                     'label' => 'Требует проверки',
                                     'required' => false,
                                     'inputId' => 'needs_review',
