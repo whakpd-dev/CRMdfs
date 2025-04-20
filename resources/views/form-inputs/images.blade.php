@@ -26,29 +26,35 @@
         </div>
     @endif
 </div>
-<div class="uploaded-files row mb-3">
+<div class="uploaded-files d-flex flex-wrap gap-3 my-3">
     @isset($files)
         @foreach ($files as $file)
-            <div class="col-auto position-relative mb-2" style="width:110px;">
-                <form method="POST" action="{{ route('media.destroy', $file->id) }}" class="delete-media-form"
-                    style="position:absolute;top:0;right:0;z-index:2;">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-danger p-0 px-2"
-                        style="border-radius:50%;font-size:1.2rem;line-height:1;">&times;</button>
-                </form>
-                <div class="border rounded bg-light d-flex align-items-center justify-content-center"
-                    style="height:90px;width:100px;overflow:hidden;">
+            <div class="position-relative" style="width: 100px;">
+                <div class="file-preview rounded overflow-hidden bg-white shadow-sm"
+                    style="height: 100px; transition: all 0.2s ease;">
                     @if (Str::startsWith($file->mime_type, 'image/'))
-                        <img src="{{ $file->getUrl() ?? $file->url }}" alt="{{ $file->file_name }}"
-                            style="max-width:100%;max-height:100%;">
+                        <div class="h-100 d-flex align-items-center justify-content-center">
+                            <img src="{{ $file->getUrl() ?? $file->url }}" alt="{{ $file->file_name }}" class="img-fluid"
+                                style="max-height: 100px; object-fit: cover;">
+                        </div>
                     @else
-                        <span style="font-size:2rem;color:#888;">
-                            <i data-feather="file-text"></i>
-                        </span>
-                        <div class="small mt-1 text-truncate" title="{{ $file->file_name }}">{{ $file->file_name }}</div>
+                        <div class="h-100 d-flex flex-column align-items-center justify-content-center p-2">
+                            <span class="mb-1" style="color: #6c757d;">
+                                <i data-feather="file-text" style="width: 24px; height: 24px;"></i>
+                            </span>
+                            <div class="small text-center text-truncate w-100" style="font-size: 0.7rem; color: #6c757d;">
+                                {{ Str::limit($file->file_name, 15) }}
+                            </div>
+                        </div>
                     @endif
                 </div>
+                <form method="POST" action="{{ route('media.destroy', $file->id) }}" class="delete-media-form">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn-close bg-danger position-absolute top-0 end-0 m-1"
+                        style="width: 18px; height: 18px; opacity: 0.8; border-radius: 50%;" aria-label="Delete"
+                        title="Delete file"></button>
+                </form>
             </div>
         @endforeach
     @endisset
