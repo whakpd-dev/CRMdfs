@@ -102,4 +102,9 @@ class Department extends Model
     {
         return $this->belongsToMany(User::class);
     }
+
+    public function tasks()
+    {
+        return $this->belongsToMany(Task::class, 'task_department', 'department_id', 'task_id');
+    }
 }

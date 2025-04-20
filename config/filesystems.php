@@ -52,25 +52,13 @@ return [
             'visibility' => 'public',
         ],
 
-        'cars' => [
+        'tasks' => [
             'driver' => 'local',
-            'root' => storage_path('app/public/cars'),
-            'url' => env('APP_URL') . '/storage/cars',
+            'root' => storage_path('app/public/tasks'),
+            'url' => env('APP_URL') . '/storage/tasks',
             'visibility' => 'public',
         ],
 
-        'test_drives' => [
-            'driver' => 'local',
-            'root' => storage_path('app/public/test_drives'),
-            'url' => env('APP_URL') . '/storage/test_drives',
-            'visibility' => 'public',
-        ],
-        'vp_images' => [
-            'driver' => 'local',
-            'root' => storage_path('app/public/vp_images'),
-            'url' => env('APP_URL') . '/storage/vp_images',
-            'visibility' => 'public',
-        ],
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

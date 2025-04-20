@@ -12,7 +12,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(\App\Repositories\TaskRepository::class, \App\Repositories\EloquentTaskRepository::class);
     }
 
     /**

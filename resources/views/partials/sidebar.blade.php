@@ -37,6 +37,12 @@
                 'icon' => 'server',
             ])
 
+            @include('partials.sidebar.navItem', [
+                'name' => 'Задачи',
+                'routeName' => 'tasks.index',
+                'icon' => 'check-square',
+            ])
+
 
         </ul>
     </div>

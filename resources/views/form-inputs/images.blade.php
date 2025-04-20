@@ -1,147 +1,62 @@
 @php
     $inputName = $inputName ?? 'images';
-    $attrName = $attrName ?? 'images';
-    $label = $label ?? 'Изображения';
+    $label = $label ?? 'Файлы';
     $required = $required ?? false;
-    $dropzoneId = 'dropzone_' . $inputName;
-    $images = $images ?? [];
-    $fileSize = $fileSize ?? null;
+    $inputId = $inputId ?? 'dropify_' . $inputName;
+    $multiple = $multiple ?? true;
     $maxFiles = $maxFiles ?? 5;
+    $acceptedFiles = $acceptedFiles ?? 'image/*,application/pdf,video/mp4';
 @endphp
 
-<div class="mb-3">
-    <label for="{{ $dropzoneId }}">
+<div class="my-3">
+    <label for="{{ $inputId }}">
         {{ $label }}
-        @if (isset($resolution))
-            <span class="text-secondary">({{ $resolution }})</span>
-        @endif
         @if ($required)
             <span class="required">*</span>
         @endif
     </label>
-
-    <div id="{{ $dropzoneId }}" class="dropzone needsclick dz-clickable" style="min-height: 250px; border-radius: 12px;">
-        <div class="dz-message needsclick">
-            <i data-feather="upload-cloud" class="text-muted" style="width: 3rem; height: 3rem;"></i>
-            <h5>Перетащите файлы сюда или нажмите для загрузки</h5>
-            <span class="text-muted font-13">(Поддерживаются изображения JPG и PNG)</span>
-        </div>
-    </div>
-
+    <input type="file" id="{{ $inputId }}" name="{{ $inputName }}{{ $multiple ? '[]' : '' }}" class="dropify"
+        data-max-file-size="5M" data-allowed-file-extensions="jpg jpeg png pdf docx xlsx mp4"
+        @if ($multiple) multiple @endif @if ($required) required @endif
+        accept="{{ $acceptedFiles }}">
     @if ($errors->has($inputName))
         <div class="invalid-feedback d-block">
             {{ $errors->first($inputName) }}
         </div>
     @endif
-
-    <div id="{{ $inputName }}_container"></div>
+</div>
+<div class="uploaded-files row mb-3">
+    @isset($files)
+        @foreach ($files as $file)
+            <div class="col-auto position-relative mb-2" style="width:110px;">
+                <form method="POST" action="{{ route('media.destroy', $file->id) }}" class="delete-media-form"
+                    style="position:absolute;top:0;right:0;z-index:2;">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-danger p-0 px-2"
+                        style="border-radius:50%;font-size:1.2rem;line-height:1;">&times;</button>
+                </form>
+                <div class="border rounded bg-light d-flex align-items-center justify-content-center"
+                    style="height:90px;width:100px;overflow:hidden;">
+                    @if (Str::startsWith($file->mime_type, 'image/'))
+                        <img src="{{ $file->getUrl() ?? $file->url }}" alt="{{ $file->file_name }}"
+                            style="max-width:100%;max-height:100%;">
+                    @else
+                        <span style="font-size:2rem;color:#888;">
+                            <i data-feather="file-text"></i>
+                        </span>
+                        <div class="small mt-1 text-truncate" title="{{ $file->file_name }}">{{ $file->file_name }}</div>
+                    @endif
+                </div>
+            </div>
+        @endforeach
+    @endisset
 </div>
 
 @push('js')
     <script>
-        // Disable Dropzone auto discover
-        Dropzone.autoDiscover = false;
-
-        // Wait for document ready
         $(document).ready(function() {
-            // Initialize dropzone
-            var {{ $dropzoneId }} = new Dropzone("#{{ $dropzoneId }}", {
-                paramName: "{{ $inputName }}",
-                url: "javascript:void(0)", // Prevent actual upload
-                autoProcessQueue: false,
-                createImageThumbnails: true,
-                maxFiles: {{ $maxFiles }},
-                maxFilesize: 5,
-                acceptedFiles: ".jpeg,.jpg,.png",
-                addRemoveLinks: false,
-                previewTemplate: `
-                    <div class="dz-preview dz-file-preview">
-                        <div class="dz-image">
-                            <img style="max-width: 100%; height: auto;" data-dz-thumbnail />
-                        </div>
-                        <div class="dz-details">
-                            <div class="dz-filename"><span data-dz-name></span></div>
-                            <div class="dz-size" data-dz-size></div>
-                        </div>
-                        <div class="dz-error-message"><span data-dz-errormessage></span></div>
-                        <div class="dz-success-mark">
-                            <i data-feather="check-circle"></i>
-                        </div>
-                        <div class="dz-error-mark">
-                            <i data-feather="x-circle"></i>
-                        </div>
-                        <a class="dz-remove" href="javascript:void(0);" data-dz-remove>Удалить</a>
-                    </div>
-                `,
-                dictDefaultMessage: "Перетащите файлы сюда или нажмите для загрузки",
-                dictFileTooBig: "Файл слишком большой. Максимальный размер: 5MB.",
-                dictInvalidFileType: "Этот тип файла не поддерживается",
-                dictMaxFilesExceeded: "Нельзя загрузить больше файлов",
-                init: function() {
-                    var myDropzone = this;
-                    var container = $('#{{ $inputName }}_container');
-
-                    // Function to update hidden inputs
-                    function updateHiddenInputs() {
-                        // Clear previous inputs
-                        container.empty();
-
-                        // Create new inputs for each file
-                        myDropzone.files.forEach(function(file, index) {
-                            if (file.dataURL) {
-                                container.append(
-                                    '<input type="hidden" name="{{ $inputName }}[]" value="' +
-                                    file.dataURL + '">');
-                            } else if (file.serverPath) {
-                                container.append(
-                                    '<input type="hidden" name="{{ $inputName }}[]" value="' +
-                                    file.serverPath + '">');
-                            }
-                        });
-                    }
-
-                    this.on("addedfile", function(file) {
-                        if (file instanceof File) {
-                            var reader = new FileReader();
-                            reader.onload = function(e) {
-                                file.dataURL = e.target.result;
-                                updateHiddenInputs();
-                            };
-                            reader.readAsDataURL(file);
-                        }
-
-                        // Re-initialize feather icons for the preview template
-                        if (typeof feather !== 'undefined') {
-                            feather.replace();
-                        }
-                    });
-
-                    this.on("removedfile", function(file) {
-                        updateHiddenInputs();
-                    });
-
-                    // Show existing images if available
-                    @if (!empty($images) && is_array($images->toArray()))
-                        @foreach ($images as $index => $image)
-
-                            var existingFile = {
-                                name: "{{ basename(is_string($image) ? $image : $image->getUrl()) }}",
-                                size: {{ $fileSize ?? 0 }},
-                                type: 'image/jpeg',
-                                status: Dropzone.ADDED,
-                                accepted: true,
-                                serverPath: "{{ is_string($image) ? $image : $image->getUrl() }}"
-                            };
-                            myDropzone.emit("addedfile", existingFile);
-                            myDropzone.emit("thumbnail", existingFile,
-                                "{{ is_string($image) ? $image : $image->getUrl() }}");
-                            myDropzone.emit("complete", existingFile);
-                            myDropzone.files.push(existingFile);
-                        @endforeach
-                        updateHiddenInputs();
-                    @endif
-                }
-            });
+            $('.dropify').dropify();
         });
     </script>
 @endpush

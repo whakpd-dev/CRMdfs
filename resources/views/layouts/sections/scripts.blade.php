@@ -29,6 +29,7 @@
 <script src="{{ customAsset('admin/assets/vendors/tinymce/tinymce.min.js') }}"></script>
 <script src="{{ customAsset('admin/assets/js/tinymce.js') }}"></script>
 <script src="{{ customAsset('admin/assets/vendors/dropzone/dropzone.min.js') }}"></script>
+<script src="{{ customAsset('admin/assets/vendors/dropify/dist/dropify.min.js') }}"></script>
 <script src="{{ customAsset('admin/js/flatpickr.js') }}"></script>
 
 {{-- <script src="{{ customAsset('admin/assets/js/dropzone.js') }}"></script> --}}

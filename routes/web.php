@@ -3,7 +3,9 @@
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -45,4 +47,11 @@ Route::middleware(['auth'])
 
         // departments
         Route::resource('departments', DepartmentController::class);
+
+        // tasks
+        Route::get('tasks/list', [TaskController::class, 'list'])->name('tasks.list');
+        Route::resource('tasks', TaskController::class);
+
+        // delete media
+        Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
     });

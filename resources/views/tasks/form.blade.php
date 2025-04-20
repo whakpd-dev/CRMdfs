@@ -1,0 +1,183 @@
+@extends('layouts.app')
+
+@push('css')
+    <style>
+        .col-md-6 .card {
+            margin-bottom: 12px;
+            border: #0c14274f 2px solid !important;
+        }
+    </style>
+@endpush
+
+@section('content')
+    @include('modules.page-header', [
+        'mainHeader' => isset($task) ? 'Редактировать задачу' : 'Добавить задачу',
+        'parentPage' => 'Задачи',
+        'parentPath' => route('tasks.index'),
+        'currentPage' => isset($task) ? 'Редактировать задачу' : 'Новая задача',
+    ])
+
+    @include('partials.messages')
+
+    <div class="row">
+        <div class="col-md-12 grid-margin stretch-card">
+            <div class="card">
+
+                <div class="card-body">
+                    <form method="post" action="{{ isset($task) ? route('tasks.update', $task->id) : route('tasks.store') }}"
+                        enctype="multipart/form-data" autocomplete="off">
+                        @csrf
+                        @if (isset($task))
+                            @method('PUT')
+                        @endif
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+
+                                @include('form-inputs.input', [
+                                    'inputName' => 'title',
+                                    'attrName' => 'title',
+                                    'attrValue' => $task->title ?? null,
+                                    'label' => 'Название',
+                                    'required' => true,
+                                    'type' => 'text',
+                                    'inputId' => 'title',
+                                    'min' => false,
+                                    'max' => false,
+                                    'maxlength' => 120,
+                                ])
+
+                                @include('form-inputs.textarea', [
+                                    'inputName' => 'description',
+                                    'attrName' => 'description',
+                                    'attrValue' => $task->description ?? null,
+                                    'label' => 'Описание',
+                                    'required' => false,
+                                    'inputId' => 'description',
+                                    'classes' => '',
+                                ])
+
+                                @include('form-inputs.images', [
+                                    'inputName' => 'files',
+                                    'label' => 'Вложения',
+                                    'required' => false,
+                                    'multiple' => true,
+                                    'inputId' => 'task_files',
+                                ])
+
+                                @include('tasks.form.subtasks')
+                            </div>
+
+                            <div class="col-md-6">
+                                @include('form-inputs.user-select', [
+                                    'users' => $users,
+                                    'inputId' => 'responsible_id',
+                                    'label' => 'Ответственный',
+                                    'attrName' => 'responsible_id',
+                                    'attrValue' => $task->responsible_id ?? null,
+                                    'inputName' => 'responsible_id',
+                                    'required' => true,
+                                ])
+
+                                @include('form-inputs.user-select', [
+                                    'users' => $users,
+                                    'inputId' => 'executor_id',
+                                    'label' => 'Соисполнитель',
+                                    'attrName' => 'executor_id',
+                                    'attrValue' => $task->executor_id ?? null,
+                                    'inputName' => 'executor_id',
+                                    'required' => true,
+                                ])
+
+                                @include('form-inputs.department-select', [
+                                    'attrValue' => isset($task) ? $task->departments->pluck('id')->toArray() : [],
+                                    'departments' => $departments,
+                                ])
+
+                                @include('form-inputs.date-select', [
+                                    'inputName' => 'completion_date',
+                                    'attrName' => 'completion_date',
+                                    'attrValue' => isset($task) ? $task->completion_date->format('d-m-Y') : null,
+                                    'label' => 'Дата завершения',
+                                    'required' => true,
+                                    'inputId' => 'completion_date',
+                                ])
+
+                                @include('form-inputs.input', [
+                                    'inputName' => 'estimated_time',
+                                    'attrName' => 'estimated_time',
+                                    'attrValue' => isset($task) ? $task->estimated_time : null,
+                                    'label' => 'Оценочное время',
+                                    'required' => true,
+                                    'type' => 'number',
+                                    'inputId' => 'estimated_time',
+                                ])
+
+                                @include('form-inputs.select', [
+                                    'inputName' => 'status',
+                                    'attrName' => 'status',
+                                    'attrValue' => isset($task) ? $task->status : null,
+                                    'label' => 'Статус',
+                                    'required' => true,
+                                    'options' => $statuses, // array: value => label
+                                    'inputId' => 'status',
+                                    'class' => 'select2', // for Select2 JS
+                                ])
+
+                                @include('form-inputs.select', [
+                                    'inputName' => 'priority',
+                                    'attrName' => 'priority',
+                                    'attrValue' => isset($task) ? $task->priority : null,
+                                    'label' => 'Приоритет',
+                                    'required' => true,
+                                    'options' => $priorities, // array: value => label
+                                    'inputId' => 'priority',
+                                    'class' => 'select2', // for Select2 JS
+                                ])
+
+                                {{-- @include('form-inputs.textarea', [
+                                    'inputName' => 'result',
+                                    'attrName' => 'result',
+                                    'attrValue' => $task->result ?? null,
+                                    'label' => 'Результат',
+                                    'required' => false,
+                                    'inputId' => 'result',
+                                    'classes' => '',
+                                ]) --}}
+
+                                @include('form-items.checkbox', [
+                                    'inputName' => 'needs_review',
+                                    'attrName' => 'needs_review',
+                                    'attrValue' => $task->needs_review ?? false,
+                                    'label' => 'Требует проверки',
+                                    'required' => false,
+                                    'inputId' => 'needs_review',
+                                ])
+
+
+                            </div>
+
+
+
+                            <div class="col-md-12 mt-4">
+                                <div class="d-flex justify-content-between">
+                                    @include('form-items.submit', [
+                                        'text' => isset($task) ? 'Сохранить' : 'Создать',
+                                    ])
+                                    <a href="{{ route('tasks.index') }}" class="btn btn-secondary">Отмена</a>
+                                </div>
+                            </div>
+
+
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+@endsection
+
+@push('js')
+    <script>
+        $('#responsible_id, #executor_id, #status, #departments, .select2').select2();
+    </script>
+@endpush

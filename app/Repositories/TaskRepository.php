@@ -1,0 +1,18 @@
+<?php
+
+namespace App\Repositories;
+
+use App\Http\Requests\TaskRequest;
+use App\Models\Task;
+use Illuminate\Http\Request;
+
+interface TaskRepository
+{
+    public function list(Request $request);
+    public function find($id);
+    public function store(TaskRequest $request);
+    public function createData();
+    public function editData(Task $task);
+    public function update(Task $task, TaskRequest $request);
+    public function destroy($id);
+}

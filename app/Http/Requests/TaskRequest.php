@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class TaskRequest extends FormRequest
+{
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation()
+    {
+
+        if (!$this->exists('needs_review')) {
+            $this->merge(['needs_review' => false]);
+        }
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        return [
+            'title' => 'required|string',
+            'responsible_id' => 'nullable|exists:users,id',
+            'executor_id' => 'nullable|exists:users,id',
+            'description' => 'nullable|string',
+            'departments' => 'nullable|array',
+            'departments.*' => 'nullable|exists:departments,id',
+            'completion_date' => 'nullable|date',
+            'estimated_time' => 'nullable|integer|max:3000',
+            'status' => 'required|string',
+            'priority' => 'required|string',
+            'result' => 'nullable|string',
+            'needs_review' => 'nullable|boolean',
+            'files' => 'nullable|array',
+            'files.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx,zip',
+            'subtasks' => 'nullable|array',
+            'subtasks.*.title' => 'nullable|string',
+        ];
+    }
+}

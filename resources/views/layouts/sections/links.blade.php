@@ -16,4 +16,5 @@
 <link rel="stylesheet" href="{{ customAsset('admin/assets/css/demo_1/style.css') }}">
 <link rel="stylesheet" href="{{ customAsset('admin/css/custom.css') }}" />
 <link rel="stylesheet" href="{{ customAsset('admin/assets/vendors/dropzone/dropzone.min.css') }}">
+<link rel="stylesheet" href="{{ customAsset('admin/assets/vendors/dropify/dist/dropify.min.css') }}">
 <link rel="stylesheet" href="{{ customAsset('admin/css/flatpickr.min.css') }}">
