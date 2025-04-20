@@ -6,6 +6,7 @@
     $multiple = $multiple ?? true;
     $maxFiles = $maxFiles ?? 5;
     $acceptedFiles = $acceptedFiles ?? 'image/*,application/pdf,video/mp4';
+    $files = $files ?? [];
 @endphp
 
 <div class="my-3">

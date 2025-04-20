@@ -62,6 +62,7 @@
                                     'required' => false,
                                     'multiple' => true,
                                     'inputId' => 'task_files',
+                                    'files' => $task->getMedia('tasks') ?? [],
                                 ])
 
                                 @include('tasks.form.subtasks')
