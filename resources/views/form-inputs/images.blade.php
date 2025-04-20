@@ -49,7 +49,7 @@
                     @endif
                 </div>
                 <form method="POST" action="{{ route('media.destroy', $file->id) }}"
-                    class="delete-media-form position-absolute top-0 end-0 m-1">
+                    class="delete-media-form position-absolute  m-1" style="top:0;right:0;">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn-close bg-danger "
