@@ -49,13 +49,9 @@
                     @endif
                 </div>
                 <div class="position-absolute m-1" style="top:0;right:0;">
-                    <button type="button"
-                        class="btn-close bg-danger delete-media-btn"
-                        data-file-id="{{ $file->id }}"
-                        data-action="{{ route('media.destroy', $file->id) }}"
-                        data-csrf="{{ csrf_token() }}"
-                        style="width: 18px; height: 18px; opacity: 0.8; border-radius: 50%;"
-                        aria-label="Delete"
+                    <button type="button" class="btn-close bg-danger delete-media-btn" data-file-id="{{ $file->id }}"
+                        data-action="{{ route('media.destroy', $file->id) }}" data-csrf="{{ csrf_token() }}"
+                        style="width: 18px; height: 18px; opacity: 0.8; border-radius: 50%;" aria-label="Delete"
                         title="Delete file"></button>
                 </div>
             </div>
@@ -66,7 +62,14 @@
 @push('js')
     <script>
         $(document).ready(function() {
-            $('.dropify').dropify();
+            $('.dropify').dropify({
+                messages: {
+                    'default': 'Перетащите файл сюда или кликните',
+                    'replace': 'Перетащите файл или кликните для замены',
+                    'remove': 'Удалить',
+                    'error': 'Упс, что-то пошло не так.'
+                }
+            });
         });
     </script>
     <script>

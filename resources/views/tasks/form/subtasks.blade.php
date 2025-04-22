@@ -83,6 +83,7 @@
                         selector: '.tinymce',
                         height: 400,
                         theme: 'silver',
+                        language: 'ru',
                         plugins: [
                             'advlist autolink lists link image charmap print preview hr anchor pagebreak',
                             'searchreplace wordcount visualblocks visualchars code fullscreen',
