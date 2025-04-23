@@ -12,7 +12,7 @@ class ManageScheduledTasks extends Command
      *
      * @var string
      */
-    protected $signature = 'manage:scheduled-tasks';
+    protected $signature = 'manage:scheduled-tasks {--force}';
 
     /**
      * The console command description.
@@ -33,15 +33,15 @@ class ManageScheduledTasks extends Command
 
             echo $schedulingTask->created_at->diffInDays(now()->addDay()) . PHP_EOL;
 
-            if ($latestScheduledTask && $latestScheduledTask?->created_at?->isToday()) {
+            if ($latestScheduledTask && $latestScheduledTask?->created_at?->isToday() && !$this->option('force')) {
                 continue;
             }
 
-            if ($schedulingTask?->created_at?->isToday()) {
+            if ($schedulingTask?->created_at?->isToday() && !$this->option('force')) {
                 continue;
             }
 
-            if ($latestScheduledTask && $latestScheduledTask?->created_at?->diffInDays(now()) > $schedule->cycle) {
+            if ($latestScheduledTask && $latestScheduledTask?->created_at?->diffInDays(now()) > $schedule->cycle && !$this->option('force')) {
                 continue;
             }
 
