@@ -18,7 +18,7 @@
     .kanban-column {
         min-height: 300px;
         background-color: #FFFFFF;
-        max-height: calc(100vh - 200px);
+        max-height: calc(100vh - 250px);
         overflow-y: auto;
         scrollbar-width: thin;
 
