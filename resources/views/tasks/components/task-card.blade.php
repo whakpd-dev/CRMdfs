@@ -1,0 +1,18 @@
+<div class="task-card mb-4 " data-id="{{ $task->id }}" data-status="{{ $task->status }}">
+    <div class="d-flex align-items-center ">
+        <div class="task-status-circle mr-3">
+            <div class="circle bg-white"></div>
+        </div>
+        <div class="task-content flex-grow-1">
+            @if ($task->completion_date)
+                <div class="text-primary small d-flex align-items-center">
+                    <span class=" font-weight-bold">{{ $task->completion_date->format('d.m.Y') }}</span>
+                </div>
+            @endif
+            <div class="d-flex justify-content-between align-items-start mb-1">
+                <h6 class="mb-0 ">{{ $task->title }}</h6>
+            </div>
+
+        </div>
+    </div>
+</div>

@@ -1,12 +1,15 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\Task;
 
+use App\Filters\TaskFilter;
 use App\Http\Requests\TaskRequest;
 use App\Models\Department;
 use App\Models\Task;
 use App\Models\User;
+use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
@@ -14,31 +17,25 @@ class EloquentTaskRepository implements TaskRepository
 {
     public function list(Request $request)
     {
+        // Process DataTables pagination parameters
         $start = $request->get('start', 0);
         $length = $request->get('length', 1);
-        $search = $request->get('search', ['value' => null])['value'];
-        $cycling = $request->get('cycling', false);
-        $reviewed = $request->get('reviewed', false);
         $page = $start / $length + 1;
         $per_page = $length;
-        $tasks = Task::when($search, function ($query) use ($search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('title', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
-        })
-            ->when($cycling == true, function ($query) {
-                $query->has('schedule');
-            })
-            ->when($cycling == false, function ($query) {
-                $query->whereDoesntHave('schedule');
-            })
-            ->when($reviewed == true, function ($query) {
-                $query->where('is_reviewed', true);
-            })
-            ->when($reviewed == false, function ($query) {
-                $query->where('is_reviewed', false);
-            })
+
+        // No need to process search parameter here - it will be handled by the filter
+
+        // Set default values for filters if not provided
+        if (!$request->has('cycling')) {
+            $request->merge(['cycling' => false]);
+        }
+
+        if (!$request->has('reviewed')) {
+            $request->merge(['reviewed' => false]);
+        }
+
+        // Apply filters and pagination
+        $tasks = Task::filter(new TaskFilter($request))
             ->latest()
             ->paginate($per_page, ['*'], 'page', $page);
 
@@ -190,7 +187,6 @@ class EloquentTaskRepository implements TaskRepository
 
     public function complete(Task $task)
     {
-
         if ($task->needs_review && ($task->user_id !== auth()->id())) {
             return false;
         }
@@ -202,5 +198,99 @@ class EloquentTaskRepository implements TaskRepository
         ]);
 
         return true;
+    }
+
+    /**
+     * Get tasks for Kanban board
+     */
+    public function getTasks(Request $request)
+    {
+        try {
+            // Get tasks based on status
+            $tasks = Task::query()
+                ->whereDoesntHave('schedule')
+                ->latest()
+                ->get();
+
+            // Transform tasks to include HTML
+            $transformedTasks = $tasks->map(function ($task) {
+                return [
+                    'id' => $task->id,
+                    'title' => $task->title,
+                    'status' => $task->status,
+                    'priority' => $task->priority,
+                    'html' => View::make('tasks.components.task-card', ['task' => $task])->render()
+                ];
+            });
+
+            return [
+                'success' => true,
+                'tasks' => $transformedTasks
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Ошибка при загрузке задач',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Update task status via AJAX
+     */
+    public function updateStatus($taskId, $status)
+    {
+        try {
+            $task = Task::findOrFail($taskId);
+
+            // Check if task is part of a schedule
+            if ($task->schedule()->exists()) {
+                return [
+                    'success' => false,
+                    'message' => 'Нельзя изменить статус задачи, связанной с графиком'
+                ];
+            }
+
+            // Update task status
+            $task->update([
+                'status' => $status
+            ]);
+
+            // Handle status transitions
+            switch ($status) {
+                case 'testing':
+                    // When moved to testing, mark it as being tested but not yet reviewed
+                    if (!$task->is_reviewed) {
+                        $task->update([
+                            'needs_review' => true
+                        ]);
+                    }
+                    break;
+                    
+                case 'completed':
+                    // When moved to completed, mark as fully reviewed
+                    if (!$task->is_reviewed) {
+                        $task->update([
+                            'reviewer_id' => auth()->id(),
+                            'review_date' => now(),
+                            'is_reviewed' => true
+                        ]);
+                    }
+                    break;
+            }
+
+            return [
+                'success' => true,
+                'message' => 'Статус задачи обновлен',
+                'task' => $task
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Ошибка при обновлении статуса',
+                'error' => $e->getMessage()
+            ];
+        }
     }
 }

@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TaskRequest;
 use App\Models\Task;
 use Illuminate\Http\Request;
-use App\Repositories\TaskRepository;
+use App\Repositories\Task\TaskRepository;
 use Exception;
+use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 
 class TaskController extends Controller
@@ -45,7 +46,7 @@ class TaskController extends Controller
 
     public function edit(Task $task)
     {
-        if ($task->schedule_id) {
+        if ($task->schedule()->exists()) {
             return redirect()->route('tasks.index')->with('error', 'Нельзя редактировать задачу, связанную с графиком');
         }
         $editData = $this->taskRepository->editData($task);
@@ -54,7 +55,7 @@ class TaskController extends Controller
 
     public function update(Task $task, TaskRequest $request)
     {
-        if ($task->schedule_id) {
+        if ($task->schedule()->exists()) {
             return redirect()->route('tasks.index')->with('error', 'Нельзя редактировать задачу, связанную с графиком');
         }
         $this->taskRepository->update($task, $request);
@@ -85,6 +86,43 @@ class TaskController extends Controller
             return redirect()->back()->with('error', 'Не удалось завершить задачу, У вас нет прав');
         } catch (Exception $e) {
             return redirect()->back()->with('error', 'Не удалось завершить задачу');
+        }
+    }
+
+    /**
+     * Get tasks for Kanban board
+     */
+    public function getTasks(Request $request)
+    {
+        $result = $this->taskRepository->getTasks($request);
+        return response()->json($result);
+    }
+
+    /**
+     * Update task status via AJAX
+     */
+    public function updateStatus(Request $request)
+    {
+        try {
+            $request->validate([
+                'task_id' => 'required|exists:tasks,id',
+                'status' => 'required|in:created,in_progress,testing,completed'
+            ]);
+
+            $result = $this->taskRepository->updateStatus($request->task_id, $request->status);
+            return response()->json($result, $result['success'] ? 200 : 422);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка валидации',
+                'errors' => $e->errors()
+            ], 422);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при обновлении статуса',
+                'error' => $e->getMessage()
+            ], 500);
         }
     }
 }

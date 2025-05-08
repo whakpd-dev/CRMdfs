@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Repositories;
+namespace App\Repositories\Task;
 
 use App\Http\Requests\TaskRequest;
 use App\Models\Task;
@@ -16,4 +16,6 @@ interface TaskRepository
     public function update(Task $task, TaskRequest $request);
     public function destroy($id);
     public function complete(Task $task);
+    public function getTasks(Request $request);
+    public function updateStatus($taskId, $status);
 }
