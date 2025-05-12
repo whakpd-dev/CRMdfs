@@ -175,7 +175,7 @@
                                         </label>
                                     </div>
                                     <button class="btn btn-sm btn-icon subtask-comment-toggle" data-subtask-id="${subtask.id}">
-                                        <i data-feather="edit" class="icon-sm text-muted"></i>
+                                        <i data-feather="message-square" class="icon-sm text-muted"></i>
                                     </button>
                                 </div>
                                 <div class="subtask-comments-section mt-2" id="subtask-comments-${subtask.id}">
@@ -526,7 +526,7 @@
 
             // Toggle the visibility of the comment form
             commentForm.toggleClass('d-none');
-            
+
             // Change the icon based on the form visibility
             const icon = $(this).find('i');
             if (commentForm.hasClass('d-none')) {
@@ -534,7 +534,7 @@
             } else {
                 icon.attr('data-feather', 'x');
             }
-            
+
             // Re-initialize feather icons
             if (typeof feather !== 'undefined') {
                 feather.replace();
