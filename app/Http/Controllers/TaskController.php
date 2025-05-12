@@ -125,4 +125,22 @@ class TaskController extends Controller
             ], 500);
         }
     }
+    
+    /**
+     * Get task details for modal via AJAX
+     */
+    public function show(Task $task)
+    {
+        try {
+            // Return task with relationships loaded
+            $task->load(['responsible', 'executor', 'departments', 'subtasks']);
+            return response()->json($task);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при получении данных задачи',
+                'error' => $e->getMessage()
+            ], 500);
+        }
+    }
 }

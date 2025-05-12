@@ -54,6 +54,9 @@ Route::middleware(['auth'])
         Route::get('tasks/get-tasks', [TaskController::class, 'getTasks'])->name('tasks.get-tasks');
         Route::post('tasks/update-status', [TaskController::class, 'updateStatus'])->name('tasks.update-status');
         Route::resource('tasks', TaskController::class);
+        
+        // subtasks
+        Route::patch('subtasks/{subtask}', [\App\Http\Controllers\SubtaskController::class, 'update'])->name('subtasks.update');
 
         // delete media
         Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');

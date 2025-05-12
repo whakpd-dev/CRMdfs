@@ -1,0 +1,104 @@
+<!-- Task Show Modal -->
+<div class="modal fade" id="taskShowModal" tabindex="-1" role="dialog" aria-labelledby="taskShowModalLabel"
+    aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content" style="border-radius: 20px">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title cursor-pointer" id="taskShowModalLabel">
+                    <svg width="30" height="30" viewBox="0 0 30 30" fill="none" id="task-edit-icon"
+                        xmlns="http://www.w3.org/2000/svg" class="cursor-pointer">
+                        <path
+                            d="M8.75 8.75H7.5C6.83696 8.75 6.20107 9.01339 5.73223 9.48223C5.26339 9.95107 5 10.587 5 11.25V22.5C5 23.163 5.26339 23.7989 5.73223 24.2678C6.20107 24.7366 6.83696 25 7.5 25H18.75C19.413 25 20.0489 24.7366 20.5178 24.2678C20.9866 23.7989 21.25 23.163 21.25 22.5V21.25"
+                            stroke="#00AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        <path
+                            d="M20 6.25L23.75 10M25.4813 8.23125C25.9736 7.73894 26.2501 7.07123 26.2501 6.375C26.2501 5.67877 25.9736 5.01105 25.4813 4.51875C24.9889 4.02644 24.3212 3.74986 23.625 3.74986C22.9288 3.74986 22.2611 4.02644 21.7688 4.51875L11.25 15V18.75H15L25.4813 8.23125Z"
+                            stroke="#00AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                </h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"
+                            xmlns="http://www.w3.org/2000/svg">
+                            <path d="M28.125 11.875L11.875 28.125M11.875 11.875L28.125 28.125" stroke="black"
+                                stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="task-loading text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="sr-only">Загрузка...</span>
+                    </div>
+                    <p class="mt-2">Загрузка деталей задачи...</p>
+                </div>
+
+                <div class="task-modal-content d-none">
+                    <!-- Task Status Checkbox -->
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+
+                        <h4 id="task-title" class="mb-0 ml-2"></h4>
+
+                        <!-- Priority Badge -->
+                        <div id="task-priority-badge" class="d-flex align-items-center"></div>
+                    </div>
+
+                    <hr style="background-color: #00AAFF80; height: 2px;">
+
+                    <div class="row">
+                        <div class="col-md-8">
+                            <!-- Description Section -->
+                            <div class="mb-4">
+                                <h6 class="text-muted font-weight-bold mb-3">Описание</h6>
+                                <div id="task-description" class="mb-4  task-description"></div>
+                            </div>
+
+                            <!-- Subtasks Section -->
+                            <div class="mb-4">
+                                <h6 class="text-muted mb-3">Подзадачи</h6>
+                                <div id="task-subtasks" class="mb-4">
+                                    <!-- Subtasks will be dynamically added here -->
+                                </div>
+                            </div>
+
+                            <!-- Comments Section -->
+                            <div class="mb-4">
+                                <h6 class="text-muted mb-3">Комментарии к задаче</h6>
+                                <div class="form-group">
+                                    <input type="text" class="form-control" id="task-comment-input"
+                                        placeholder="Введите ваш комментарий">
+                                </div>
+                                <button class="btn btn-primary btn-block" id="task-comment-submit">Отправить
+                                    комментарий</button>
+                            </div>
+                        </div>
+
+                        <div class="col-md-4">
+                            <!-- Task Metadata -->
+                            <div class="">
+                                <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Отдел:</p>
+                                    <p id="task-departments" class="mb-0"></p>
+                                </div>
+
+                                <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Дата завершения:</p>
+                                    <p id="task-completion-date" class="mb-0"></p>
+                                </div>
+
+                                <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Исполнитель:</p>
+                                    <p id="task-executor" class="mb-0"></p>
+                                </div>
+
+                                <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Ответственный:</p>
+                                    <p id="task-responsible" class="mb-0"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

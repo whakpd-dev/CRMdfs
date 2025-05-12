@@ -19,6 +19,7 @@
 
     {{-- delete modal section --}}
     @include('tasks.index.deleteModal')
+    @include('tasks.index.task-modal')
 @endsection
 
 @push('js')

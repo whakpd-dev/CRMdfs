@@ -112,4 +112,32 @@
     .status-circle-clickable:hover .hover-icon {
         display: block;
     }
+
+    .badge-danger {
+        background-color: #FF00001A;
+        color: #000000;
+    }
+
+    .task-description {
+        border-radius: 10px;
+        padding-top: 8px;
+        padding-right: 12px;
+        padding-bottom: 8px;
+        padding-left: 12px;
+        background: #00AAFF1A;
+        box-shadow: 0px 1px 5px 0px #3C3A3A40;
+    }
+
+    .task-modal-list-item {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: 2px;
+        padding-top: 8px;
+        padding-right: 12px;
+        padding-bottom: 8px;
+        padding-left: 12px;
+        background: #6868681A;
+
+    }
 </style>
