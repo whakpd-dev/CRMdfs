@@ -1048,3 +1048,15 @@ img.fit-to-container {
     width: 24px !important;
     height: 24px !important;
 }
+
+
+.navbar .sidebar-toggler svg {
+    color: #fff !important;
+}
+
+@media (max-width: 991px) {
+    .main-wrapper .page-wrapper {
+        margin-left: 0;
+        width: 100%;
+    }
+}

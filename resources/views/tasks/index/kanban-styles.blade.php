@@ -1,14 +1,30 @@
 <style>
     /* Kanban Board Styles */
+    .kanban-board-container {
+        width: 100%;
+        overflow-x: auto;
+        padding-bottom: 15px;
+        -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
+    }
+    
     .kanban-board {
+        display: flex;
         padding: 10px 0;
+        min-width: min-content; /* Ensure it doesn't shrink below column widths */
     }
 
     .kanban-column-wrapper {
+        flex: 0 0 300px; /* Fixed width columns */
+        margin-right: 20px;
         height: 100%;
         background-color: #FFFFFF;
         border-radius: 20px;
         padding: 10px;
+        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+    
+    .kanban-column-wrapper:last-child {
+        margin-right: 0;
     }
 
     .kanban-column-header {
@@ -45,6 +61,40 @@
         transform: translateY(-2px);
     }
 
+    /* Mobile optimizations */
+    @media (max-width: 767px) {
+        .kanban-column-wrapper {
+            flex: 0 0 280px; /* Slightly smaller on mobile */
+        }
+        
+        .kanban-column {
+            min-height: 70vh; /* Taller columns on mobile for better drag area */
+        }
+        
+        /* Visual indicator for horizontal scrolling */
+        .kanban-board-container::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            background: rgba(0, 170, 255, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2s infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(1.1); }
+            100% { opacity: 0.6; transform: scale(1); }
+        }
+    }
+    
     .task-status-circle .circle {
         width: 18px;
         height: 18px;
