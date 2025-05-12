@@ -156,12 +156,15 @@
                     if (response.subtasks && response.subtasks.length > 0) {
                         const subtasksHtml = response.subtasks.map(subtask => {
                             return `
-                            <div class="subtask-item mb-2 p-2 bg-light rounded">
-                                <div class="form-check">
-                                    <input class="form-check-input subtask-checkbox" type="checkbox" 
-                                           id="subtask-${subtask.id}" data-subtask-id="${subtask.id}" 
-                                           ${subtask.is_completed ? 'checked' : ''}>
-                                    <label class="form-check-label" for="subtask-${subtask.id}">
+                            <div class="subtask-item mb-3" style="border-radius: 10px; padding: 8px 12px; background: #00AAFF1A; box-shadow: 0px 1px 5px 0px #3C3A3A40;">
+                                <div class="form-check row ml-2 my-0">
+                                    <label class="form-check-label ml-0 d-inline-block" style="position: relative; padding-left: 30px; cursor: pointer;">
+                                        <input type="checkbox" class="subtask-checkbox" 
+                                               data-subtask-id="${subtask.id}" 
+                                               ${subtask.is_completed ? 'checked' : ''}
+                                               style="position: absolute; opacity: 0;">
+                                        <span style="position: absolute; top: 2px; left: 0; height: 20px; width: 20px; background-color: #fff; border: 1px solid #ddd; border-radius: 3px;"></span>
+                                        <span style="position: absolute; top: 5px; left: 7px; width: 6px; height: 12px; border: solid #00AAFF; border-width: 0 2px 2px 0; transform: rotate(45deg); display: ${subtask.is_completed ? 'block' : 'none'};"></span>
                                         ${subtask.title}
                                     </label>
                                 </div>
@@ -202,6 +205,10 @@
         $(document).on('change', '.subtask-checkbox', function() {
             const subtaskId = $(this).data('subtask-id');
             const isCompleted = $(this).is(':checked');
+            const checkmarkSpan = $(this).siblings('span:last-of-type');
+
+            // Update the checkmark visibility
+            checkmarkSpan.css('display', isCompleted ? 'block' : 'none');
 
             if (subtaskId) {
                 $.ajax({
@@ -214,9 +221,13 @@
                         is_completed: isCompleted ? 1 : 0,
                         _method: 'PATCH'
                     },
+                    success: function(response) {
+                        // Success handling if needed
+                    },
                     error: function(error) {
                         // Revert checkbox state if update failed
                         $(this).prop('checked', !isCompleted);
+                        checkmarkSpan.css('display', !isCompleted ? 'block' : 'none');
                         console.error('Error updating subtask status:', error);
                     }.bind(this)
                 });
