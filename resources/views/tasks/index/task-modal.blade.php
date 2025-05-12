@@ -61,15 +61,7 @@
                             </div>
 
                             <!-- Comments Section -->
-                            <div class="mb-4">
-                                <h6 class="text-muted mb-3">Комментарии к задаче</h6>
-                                <div class="form-group">
-                                    <input type="text" class="form-control" id="task-comment-input"
-                                        placeholder="Введите ваш комментарий">
-                                </div>
-                                <button class="btn btn-primary btn-block" id="task-comment-submit">Отправить
-                                    комментарий</button>
-                            </div>
+
                         </div>
 
                         <div class="col-md-4">
@@ -94,6 +86,26 @@
                                     <p class="text-muted mb-0">Ответственный:</p>
                                     <p id="task-responsible" class="mb-0"></p>
                                 </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-12">
+                            <div class="mb-4">
+                                <h6 class="text-muted mb-3">Комментарии к задаче</h6>
+                                <div id="task-comments-container" class="mb-3">
+                                    <!-- Task comments will be loaded here -->
+                                </div>
+                                <div class="form-group position-relative">
+                                    <textarea class="form-control" id="task-comment-input" rows="3"
+                                        placeholder="Введите ваш комментарий"></textarea>
+                                    <button type="button" class="btn btn-link position-absolute" style="right: 5px; top: 5px;" id="task-comment-attachment-btn">
+                                        <i data-feather="paperclip" class="icon-sm text-muted"></i>
+                                    </button>
+                                    <input type="file" id="task-comment-attachment" class="d-none">
+                                    <div id="task-attachment-preview" class="mt-2 d-none"></div>
+                                </div>
+                                <button class="btn btn-primary btn-block" id="task-comment-submit">Отправить
+                                    комментарий</button>
                             </div>
                         </div>
                     </div>

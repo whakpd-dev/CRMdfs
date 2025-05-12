@@ -152,25 +152,66 @@
                     $('#task-description').html(response.description ? response
                         .description : '<em>Описание отсутствует</em>');
 
+                    // Initialize Feather icons in the task modal
+                    if (typeof feather !== 'undefined') {
+                        feather.replace();
+                    }
+
                     // Load subtasks if they exist
                     if (response.subtasks && response.subtasks.length > 0) {
                         const subtasksHtml = response.subtasks.map(subtask => {
                             return `
                             <div class="subtask-item mb-3" style="border-radius: 10px; padding: 8px 12px; background: #00AAFF1A; box-shadow: 0px 1px 5px 0px #3C3A3A40;">
-                                <div class="form-check row ml-2 my-0">
-                                    <label class="form-check-label ml-0 d-inline-block" style="position: relative; padding-left: 30px; cursor: pointer;">
-                                        <input type="checkbox" class="subtask-checkbox" 
-                                               data-subtask-id="${subtask.id}" 
-                                               ${subtask.is_completed ? 'checked' : ''}
-                                               style="position: absolute; opacity: 0;">
-                                        <span style="position: absolute; top: 2px; left: 0; height: 20px; width: 20px; background-color: #fff; border: 1px solid #ddd; border-radius: 3px;"></span>
-                                        <span style="position: absolute; top: 5px; left: 7px; width: 6px; height: 12px; border: solid #00AAFF; border-width: 0 2px 2px 0; transform: rotate(45deg); display: ${subtask.is_completed ? 'block' : 'none'};"></span>
-                                        ${subtask.title}
-                                    </label>
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="form-check ml-2 my-0">
+                                        <label class="form-check-label ml-0 d-inline-block" style="position: relative; padding-left: 30px; cursor: pointer;">
+                                            <input type="checkbox" class="subtask-checkbox" 
+                                                   data-subtask-id="${subtask.id}" 
+                                                   ${subtask.is_completed ? 'checked' : ''}
+                                                   style="position: absolute; opacity: 0;">
+                                            <span style="position: absolute; top: 2px; left: 0; height: 20px; width: 20px; background-color: #fff; border: 1px solid #ddd; border-radius: 3px;"></span>
+                                            <span style="position: absolute; top: 5px; left: 7px; width: 6px; height: 12px; border: solid #00AAFF; border-width: 0 2px 2px 0; transform: rotate(45deg); display: ${subtask.is_completed ? 'block' : 'none'};"></span>
+                                            ${subtask.title}
+                                        </label>
+                                    </div>
+                                    <button class="btn btn-sm btn-icon subtask-comment-toggle" data-subtask-id="${subtask.id}">
+                                        <i data-feather="edit" class="icon-sm text-muted"></i>
+                                    </button>
+                                </div>
+                                <div class="subtask-comments-section mt-2" id="subtask-comments-${subtask.id}">
+                                    <div class="mb-3">
+                                        <h6 class="text-muted mb-3">Комментарии к подзадаче</h6>
+                                        <div class="subtask-comments-container mb-3">
+                                            <!-- Subtask comments will be loaded here -->
+                                        </div>
+                                        <div class="subtask-comment-form d-none">
+                                            <div class="form-group position-relative">
+                                                <textarea class="form-control subtask-comment-input" rows="2" 
+                                                    placeholder="Введите ваш комментарий"></textarea>
+                                                <button type="button" class="btn btn-link position-absolute" style="right: 5px; top: 5px;" 
+                                                    onclick="$('#subtask-comment-attachment-${subtask.id}').click()">
+                                                    <i data-feather="paperclip" class="icon-sm text-muted"></i>
+                                                </button>
+                                                <input type="file" id="subtask-comment-attachment-${subtask.id}" class="subtask-comment-attachment d-none" data-subtask-id="${subtask.id}">
+                                                <div id="subtask-attachment-preview-${subtask.id}" class="mt-2 d-none"></div>
+                                            </div>
+                                            <button class="btn btn-primary btn-block subtask-comment-submit" data-subtask-id="${subtask.id}">Отправить комментарий</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>`;
                         }).join('');
                         $('#task-subtasks').html(subtasksHtml);
+
+                        // Initialize Feather icons
+                        if (typeof feather !== 'undefined') {
+                            feather.replace();
+                        }
+
+                        // Always load comments for all subtasks when the modal opens
+                        response.subtasks.forEach(subtask => {
+                            loadSubtaskComments(subtask.id);
+                        });
                     } else {
                         $('#task-subtasks').html(
                             '<p class="text-muted"><em>Нет подзадач</em></p>');
@@ -199,6 +240,133 @@
                 console.error('Task ID not found');
             }
         });
+
+        // Function to load task comments
+        function loadTaskComments(taskId) {
+            $.ajax({
+                url: '{{ route('comments.task', ':taskId') }}'.replace(':taskId', taskId),
+                method: 'GET',
+                success: function(response) {
+                    if (response.success && response.comments.length > 0) {
+                        const commentsHtml = response.comments.map(comment => {
+                            // Get media attachments for this comment
+                            let mediaHtml = '';
+                            if (comment.mediaItems && comment.mediaItems.length > 0) {
+                                mediaHtml = '<div class="comment-attachments mt-2">';
+                                comment.mediaItems.forEach(media => {
+                                    if (media.is_image) {
+                                        mediaHtml +=
+                                            `<div class="mt-1"><img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;"></div>`;
+                                    } else {
+                                        mediaHtml += `
+                                        <div class="mt-1">
+                                            <a href="${media.url}" target="_blank" class="d-flex align-items-center text-decoration-none">
+                                                <i data-feather="file" class="icon-sm mr-2"></i>
+                                                <span>${media.file_name} (${formatFileSize(media.size)})</span>
+                                            </a>
+                                        </div>`;
+                                    }
+                                });
+                                mediaHtml += '</div>';
+                            }
+
+                            return `
+                            <div class="comment-item mb-2 p-2" style="background-color: #f8f9fa; border-radius: 8px;">
+                                <div class="d-flex justify-content-between">
+                                    <strong>${comment.user.name}</strong>
+                                    <small class="text-muted">${new Date(comment.created_at).toLocaleString()}</small>
+                                </div>
+                                <p class="mb-0 mt-1">${comment.content}</p>
+                                ${mediaHtml}
+                            </div>`;
+                        }).join('');
+                        $('#task-comments-container').html(commentsHtml);
+
+                        // Initialize Feather icons for the newly added content
+                        if (typeof feather !== 'undefined') {
+                            feather.replace();
+                        }
+                    } else {
+                        $('#task-comments-container').html(
+                            '<p class="text-muted"><em>Нет комментариев</em></p>');
+                    }
+                },
+                error: function(error) {
+                    console.error('Error loading task comments:', error);
+                    $('#task-comments-container').html(
+                        '<p class="text-danger">Ошибка при загрузке комментариев</p>');
+                }
+            });
+        }
+
+        // Helper function to format file size
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        // Function to load subtask comments
+        function loadSubtaskComments(subtaskId) {
+            $.ajax({
+                url: '{{ route('comments.subtask', ':subtaskId') }}'.replace(':subtaskId', subtaskId),
+                method: 'GET',
+                success: function(response) {
+                    const container = $(
+                        `#subtask-comments-${subtaskId} .subtask-comments-container`);
+                    if (response.success && response.comments.length > 0) {
+                        const commentsHtml = response.comments.map(comment => {
+                            // Get media attachments for this comment
+                            let mediaHtml = '';
+                            if (comment.mediaItems && comment.mediaItems.length > 0) {
+                                mediaHtml = '<div class="comment-attachments mt-2">';
+                                comment.mediaItems.forEach(media => {
+                                    if (media.is_image) {
+                                        mediaHtml +=
+                                            `<div class="mt-1"><img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;"></div>`;
+                                    } else {
+                                        mediaHtml += `
+                                        <div class="mt-1">
+                                            <a href="${media.url}" target="_blank" class="d-flex align-items-center text-decoration-none">
+                                                <i data-feather="file" class="icon-sm mr-2"></i>
+                                                <span>${media.file_name} (${formatFileSize(media.size)})</span>
+                                            </a>
+                                        </div>`;
+                                    }
+                                });
+                                mediaHtml += '</div>';
+                            }
+
+                            return `
+                            <div class="comment-item mb-2 p-2" style="background-color: #f8f9fa; border-radius: 8px;">
+                                <div class="d-flex justify-content-between">
+                                    <strong>${comment.user.name}</strong>
+                                    <small class="text-muted">${new Date(comment.created_at).toLocaleString()}</small>
+                                </div>
+                                <p class="mb-0 mt-1">${comment.content}</p>
+                                ${mediaHtml}
+                            </div>`;
+                        }).join('');
+                        container.html(commentsHtml);
+
+                        // Initialize Feather icons for the newly added content
+                        if (typeof feather !== 'undefined') {
+                            feather.replace();
+                        }
+                    } else {
+                        container.html('<p class="text-muted"><em>Нет комментариев</em></p>');
+                    }
+                },
+                error: function(error) {
+                    console.error('Error loading subtask comments:', error);
+                    const container = $(
+                        `#subtask-comments-${subtaskId} .subtask-comments-container`);
+                    container.html('<p class="text-danger">Ошибка при загрузке комментариев</p>');
+                }
+            });
+        }
 
 
         // Event listener for subtask checkboxes
@@ -230,6 +398,255 @@
                         checkmarkSpan.css('display', !isCompleted ? 'block' : 'none');
                         console.error('Error updating subtask status:', error);
                     }.bind(this)
+                });
+            }
+        });
+
+        // Load task comments when task modal is opened
+        $('#taskShowModal').on('shown.bs.modal', function() {
+            const taskId = $('#task-title').data('task-id');
+            if (taskId) {
+                loadTaskComments(taskId);
+            }
+        });
+
+        // Event listener for task comment attachment button
+        $(document).on('click', '#task-comment-attachment-btn', function() {
+            $('#task-comment-attachment').click();
+        });
+
+        // Event listener for task comment attachment selection
+        $(document).on('change', '#task-comment-attachment', function() {
+            const file = this.files[0];
+            if (file) {
+                const previewContainer = $('#task-attachment-preview');
+                previewContainer.removeClass('d-none');
+
+                if (file.type.startsWith('image/')) {
+                    // Preview image
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        previewContainer.html(`
+                            <div class="d-flex align-items-center">
+                                <img src="${e.target.result}" class="img-thumbnail" style="max-height: 100px; max-width: 100px;">
+                                <div class="ml-2">
+                                    <p class="mb-0">${file.name}</p>
+                                    <small class="text-muted">${formatFileSize(file.size)}</small>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-link ml-auto" id="task-attachment-remove">
+                                    <i data-feather="x" class="icon-sm text-danger"></i>
+                                </button>
+                            </div>
+                        `);
+                        if (typeof feather !== 'undefined') {
+                            feather.replace();
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    // Preview file
+                    previewContainer.html(`
+                        <div class="d-flex align-items-center">
+                            <i data-feather="file" class="icon-md mr-2"></i>
+                            <div>
+                                <p class="mb-0">${file.name}</p>
+                                <small class="text-muted">${formatFileSize(file.size)}</small>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-link ml-auto" id="task-attachment-remove">
+                                <i data-feather="x" class="icon-sm text-danger"></i>
+                            </button>
+                        </div>
+                    `);
+                    if (typeof feather !== 'undefined') {
+                        feather.replace();
+                    }
+                }
+            }
+        });
+
+        // Event listener to remove task attachment
+        $(document).on('click', '#task-attachment-remove', function() {
+            $('#task-attachment-preview').addClass('d-none').html('');
+            $('#task-comment-attachment').val('');
+        });
+
+        // Event listener for task comment submit button
+        $(document).on('click', '#task-comment-submit', function() {
+            const taskId = $('#task-title').data('task-id');
+            const content = $('#task-comment-input').val().trim();
+            const fileInput = document.getElementById('task-comment-attachment');
+
+            if (!content) {
+                alert('Пожалуйста, введите комментарий');
+                return;
+            }
+
+            if (taskId) {
+                const formData = new FormData();
+                formData.append('content', content);
+                formData.append('commentable_id', taskId);
+                formData.append('commentable_type', 'task');
+
+                if (fileInput.files.length > 0) {
+                    formData.append('attachment', fileInput.files[0]);
+                }
+
+                $.ajax({
+                    url: '{{ route('comments.store') }}',
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(response) {
+                        if (response.success) {
+                            // Clear the input field and attachment
+                            $('#task-comment-input').val('');
+                            $('#task-comment-attachment').val('');
+                            $('#task-attachment-preview').addClass('d-none').html('');
+
+                            // Reload comments to show the new one
+                            loadTaskComments(taskId);
+                        }
+                    },
+                    error: function(error) {
+                        console.error('Error adding task comment:', error);
+                        alert('Ошибка при добавлении комментария');
+                    }
+                });
+            }
+        });
+
+        // Event listener for subtask comment toggle button
+        $(document).on('click', '.subtask-comment-toggle', function() {
+            const subtaskId = $(this).data('subtask-id');
+            const commentForm = $(`#subtask-comments-${subtaskId} .subtask-comment-form`);
+
+            // Toggle the visibility of the comment form
+            commentForm.toggleClass('d-none');
+            
+            // Change the icon based on the form visibility
+            const icon = $(this).find('i');
+            if (commentForm.hasClass('d-none')) {
+                icon.attr('data-feather', 'edit');
+            } else {
+                icon.attr('data-feather', 'x');
+            }
+            
+            // Re-initialize feather icons
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+        });
+
+        // Event listener for subtask comment attachment selection
+        $(document).on('change', '.subtask-comment-attachment', function() {
+            const subtaskId = $(this).data('subtask-id');
+            const file = this.files[0];
+            if (file) {
+                const previewContainer = $(`#subtask-attachment-preview-${subtaskId}`);
+                previewContainer.removeClass('d-none');
+
+                if (file.type.startsWith('image/')) {
+                    // Preview image
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        previewContainer.html(`
+                            <div class="d-flex align-items-center">
+                                <img src="${e.target.result}" class="img-thumbnail" style="max-height: 100px; max-width: 100px;">
+                                <div class="ml-2">
+                                    <p class="mb-0">${file.name}</p>
+                                    <small class="text-muted">${formatFileSize(file.size)}</small>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-link ml-auto subtask-attachment-remove" data-subtask-id="${subtaskId}">
+                                    <i data-feather="x" class="icon-sm text-danger"></i>
+                                </button>
+                            </div>
+                        `);
+                        if (typeof feather !== 'undefined') {
+                            feather.replace();
+                        }
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    // Preview file
+                    previewContainer.html(`
+                        <div class="d-flex align-items-center">
+                            <i data-feather="file" class="icon-md mr-2"></i>
+                            <div>
+                                <p class="mb-0">${file.name}</p>
+                                <small class="text-muted">${formatFileSize(file.size)}</small>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-link ml-auto subtask-attachment-remove" data-subtask-id="${subtaskId}">
+                                <i data-feather="x" class="icon-sm text-danger"></i>
+                            </button>
+                        </div>
+                    `);
+                    if (typeof feather !== 'undefined') {
+                        feather.replace();
+                    }
+                }
+            }
+        });
+
+        // Event listener to remove subtask attachment
+        $(document).on('click', '.subtask-attachment-remove', function() {
+            const subtaskId = $(this).data('subtask-id');
+            $(`#subtask-attachment-preview-${subtaskId}`).addClass('d-none').html('');
+            $(`#subtask-comment-attachment-${subtaskId}`).val('');
+        });
+
+        // Event listener for subtask comment submit button
+        $(document).on('click', '.subtask-comment-submit', function() {
+            const subtaskId = $(this).data('subtask-id');
+            const inputField = $(this).closest('.mb-4').find('.subtask-comment-input');
+            const content = inputField.val().trim();
+            const fileInput = document.getElementById(`subtask-comment-attachment-${subtaskId}`);
+
+            if (!content) {
+                alert('Пожалуйста, введите комментарий');
+                return;
+            }
+
+            if (subtaskId) {
+                const formData = new FormData();
+                formData.append('content', content);
+                formData.append('commentable_id', subtaskId);
+                formData.append('commentable_type', 'subtask');
+
+                if (fileInput && fileInput.files.length > 0) {
+                    formData.append('attachment', fileInput.files[0]);
+                }
+
+                $.ajax({
+                    url: '{{ route('comments.store') }}',
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(response) {
+                        if (response.success) {
+                            // Clear the input field and attachment
+                            inputField.val('');
+                            if (fileInput) {
+                                fileInput.value = '';
+                                $(`#subtask-attachment-preview-${subtaskId}`).addClass(
+                                    'd-none').html('');
+                            }
+
+                            // Reload comments to show the new one
+                            loadSubtaskComments(subtaskId);
+                        }
+                    },
+                    error: function(error) {
+                        console.error('Error adding subtask comment:', error);
+                        alert('Ошибка при добавлении комментария');
+                    }
                 });
             }
         });

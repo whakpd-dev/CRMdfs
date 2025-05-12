@@ -57,6 +57,12 @@ Route::middleware(['auth'])
         
         // subtasks
         Route::patch('subtasks/{subtask}', [\App\Http\Controllers\SubtaskController::class, 'update'])->name('subtasks.update');
+        
+        // comments
+        Route::post('comments', [\App\Http\Controllers\CommentController::class, 'store'])->name('comments.store');
+        Route::get('comments/task/{taskId}', [\App\Http\Controllers\CommentController::class, 'getTaskComments'])->name('comments.task');
+        Route::get('comments/subtask/{subtaskId}', [\App\Http\Controllers\CommentController::class, 'getSubtaskComments'])->name('comments.subtask');
+        Route::delete('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
 
         // delete media
         Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');

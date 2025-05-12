@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\CommentRequest;
+use App\Models\Comment;
+use App\Models\Task;
+use App\Models\Subtask;
+use App\Repositories\Comment\CommentRepository;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class CommentController extends Controller
+{
+    protected $commentRepository;
+
+    public function __construct(CommentRepository $commentRepository)
+    {
+        $this->commentRepository = $commentRepository;
+    }
+
+    /**
+     * Store a newly created comment in storage.
+     */
+    public function store(CommentRequest $request)
+    {
+        $comment = $this->commentRepository->store($request);
+
+        // Handle file attachments if present
+        if ($request->hasFile('attachment')) {
+            $comment->addMediaFromRequest('attachment')
+                ->toMediaCollection('comment_attachments');
+        }
+
+        // Load the comment with its media
+        $comment->load('user');
+        $media = $comment->getMedia('comment_attachments')->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'file_name' => $item->file_name,
+                'mime_type' => $item->mime_type,
+                'size' => $item->size,
+                'url' => $item->getUrl(),
+                'is_image' => str_starts_with($item->mime_type, 'image/')
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'comment' => $comment,
+            'media' => $media,
+            'message' => 'Комментарий успешно добавлен'
+        ]);
+    }
+
+    /**
+     * Get comments for a task.
+     */
+    public function getTaskComments($taskId)
+    {
+        $comments = $this->commentRepository->getTaskComments($taskId);
+        return response()->json([
+            'success' => true,
+            'comments' => $comments
+        ]);
+    }
+
+    /**
+     * Get comments for a subtask.
+     */
+    public function getSubtaskComments($subtaskId)
+    {
+        $comments = $this->commentRepository->getSubtaskComments($subtaskId);
+
+        return response()->json([
+            'success' => true,
+            'comments' => $comments
+        ]);
+    }
+
+    /**
+     * Remove the specified comment from storage.
+     */
+    public function destroy($id)
+    {
+        $result = $this->commentRepository->destroy($id);
+
+        if ($result) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Комментарий успешно удален'
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Не удалось удалить комментарий'
+        ], 403);
+    }
+}

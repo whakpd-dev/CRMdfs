@@ -59,6 +59,13 @@ return [
             'visibility' => 'public',
         ],
 
+        'comment_attachments' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/comment_attachments'),
+            'url' => env('APP_URL') . '/storage/comment_attachments',
+            'visibility' => 'public',
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

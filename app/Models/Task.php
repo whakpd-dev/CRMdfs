@@ -92,4 +92,12 @@ class Task extends Model implements HasMedia
     {
         return $this->belongsTo(Schedule::class, 'schedule_id');
     }
+    
+    /**
+     * Get all comments for the task.
+     */
+    public function comments()
+    {
+        return $this->morphMany(Comment::class, 'commentable');
+    }
 }

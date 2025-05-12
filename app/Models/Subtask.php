@@ -17,4 +17,12 @@ class Subtask extends Model
     {
         return $this->belongsTo(Task::class);
     }
+    
+    /**
+     * Get all comments for the subtask.
+     */
+    public function comments()
+    {
+        return $this->morphMany(Comment::class, 'commentable');
+    }
 }
