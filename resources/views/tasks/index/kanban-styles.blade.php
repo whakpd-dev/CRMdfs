@@ -94,4 +94,22 @@
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
         border-left: 4px solid;
     }
+
+    .status-circle-clickable {
+        position: relative;
+    }
+
+    .status-circle-clickable .hover-icon {
+        display: none;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        color: green;
+        font-size: 1.2rem;
+    }
+
+    .status-circle-clickable:hover .hover-icon {
+        display: block;
+    }
 </style>

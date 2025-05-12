@@ -1,7 +1,10 @@
 <div class="task-card mb-4 " data-id="{{ $task->id }}" data-status="{{ $task->status }}">
     <div class="d-flex align-items-center ">
         <div class="task-status-circle mr-3">
-            <div class="circle bg-white"></div>
+            <div class="circle bg-white status-circle-clickable d-flex align-items-center justify-content-center position-relative"
+                style="cursor: pointer;">
+                <i data-feather="check" class="icon icon-sm absolute-center hover-icon"></i>
+            </div>
         </div>
         <div class="task-content flex-grow-1">
             @if ($task->completion_date)

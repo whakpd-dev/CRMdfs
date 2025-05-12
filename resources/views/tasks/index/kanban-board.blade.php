@@ -28,7 +28,7 @@
         <div class="col-md-4">
             <div class="kanban-column-wrapper">
                 <div class="kanban-column-header mb-3">
-                    <h5 class="text-primary mb-0">Тестирование</h5>
+                    <h5 class="text-primary mb-0">Проверка</h5>
                 </div>
                 <div class="kanban-column" id="testing-tasks" data-status="testing">
                     <!-- Tasks will be loaded here dynamically -->

@@ -16,7 +16,7 @@ class Task extends Model implements HasMedia
     const STATUSES = [
         'created' => 'создано',
         'in_progress' => 'в работе',
-        'testing' => 'тестирование',
+        'testing' => 'проверка',
         'completed' => 'готово'
     ];
 

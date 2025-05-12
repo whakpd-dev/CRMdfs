@@ -13,7 +13,7 @@
     ])
 
     @include('partials.messages')
-    
+
     <!-- Kanban Board -->
     @include('tasks.index.kanban-board')
 
@@ -22,6 +22,6 @@
 @endsection
 
 @push('js')
-    @include('tasks.index.script')
     @include('tasks.index.kanban-script')
+    @include('tasks.index.script')
 @endpush

@@ -209,6 +209,7 @@ class EloquentTaskRepository implements TaskRepository
             // Get tasks based on status
             $tasks = Task::query()
                 ->whereDoesntHave('schedule')
+                ->where('status', '!=', 'completed')
                 ->latest()
                 ->get();
 
@@ -267,7 +268,7 @@ class EloquentTaskRepository implements TaskRepository
                         ]);
                     }
                     break;
-                    
+
                 case 'completed':
                     // When moved to completed, mark as fully reviewed
                     if (!$task->is_reviewed) {
