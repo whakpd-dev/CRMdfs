@@ -23,6 +23,22 @@
         $('body').on('click', '.status-circle-clickable', function(e) {
             e.stopPropagation(); // Prevent task card click event
 
+            // Get task_id - check if it's in a task card or in the modal
+            let taskId;
+            if ($(this).closest('.task-card').length) {
+                // For task cards in the main view
+                taskId = $(this).closest('.task-card').data('id');
+            } else if ($(this).attr('id') === 'modal-status-circle') {
+                // For the status circle in the modal
+                taskId = $('#task-title').data('task-id');
+            }
+
+            // Only proceed if we have a task ID
+            if (!taskId) {
+                Swal.fire('Ошибка!', 'Не удалось определить ID задачи.', 'error');
+                return;
+            }
+
             Swal.fire({
                 title: 'Вы уверены?',
                 text: 'Вы хотите отметить эту задачу как выполненную?',
@@ -37,7 +53,7 @@
                         method: 'POST',
                         data: {
                             status: 'completed',
-                            task_id: $(this).closest('.task-card').data('id')
+                            task_id: taskId
                         },
                         headers: {
                             'X-CSRF-TOKEN': '{{ csrf_token() }}'

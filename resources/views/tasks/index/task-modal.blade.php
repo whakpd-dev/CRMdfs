@@ -35,8 +35,15 @@
                 <div class="task-modal-content d-none">
                     <!-- Task Status Checkbox -->
                     <div class="d-flex align-items-center justify-content-between mb-3">
-
-                        <h4 id="task-title" class="mb-0 ml-2"></h4>
+                        <div class="d-flex align-items-center">
+                            <div class="task-status-circle mr-3">
+                                <div class="circle bg-white status-circle-clickable d-flex align-items-center justify-content-center position-relative"
+                                    style="cursor: pointer;" id="modal-status-circle">
+                                    <i data-feather="check" class="icon icon-sm absolute-center hover-icon"></i>
+                                </div>
+                            </div>
+                            <h4 id="task-title" class="mb-0"></h4>
+                        </div>
 
                         <!-- Priority Badge -->
                         <div id="task-priority-badge" class="d-flex align-items-center"></div>

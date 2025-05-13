@@ -4,17 +4,20 @@
         width: 100%;
         overflow-x: auto;
         padding-bottom: 15px;
-        -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
+        -webkit-overflow-scrolling: touch;
+        /* Smooth scrolling on iOS */
     }
-    
+
     .kanban-board {
         display: flex;
         padding: 10px 0;
-        min-width: min-content; /* Ensure it doesn't shrink below column widths */
+        min-width: min-content;
+        /* Ensure it doesn't shrink below column widths */
     }
 
     .kanban-column-wrapper {
-        flex: 0 0 300px; /* Fixed width columns */
+        flex: 0 0 300px;
+        /* Fixed width columns */
         margin-right: 20px;
         height: 100%;
         background-color: #FFFFFF;
@@ -22,7 +25,7 @@
         padding: 10px;
         box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
     }
-    
+
     .kanban-column-wrapper:last-child {
         margin-right: 0;
     }
@@ -34,7 +37,6 @@
     .kanban-column {
         min-height: 300px;
         background-color: #FFFFFF;
-        max-height: calc(100vh - 250px);
         overflow-y: auto;
         scrollbar-width: thin;
 
@@ -64,13 +66,15 @@
     /* Mobile optimizations */
     @media (max-width: 767px) {
         .kanban-column-wrapper {
-            flex: 0 0 280px; /* Slightly smaller on mobile */
+            flex: 0 0 280px;
+            /* Slightly smaller on mobile */
         }
-        
+
         .kanban-column {
-            min-height: 70vh; /* Taller columns on mobile for better drag area */
+            min-height: 70vh;
+            /* Taller columns on mobile for better drag area */
         }
-        
+
         /* Visual indicator for horizontal scrolling */
         .kanban-board-container::after {
             content: '';
@@ -87,14 +91,25 @@
             animation: pulse 2s infinite;
             pointer-events: none;
         }
-        
+
         @keyframes pulse {
-            0% { opacity: 0.6; transform: scale(1); }
-            50% { opacity: 0.3; transform: scale(1.1); }
-            100% { opacity: 0.6; transform: scale(1); }
+            0% {
+                opacity: 0.6;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.3;
+                transform: scale(1.1);
+            }
+
+            100% {
+                opacity: 0.6;
+                transform: scale(1);
+            }
         }
     }
-    
+
     .task-status-circle .circle {
         width: 18px;
         height: 18px;
@@ -166,6 +181,29 @@
     .badge-danger {
         background-color: #FF00001A;
         color: #000000;
+    }
+
+    .badge-warning {
+        background-color: #ff7f001a;
+        color: #000000;
+    }
+
+    .badge-success {
+        background-color: #00ff1c1a;
+        color: #000000;
+    }
+
+
+    .kanban-card-high {
+        background-color: #FF00001A;
+    }
+
+    .kanban-card-medium {
+        background-color: #ff7f001a;
+    }
+
+    .kanban-card-low {
+        background-color: #00ff1c1a;
     }
 
     .task-description {
