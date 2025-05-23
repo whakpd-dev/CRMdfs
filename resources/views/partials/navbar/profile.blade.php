@@ -39,7 +39,11 @@
                 <li class="nav-item">
                     <a href="javascript:;" class="nav-link" data-toggle="modal" data-target="#bindTelegramModal">
                         <i data-feather="message-circle"></i>
-                        <span>Привязать TG</span>
+                        @if(auth()->user()->telegram_username)
+                            <span>Telegram: {{ '@' . auth()->user()->telegram_username }}</span>
+                        @else
+                            <span>Привязать Telegram</span>
+                        @endif
                     </a>
                 </li>
 
