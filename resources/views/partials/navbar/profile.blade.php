@@ -37,6 +37,13 @@
                 </li> --}}
 
                 <li class="nav-item">
+                    <a href="javascript:;" class="nav-link" data-toggle="modal" data-target="#bindTelegramModal">
+                        <i data-feather="message-circle"></i>
+                        <span>Привязать TG</span>
+                    </a>
+                </li>
+
+                <li class="nav-item">
                     <form action="{{ route('logout') }}" method="post">
                         @csrf
                         <a href="javascript:;" class="nav-link"

@@ -33,7 +33,7 @@ class DatabaseSeeder extends Seeder
             ->toMediaCollection('users');
 
         // Создаем остальных пользователей
-        User::factory(2)->create();
+        // User::factory(2)->create();
 
         $this->call([]);
     }

@@ -13,6 +13,10 @@
             </a>
             {{-- @endcan --}}
             {{-- @can('delete_administrators') --}}
+
+
+
+
             @if (!$user->trashed())
                 <button class="dropdown-item d-flex align-items-center" type="button" data-toggle="modal"
                     data-target="#deleteModal" data-administrator="{{ $user->id }}" data-name="{{ $user->name }}">

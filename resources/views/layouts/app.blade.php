@@ -12,7 +12,7 @@
 <body class="{{ Route::currentRouteName() == 'tasks.index' ? 'sidebar-folded' : 'sidebar-open' }}">
     <div class="main-wrapper">
         @include('partials.sidebar')
-
+        @include('partials.navbar.telegram-modal')
         <div class="page-wrapper">
             @include('partials.navbar')
             <div class="page-content">

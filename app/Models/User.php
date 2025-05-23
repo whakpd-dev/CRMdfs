@@ -36,7 +36,9 @@ class User extends Authenticatable implements HasMedia
         'phone',
         'password',
         'birth_date',
-        'position'
+        'position',
+        'telegram_username',
+        'telegram_id'
     ];
 
     /**
