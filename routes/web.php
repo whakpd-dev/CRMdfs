@@ -4,6 +4,7 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\TelegramBindingController;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\TaskController;
@@ -21,18 +22,22 @@ use Illuminate\Support\Facades\Route;
 */
 
 
-
 Route::get('login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('login', [LoginController::class, 'login'])->name('loginPost');
 Route::post('logout', [LoginController::class, 'logout'])->name('logout');
 
 // Telegram webhook route - no auth required
 Route::post('telegram/webhook', [TelegramWebhookController::class, 'handleWebhook'])->name('telegram.webhook');
+// Telegram binding token validation - no auth required
+Route::post('telegram/validate-token', [TelegramBindingController::class, 'validateToken'])->name('telegram.validate-token');
 
 
 Route::middleware(['auth'])
     ->group(function () {
         Route::view('/', 'dashboard')->name('index');
+
+        // Telegram binding
+        Route::post('telegram/generate-link', [TelegramBindingController::class, 'generateLink'])->name('telegram.generate-link');
 
         // Users
         Route::get('users/list', [UserController::class, 'list'])->name('users.list');
@@ -58,10 +63,10 @@ Route::middleware(['auth'])
         Route::get('tasks/get-tasks', [TaskController::class, 'getTasks'])->name('tasks.get-tasks');
         Route::post('tasks/update-status', [TaskController::class, 'updateStatus'])->name('tasks.update-status');
         Route::resource('tasks', TaskController::class);
-        
+
         // subtasks
         Route::patch('subtasks/{subtask}', [\App\Http\Controllers\SubtaskController::class, 'update'])->name('subtasks.update');
-        
+
         // comments
         Route::post('comments', [\App\Http\Controllers\CommentController::class, 'store'])->name('comments.store');
         Route::get('comments/task/{taskId}', [\App\Http\Controllers\CommentController::class, 'getTaskComments'])->name('comments.task');

@@ -6,6 +6,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Http\UploadedFile;
@@ -156,5 +157,26 @@ class User extends Authenticatable implements HasMedia
     public function departments()
     {
         return $this->belongsToMany(Department::class);
+    }
+
+    /**
+     * Get the telegram binding links for the user.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\HasMany
+     */
+    public function telegramBindingLinks(): HasMany
+    {
+        return $this->hasMany(TelegramBindingLink::class);
+    }
+
+    /**
+     * Generate a new telegram binding link for the user.
+     *
+     * @param int $expiresInMinutes
+     * @return TelegramBindingLink
+     */
+    public function generateTelegramBindingLink(int $expiresInMinutes = 60): TelegramBindingLink
+    {
+        return TelegramBindingLink::generateForUser($this->id, $expiresInMinutes);
     }
 }
