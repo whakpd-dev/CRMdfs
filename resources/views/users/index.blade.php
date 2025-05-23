@@ -23,6 +23,7 @@
                                     <th>Логин</th>
                                     <th>Роль</th>
                                     <th>Статус</th>
+                                    <th>Telegram</th>
                                     <th>Дата создания</th>
                                     <th style=""></th>
                                 </tr>

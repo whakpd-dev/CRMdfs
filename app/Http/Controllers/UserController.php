@@ -186,6 +186,7 @@ class UserController extends Controller
                 // view('users.components.image-column', compact('user'))->render(),
                 view('users.components.role-column', compact('user'))->render(),
                 view('users.components.status-column', compact('user'))->render(),
+                $user->telegram_username,
                 $user->created_at->format('d.m.Y'),
                 view('users.components.more-button', compact('user'))->render()
             ];
