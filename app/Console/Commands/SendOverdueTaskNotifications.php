@@ -24,7 +24,8 @@ class SendOverdueTaskNotifications extends Command
             $users = collect([$task->user, $task->responsible]);
             $recipients = $service->filterUsers($users, 'task_overdue');
             foreach ($recipients as $user) {
-                $text = "⚠️ Задача просрочена: <b>{$task->title}</b>";
+                $statusText = \App\Models\Task::STATUSES[$task->status] ?? $task->status;
+                $text = "⚠️ Просрочена задача: <a href=\"" . route('tasks.index') . "\"><b>{$task->title}</b></a>.\nТекущий статус: {$statusText}.";
                 SendTelegramNotification::dispatch($user->telegram_id, $text);
             }
         }
