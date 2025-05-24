@@ -8,9 +8,7 @@ use App\Services\NotificationService;
 
 class SendTaskCompletedNotification
 {
-    public function __construct(private NotificationService $service)
-    {
-    }
+    public function __construct(private NotificationService $service) {}
 
     public function handle(TaskCompleted $event): void
     {
@@ -19,7 +17,7 @@ class SendTaskCompletedNotification
         $recipients = $this->service->filterUsers($users, 'task_completed');
 
         foreach ($recipients as $user) {
-            $text = "✅ Задача завершена: <b>{$task->title}</b>";
+            $text = "✅ Выполнена задача <a href=\"" . route('tasks.index') . "\"><b>{$task->title}</b></a>.\nИсполнитель: {$task->executor?->name}.\nОтветственный: {$task->responsible?->name}.";
             SendTelegramNotification::dispatch($user->telegram_id, $text);
         }
     }
