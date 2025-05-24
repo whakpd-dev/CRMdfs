@@ -6,6 +6,33 @@
             margin-bottom: 12px;
             border: #0c14274f 2px solid !important;
         }
+        
+        /* Custom switch styling for Noble UI */
+        .form-check.form-switch {
+            padding-left: 0;
+        }
+        
+        .form-check-input {
+            height: 1.25rem;
+            width: 2.5rem;
+            cursor: pointer;
+            background-color: #e9ecef;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23fff'/%3e%3c/svg%3e");
+            background-position: left center;
+            background-repeat: no-repeat;
+            background-size: contain;
+            border: 1px solid #ced4da;
+            appearance: none;
+            border-radius: 2rem;
+            transition: background-position .15s ease-in-out, background-color .15s ease-in-out;
+            position: relative;
+        }
+        
+        .form-check-input:checked {
+            background-color: #727cf5;
+            background-position: right center;
+            border-color: #727cf5;
+        }
     </style>
 @endpush
 
@@ -167,6 +194,13 @@
                                     'resolution' => 'x',
                                     'required' => false,
                                 ])
+
+                                {{-- Notification switches --}}
+                                @php
+                                    $types = \App\Models\NotificationType::all();
+                                    $selected = isset($user) ? $user->notificationSettings->pluck('notification_type_id')->toArray() : [];
+                                @endphp
+                                @include('form-inputs.notification-switches', compact('types', 'selected'))
 
                                 {{-- @include('form-items.checkbox', [
                                     'inputName' => 'is_active',

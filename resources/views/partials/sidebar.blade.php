@@ -43,6 +43,11 @@
                 'icon' => 'check-square',
             ])
 
+            @include('partials.sidebar.navItem', [
+                'name' => 'Уведомления',
+                'routeName' => 'notifications.settings',
+                'icon' => 'bell',
+            ])
 
         </ul>
     </div>

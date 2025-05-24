@@ -8,6 +8,7 @@ use App\Http\Controllers\TelegramBindingController;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\NotificationSettingsController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -48,7 +49,8 @@ Route::middleware(['auth'])
         Route::get('users/{user}/edit', [UserController::class, 'edit'])->withTrashed()->name('users.edit');
         Route::put('users/{user}', [UserController::class, 'update'])->withTrashed()->name('users.update');
         Route::delete('users/{user}', [UserController::class, 'destroy'])->withTrashed()->name('users.destroy');
-
+        // per-user notification save
+        Route::post('users/{user}/notifications', [\App\Http\Controllers\UserNotificationController::class, 'save'])->name('users.notifications.save');
 
         // Roles
         Route::get('roles/list', [RoleController::class, 'list'])->name('roles.list');
@@ -75,4 +77,9 @@ Route::middleware(['auth'])
 
         // delete media
         Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
+
+        // Notification settings
+        Route::get('notifications/settings', [NotificationSettingsController::class, 'index'])->name('notifications.settings');
+        Route::post('notifications/reminder', [NotificationSettingsController::class, 'saveReminder'])->name('notifications.reminder.save');
+        Route::post('notifications/toggle', [NotificationSettingsController::class, 'toggleRoleSetting'])->name('notifications.role.toggle');
     });

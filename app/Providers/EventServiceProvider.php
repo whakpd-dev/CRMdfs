@@ -18,6 +18,15 @@ class EventServiceProvider extends ServiceProvider
         Registered::class => [
             SendEmailVerificationNotification::class,
         ],
+        \App\Events\TaskCreated::class => [
+            \App\Listeners\SendTaskCreatedNotification::class,
+        ],
+        \App\Events\TaskCompleted::class => [
+            \App\Listeners\SendTaskCompletedNotification::class,
+        ],
+        \App\Events\CommentAdded::class => [
+            \App\Listeners\SendCommentNotification::class,
+        ],
     ];
 
     /**

@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Jobs\SendTelegramNotification;
+use App\Models\Setting;
+use App\Models\Task;
+use App\Services\NotificationService;
+use Carbon\Carbon;
+use Illuminate\Console\Command;
+
+class SendTaskReminders extends Command
+{
+    protected $signature = 'tasks:reminders';
+
+    protected $description = 'Send reminders X days/hours before task completion when still in created status';
+
+    public function handle(NotificationService $service): void
+    {
+        $value = (int) Setting::get('reminder_value', 1);
+        $unit  = Setting::get('reminder_unit', 'days'); // days|hours
+
+        $until = $unit === 'hours' ? Carbon::now()->addHours($value) : Carbon::now()->addDays($value);
+
+        $tasks = Task::where('status', 'created')
+            ->whereNotNull('completion_date')
+            ->whereBetween('completion_date', [now(), $until])
+            ->get();
+
+        foreach ($tasks as $task) {
+            $recipients = $service->filterUsers([$task->responsible], 'task_reminder');
+            foreach ($recipients as $user) {
+                $diff = Carbon::now()->diffForHumans($task->completion_date, true);
+                $text = "⏰ Напоминание: задача <b>{$task->title}</b> должна быть выполнена через {$diff}.";
+                SendTelegramNotification::dispatch($user->telegram_id, $text);
+            }
+        }
+    }
+}

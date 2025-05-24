@@ -101,9 +101,18 @@ class UserRequest extends FormRequest
             'status' => 'required|in:fired,active',
             'departments' => 'required|array|filled',
             'departments.*' => 'required|integer|exists:departments,id',
-
+            'email' => [
+                'nullable',
+                'string',
+                'email',
+                'max:255',
+                'unique:users,email,' . $this->user->id,
+            ],
             'roles' => 'required|array',
             'roles.*' => 'required|integer|exists:roles,id',
+
+            'notifications' => 'nullable|array',
+            'notifications.*' => 'integer|exists:notification_types,id',
         ];
 
         if ($this->isMethod('post')) {

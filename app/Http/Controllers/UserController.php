@@ -49,6 +49,17 @@ class UserController extends Controller
         $user->syncRoles($roles->pluck('name')->toArray());
         $user->departments()->attach($data['departments']);
 
+        // save notification overrides
+        if ($request->filled('notifications')) {
+            foreach ($request->notifications as $typeId) {
+                \App\Models\UserNotificationSetting::create([
+                    'user_id' => $user->id,
+                    'notification_type_id' => $typeId,
+                    'enabled' => true,
+                ]);
+            }
+        }
+
         if (isset($data['image'])) {
             $user->addImage($data['image']);
         }
@@ -89,7 +100,9 @@ class UserController extends Controller
         $data = $request->validated();
         $roles = Role::whereIn('id', $data['roles'])->get();
 
-        $user->update($data);
+        // update basic data except notifications
+        $basicData = collect($data)->except(['notifications'])->all();
+        $user->update($basicData);
         if ($request->password) {
             $user->update([
                 'password' => Hash::make($request->password)
@@ -107,6 +120,18 @@ class UserController extends Controller
 
         $user->departments()->sync($data['departments']);
         $user->syncRoles($roles->pluck('name')->toArray());
+
+        // sync notification overrides
+        \App\Models\UserNotificationSetting::where('user_id', $user->id)->delete();
+        if ($request->filled('notifications')) {
+            foreach ($request->notifications as $typeId) {
+                \App\Models\UserNotificationSetting::create([
+                    'user_id' => $user->id,
+                    'notification_type_id' => $typeId,
+                    'enabled' => true,
+                ]);
+            }
+        }
 
         if ($data['status'] == 'fired' && !$user->trashed()) {
             $user->delete();

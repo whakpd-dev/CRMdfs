@@ -170,6 +170,14 @@ class User extends Authenticatable implements HasMedia
     }
 
     /**
+     * Notification settings override relation.
+     */
+    public function notificationSettings(): HasMany
+    {
+        return $this->hasMany(UserNotificationSetting::class);
+    }
+
+    /**
      * Generate a new telegram binding link for the user.
      *
      * @param int $expiresInMinutes

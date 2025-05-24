@@ -35,6 +35,9 @@ class DatabaseSeeder extends Seeder
         // Создаем остальных пользователей
         // User::factory(2)->create();
 
-        $this->call([]);
+        $this->call([
+            NotificationTypeSeeder::class,
+            RoleNotificationSettingSeeder::class,
+        ]);
     }
 }

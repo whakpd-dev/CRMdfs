@@ -14,6 +14,8 @@ class Kernel extends ConsoleKernel
     {
         // $schedule->command('inspire')->hourly();
         $schedule->command('manage:scheduled-tasks')->daily();
+        $schedule->command('tasks:reminders')->hourly();
+        $schedule->command('tasks:overdue')->hourly();
     }
 
     /**
