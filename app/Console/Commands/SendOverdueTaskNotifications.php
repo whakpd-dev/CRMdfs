@@ -21,7 +21,9 @@ class SendOverdueTaskNotifications extends Command
             ->get();
 
         foreach ($tasks as $task) {
-            $users = collect([$task->user, $task->responsible]);
+            // Use unique() to ensure the same user only appears once in the collection
+            // This prevents duplicate notifications when creator and responsible are the same person
+            $users = collect([$task->user, $task->responsible])->unique('id')->filter();
             $recipients = $service->filterUsers($users, 'task_overdue');
             foreach ($recipients as $user) {
                 $statusText = \App\Models\Task::STATUSES[$task->status] ?? $task->status;
