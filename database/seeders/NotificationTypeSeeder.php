@@ -10,12 +10,12 @@ class NotificationTypeSeeder extends Seeder
     public function run(): void
     {
         $types = [
-            ['code' => 'task_created', 'name' => 'Task created'],
-            ['code' => 'task_completed', 'name' => 'Task completed'],
-            ['code' => 'task_overdue', 'name' => 'Task overdue'],
-            ['code' => 'task_reminder', 'name' => 'Reminder before completion'],
-            ['code' => 'task_comment', 'name' => 'Comment added to task'],
-            ['code' => 'subtask_comment', 'name' => 'Comment added to subtask'],
+            ['code' => 'task_created', 'name' => 'Задача создана'],
+            ['code' => 'task_completed', 'name' => 'Задача выполнена'],
+            ['code' => 'task_overdue', 'name' => 'Задача просрочена'],
+            ['code' => 'task_reminder', 'name' => 'Напоминание до завершения'],
+            ['code' => 'task_comment', 'name' => 'Комментарий к задаче'],
+            ['code' => 'subtask_comment', 'name' => 'Комментарий к подзадаче'],
         ];
 
         foreach ($types as $type) {
