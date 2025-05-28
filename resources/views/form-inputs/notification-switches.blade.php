@@ -57,7 +57,7 @@
             // Function to check if current settings match role settings
             function checkIfMatchesRoleSettings() {
                 if (!currentRoleId) return Promise.resolve(false);
-                
+
                 // If we don't have role settings yet, fetch them
                 if (Object.keys(currentRoleSettings).length === 0) {
                     return fetch(`/notifications/role/${currentRoleId}`)
@@ -67,7 +67,7 @@
                             data.settings.forEach(setting => {
                                 currentRoleSettings[setting.id] = setting.enabled;
                             });
-                            
+
                             // Now compare current switch states with role settings
                             return compareWithRoleSettings();
                         })
@@ -80,21 +80,23 @@
                     return Promise.resolve(compareWithRoleSettings());
                 }
             }
-            
+
             // Compare current switch states with stored role settings
             function compareWithRoleSettings() {
                 if (Object.keys(currentRoleSettings).length === 0) return false;
-                
+
                 // Check if all switches match their role settings
                 for (const switchEl of notificationSwitches) {
                     const typeId = parseInt(switchEl.dataset.typeId);
-                    if (currentRoleSettings[typeId] !== undefined && 
+                    if (currentRoleSettings[typeId] !== undefined &&
                         switchEl.checked !== currentRoleSettings[typeId]) {
-                        console.log(`Mismatch: Switch ${typeId} is ${switchEl.checked} but role setting is ${currentRoleSettings[typeId]}`);
+                        console.log(
+                            `Mismatch: Switch ${typeId} is ${switchEl.checked} but role setting is ${currentRoleSettings[typeId]}`
+                        );
                         return false; // Found a mismatch
                     }
                 }
-                
+
                 console.log('All settings match role settings');
                 return true; // All settings match role settings
             }
@@ -154,12 +156,12 @@
                     .then(data => {
                         // Clear existing role settings cache
                         currentRoleSettings = {};
-                        
+
                         // Update switches based on role settings and cache role settings
                         data.settings.forEach(setting => {
                             currentRoleSettings[setting.id] = setting.enabled;
                         });
-                        
+
                         notificationSwitches.forEach(switchEl => {
                             const typeId = parseInt(switchEl.dataset.typeId);
                             const setting = data.settings.find(s => s.id === typeId);
@@ -192,12 +194,12 @@
                 if (!selectedRoleIds || selectedRoleIds.length === 0) return null;
 
                 // First, get all roles data to match IDs with names
-                return fetch('/notifications/roles-list')
+                return fetch("{{ route('notifications.roles.list') }}")
                     .then(response => response.json())
                     .then(roles => {
                         // Filter to only selected roles
                         const selectedRoles = roles.filter(role => selectedRoleIds.includes(role.id
-                    .toString()));
+                            .toString()));
 
                         // Sort by priority
                         selectedRoles.sort((a, b) => {
@@ -244,7 +246,8 @@
                     // Force a fresh comparison with role settings when switches change
                     if (currentRoleId) {
                         checkIfMatchesRoleSettings().then(matches => {
-                            console.log('Switch changed, matches role settings:', matches);
+                            console.log('Switch changed, matches role settings:',
+                                matches);
                             updateIndicators();
                         });
                     } else {
@@ -270,7 +273,8 @@
             function hasIndividualSettings() {
                 // If we're in edit mode and there are notification settings already selected,
                 // consider these as individual settings
-                return notificationSwitches.length > 0 && Array.from(notificationSwitches).some(sw => sw.checked);
+                return notificationSwitches.length > 0 && Array.from(notificationSwitches).some(sw => sw
+                    .checked);
             }
 
             // Initial load - respect individual settings if they exist, but check if they match role settings
@@ -292,17 +296,18 @@
                                             currentRoleSettings[setting.id] = setting.enabled;
                                         });
                                         currentRoleId = highestPriorityRoleId;
-                                        
+
                                         // Now check if individual settings match role settings
                                         const matchesRoleSettings = compareWithRoleSettings();
-                                        
+
                                         if (matchesRoleSettings) {
                                             // If they match, show that they match role settings
-                                            notificationStatus.textContent = 'Настройки совпадают с настройками роли';
+                                            notificationStatus.textContent =
+                                                'Настройки совпадают с настройками роли';
                                             notificationStatus.classList.remove('text-muted');
                                             notificationStatus.classList.add('text-success');
                                             resetButton.style.display = 'none';
-                                            
+
                                             // Set original states to current states to not mark as custom
                                             notificationSwitches.forEach(switchEl => {
                                                 const typeId = switchEl.dataset.typeId;
@@ -313,15 +318,17 @@
                                             // If they don't match, mark as custom
                                             notificationSwitches.forEach(switchEl => {
                                                 const typeId = switchEl.dataset.typeId;
-                                                originalStates[typeId] = false; // Set different from current to mark as custom
+                                                originalStates[typeId] =
+                                                    false; // Set different from current to mark as custom
                                             });
                                             hasCustomSettings = true;
-                                            notificationStatus.textContent = 'Используются индивидуальные настройки';
+                                            notificationStatus.textContent =
+                                                'Используются индивидуальные настройки';
                                             notificationStatus.classList.remove('text-muted');
                                             notificationStatus.classList.add('text-primary');
                                             resetButton.style.display = 'block';
                                         }
-                                        
+
                                         updateIndicators();
                                     });
                             }
