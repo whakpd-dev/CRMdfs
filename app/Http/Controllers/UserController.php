@@ -130,7 +130,9 @@ class UserController extends Controller
 
         // Get all notification types
         $allNotificationTypes = \App\Models\NotificationType::all()->pluck('id')->toArray();
-        dd([
+
+
+        info([
             'allNotificationTypes' => $allNotificationTypes,
             'notifications' => $request->notifications,
             'filled' => $request->filled('notifications'),
