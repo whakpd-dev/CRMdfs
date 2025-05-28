@@ -126,11 +126,11 @@ class UserController extends Controller
         $user->syncRoles($roles->pluck('name')->toArray());
 
         // sync notification overrides
-        \App\Models\UserNotificationSetting::where('user_id', $user->id)->delete();
 
         // Get all notification types
         $allNotificationTypes = \App\Models\NotificationType::all()->pluck('id')->toArray();
 
+        \App\Models\UserNotificationSetting::where('user_id', $user->id)->delete();
 
         $currentNotificationTypes = \App\Models\UserNotificationSetting::where('user_id', $user->id)->pluck('notification_type_id')->toArray();
 
