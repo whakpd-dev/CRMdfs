@@ -60,7 +60,7 @@
 
                 // If we don't have role settings yet, fetch them
                 if (Object.keys(currentRoleSettings).length === 0) {
-                    return fetch(`/notifications/role/${currentRoleId}`)
+                    return fetch(`{{ route('notifications.role.settings', ['roleId' => ':id']) }}`.replace(':id', currentRoleId))
                         .then(response => response.json())
                         .then(data => {
                             // Store role settings for future comparisons
@@ -151,7 +151,7 @@
             function loadRoleSettings(roleId) {
                 if (!roleId) return;
 
-                fetch(`/notifications/role/${roleId}`)
+                fetch(`{{ route('notifications.role.settings', ['roleId' => ':id']) }}`.replace(':id', roleId))
                     .then(response => response.json())
                     .then(data => {
                         // Clear existing role settings cache
@@ -287,7 +287,7 @@
                         .then(highestPriorityRoleId => {
                             if (highestPriorityRoleId) {
                                 // First load role settings to populate currentRoleSettings
-                                fetch(`/notifications/role/${highestPriorityRoleId}`)
+                                fetch(`{{ route('notifications.role.settings', ['roleId' => ':id']) }}`.replace(':id', highestPriorityRoleId))
                                     .then(response => response.json())
                                     .then(data => {
                                         // Cache role settings
