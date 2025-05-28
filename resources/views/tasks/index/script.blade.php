@@ -643,7 +643,8 @@
         // Event listener for subtask comment submit button
         $(document).on('click', '.subtask-comment-submit', function() {
             const subtaskId = $(this).data('subtask-id');
-            const inputField = $(this).closest('.mb-4').find('.subtask-comment-input');
+            const commentSection = $(`#subtask-comments-${subtaskId}`);
+            const inputField = commentSection.find('.subtask-comment-input');
             const content = inputField.val().trim();
             const fileInput = $(`#subtask-comment-attachment-${subtaskId}`)[0];
 
