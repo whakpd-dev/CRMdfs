@@ -69,7 +69,7 @@
         </div>
 
         {{-- Role Settings Block --}}
-        <div class="col-md-12 grid-margin">
+        {{-- <div class="col-md-12 grid-margin">
             <div class="card">
                 <div class="card-header">
                     <h4 class="card-title mb-0">Настройки по ролям</h4>
@@ -79,9 +79,6 @@
                         @foreach ($roles as $role)
                             <div class="col-lg-6 col-xl-6 mb-4">
                                 <div class="card h-100">
-                                    {{-- <div class="card-header bg-light">
-                                      
-                                    </div> --}}
                                     <div class="card-body">
                                         <div class="row">
                                             <div class="col-md-3 d-flex align-items-center">
@@ -118,7 +115,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </div> --}}
     </div>
 @endsection
 

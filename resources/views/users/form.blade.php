@@ -6,12 +6,12 @@
             margin-bottom: 12px;
             border: #0c14274f 2px solid !important;
         }
-        
+
         /* Custom switch styling for Noble UI */
         .form-check.form-switch {
             padding-left: 0;
         }
-        
+
         .form-check-input {
             height: 1.25rem;
             width: 2.5rem;
@@ -27,7 +27,7 @@
             transition: background-position .15s ease-in-out, background-color .15s ease-in-out;
             position: relative;
         }
-        
+
         .form-check-input:checked {
             background-color: #727cf5;
             background-position: right center;
@@ -55,7 +55,8 @@
                     </div>
                 </div>
                 <div class="card-body">
-                    <form method="post" action="{{ isset($user) ? route('users.update', $user->id) : route('users.store') }}"
+                    <form method="post"
+                        action="{{ isset($user) ? route('users.update', $user->id) : route('users.store') }}"
                         enctype="multipart/form-data" autocomplete="off">
                         @csrf
                         @if (isset($user))
@@ -195,20 +196,15 @@
                                     'required' => false,
                                 ])
 
+                                {{-- todo: temporary removal --}}
                                 {{-- Notification switches --}}
-                                @php
+                                {{-- @php
                                     $types = \App\Models\NotificationType::all();
                                     $selected = isset($user) ? $user->notificationSettings->where('enabled', true)->pluck('notification_type_id')->toArray() : [];
                                 @endphp
-                                @include('form-inputs.notification-switches', compact('types', 'selected'))
+                                @include('form-inputs.notification-switches', compact('types', 'selected')) --}}
 
-                                {{-- @include('form-items.checkbox', [
-                                    'inputName' => 'is_active',
-                                    'attrName' => 'is_active',
-                                    'attrValue' => isset($user) ? $user->is_active : false,
-                                    'label' => 'Активен',
-                                    'required' => false,
-                                ]) --}}
+
                             </div>
 
 

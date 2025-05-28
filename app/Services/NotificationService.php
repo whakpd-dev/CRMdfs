@@ -14,6 +14,8 @@ class NotificationService
      */
     public function userWantsNotification(User $user, string $typeCode): bool
     {
+        // todo: temporarily
+        return true;
         $type = NotificationType::where('code', $typeCode)->first();
         if (!$type) {
             return false;
