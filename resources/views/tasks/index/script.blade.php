@@ -645,7 +645,7 @@
             const subtaskId = $(this).data('subtask-id');
             const inputField = $(this).closest('.mb-4').find('.subtask-comment-input');
             const content = inputField.val().trim();
-            const fileInput = document.getElementById(`subtask-comment-attachment-${subtaskId}`);
+            const fileInput = $(`#subtask-comment-attachment-${subtaskId}`)[0];
 
             if (!content) {
                 alert('Пожалуйста, введите комментарий');
