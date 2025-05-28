@@ -17,7 +17,7 @@ class SendCommentNotification
 
         $users = collect();
         $isTask = $commentable instanceof \App\Models\Task;
-        
+
         if ($isTask) {
             $typeCode = 'task_comment';
             $task = $commentable;
@@ -30,16 +30,16 @@ class SendCommentNotification
                 $users->push($task->user, $task->responsible, $task->executor);
             }
         }
-        
+
         // Use unique('id') to ensure the same user only appears once and filter out nulls
         $users = $users->unique('id')->filter();
         $recipients = $this->service->filterUsers($users, $typeCode);
-        
+
         foreach ($recipients as $user) {
             if ($isTask) {
-                $text = "💬 Добавлен комментарий к задаче <a href=\"" . route('tasks.index') . "\"><b>" . ($commentable->title ?? '') . "</b></a>.";
+                $text = "💬 Добавлен комментарий к задаче <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>" . ($commentable->title ?? '') . "</b></a>.";
             } else {
-                $text = "💬 Добавлен комментарий к подзадаче <a href=\"" . route('tasks.index') . "\"><b>" . ($task->title ?? '') . "</b></a>.";
+                $text = "💬 Добавлен комментарий к подзадаче <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>" . ($task->title ?? '') . "</b></a>.";
             }
             SendTelegramNotification::dispatch($user->telegram_id, $text);
         }

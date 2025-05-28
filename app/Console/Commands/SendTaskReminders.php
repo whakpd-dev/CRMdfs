@@ -33,7 +33,7 @@ class SendTaskReminders extends Command
                 // Set locale to Russian for human-readable time difference
                 Carbon::setLocale('ru');
                 $diff = Carbon::now()->diffForHumans($task->completion_date, true);
-                $text = "⏰ Напоминаем о необходимости выполнения задачи <a href=\"" . route('tasks.index') . "\"><b>{$task->title}</b></a>.\nДо завершения осталось {$diff}.";
+                $text = "⏰ Напоминаем о необходимости выполнения задачи <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nДо завершения осталось {$diff}.";
                 SendTelegramNotification::dispatch($user->telegram_id, $text);
             }
         }

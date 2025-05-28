@@ -1,6 +1,23 @@
 <script src="{{ customAsset('admin/js/Sortable.min.js') }}"></script>
 <script>
     $(function() {
+        // Function to get task_id from URL query parameters
+        function getTaskIdFromUrl() {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('task_id');
+        }
+        
+        // Function to open task modal by ID
+        function openTaskModal(taskId) {
+            // Check if task exists on the page
+            const taskCard = $(`.task-card[data-id="${taskId}"]`);
+            
+            if (taskCard.length) {
+                // Trigger the click event on the task card to open the modal
+                taskCard.click();
+            }
+        }
+        
         // Initialize Sortable for each kanban column
         const columns = document.querySelectorAll('.kanban-column');
 
@@ -114,6 +131,15 @@
 
                         // Initialize tooltips for the new cards
                         $('[data-toggle="tooltip"]').tooltip();
+                        
+                        // Check for task_id in URL after tasks are loaded
+                        const taskId = getTaskIdFromUrl();
+                        if (taskId) {
+                            // Small delay to ensure all DOM elements are properly initialized
+                            setTimeout(() => {
+                                openTaskModal(taskId);
+                            }, 500);
+                        }
                     }
                 },
                 error: function() {

@@ -21,7 +21,7 @@ class SendTaskCreatedNotification
 
         foreach ($recipients as $user) {
             $priorityText = \App\Models\Task::PRIORITIES[$task->priority] ?? $task->priority;
-            $text = "🆕 Создана новая задача: <a href=\"" . route('tasks.index') . "\"><b>{$task->title}</b></a>.\nПриоритет: {$priorityText}.\nДедлайн: {$task->completion_date?->format('d.m H:i')}";
+            $text = "🆕 Создана новая задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nПриоритет: {$priorityText}.\nДедлайн: {$task->completion_date?->format('d.m H:i')}";
             SendTelegramNotification::dispatch($user->telegram_id, $text);
         }
     }
