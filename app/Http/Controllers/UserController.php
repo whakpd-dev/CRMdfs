@@ -50,14 +50,18 @@ class UserController extends Controller
         $user->departments()->attach($data['departments']);
 
         // save notification overrides
-        if ($request->filled('notifications')) {
-            foreach ($request->notifications as $typeId) {
-                \App\Models\UserNotificationSetting::create([
-                    'user_id' => $user->id,
-                    'notification_type_id' => $typeId,
-                    'enabled' => true,
-                ]);
-            }
+        // Get all notification types
+        $allNotificationTypes = \App\Models\NotificationType::all()->pluck('id')->toArray();
+        
+        // Insert notification settings for all types
+        foreach ($allNotificationTypes as $typeId) {
+            $enabled = $request->filled('notifications') && in_array($typeId, $request->notifications);
+            
+            \App\Models\UserNotificationSetting::create([
+                'user_id' => $user->id,
+                'notification_type_id' => $typeId,
+                'enabled' => $enabled,
+            ]);
         }
 
         if (isset($data['image'])) {
@@ -123,14 +127,19 @@ class UserController extends Controller
 
         // sync notification overrides
         \App\Models\UserNotificationSetting::where('user_id', $user->id)->delete();
-        if ($request->filled('notifications')) {
-            foreach ($request->notifications as $typeId) {
-                \App\Models\UserNotificationSetting::create([
-                    'user_id' => $user->id,
-                    'notification_type_id' => $typeId,
-                    'enabled' => true,
-                ]);
-            }
+        
+        // Get all notification types
+        $allNotificationTypes = \App\Models\NotificationType::all()->pluck('id')->toArray();
+        
+        // Insert notification settings for all types
+        foreach ($allNotificationTypes as $typeId) {
+            $enabled = $request->filled('notifications') && in_array($typeId, $request->notifications);
+            
+            \App\Models\UserNotificationSetting::create([
+                'user_id' => $user->id,
+                'notification_type_id' => $typeId,
+                'enabled' => $enabled,
+            ]);
         }
 
         if ($data['status'] == 'fired' && !$user->trashed()) {
