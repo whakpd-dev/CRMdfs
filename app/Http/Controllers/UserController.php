@@ -52,11 +52,11 @@ class UserController extends Controller
         // save notification overrides
         // Get all notification types
         $allNotificationTypes = \App\Models\NotificationType::all()->pluck('id')->toArray();
-        
+
         // Insert notification settings for all types
         foreach ($allNotificationTypes as $typeId) {
             $enabled = $request->filled('notifications') && in_array($typeId, $request->notifications);
-            
+
             \App\Models\UserNotificationSetting::create([
                 'user_id' => $user->id,
                 'notification_type_id' => $typeId,
@@ -127,14 +127,19 @@ class UserController extends Controller
 
         // sync notification overrides
         \App\Models\UserNotificationSetting::where('user_id', $user->id)->delete();
-        
+
         // Get all notification types
         $allNotificationTypes = \App\Models\NotificationType::all()->pluck('id')->toArray();
-        
+        dd([
+            'allNotificationTypes' => $allNotificationTypes,
+            'notifications' => $request->notifications,
+            'filled' => $request->filled('notifications'),
+        ]);
         // Insert notification settings for all types
         foreach ($allNotificationTypes as $typeId) {
             $enabled = $request->filled('notifications') && in_array($typeId, $request->notifications);
-            
+
+
             \App\Models\UserNotificationSetting::create([
                 'user_id' => $user->id,
                 'notification_type_id' => $typeId,
