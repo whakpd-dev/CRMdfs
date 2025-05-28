@@ -50,4 +50,41 @@ class NotificationSettingsController extends Controller
         ]);
         return response()->json(['status' => 'ok']);
     }
+    
+    /**
+     * Get notification settings for a specific role
+     */
+    public function getRoleSettings(Request $request, $roleId)
+    {
+        $role = Role::findOrFail($roleId);
+        $types = NotificationType::all();
+        
+        // Get all notification settings for this role
+        $settings = RoleNotificationSetting::where('role_id', $roleId)
+            ->get()
+            ->keyBy('notification_type_id');
+        
+        $result = [];
+        foreach ($types as $type) {
+            $result[] = [
+                'id' => $type->id,
+                'name' => $type->name,
+                'enabled' => isset($settings[$type->id]) ? (bool)$settings[$type->id]->enabled : true
+            ];
+        }
+        
+        return response()->json([
+            'role' => $role->name,
+            'settings' => $result
+        ]);
+    }
+    
+    /**
+     * Get a simple list of all roles with their IDs and names
+     */
+    public function getRolesList()
+    {
+        $roles = Role::select('id', 'name')->get();
+        return response()->json($roles);
+    }
 }

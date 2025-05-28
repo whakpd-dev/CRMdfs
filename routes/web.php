@@ -82,4 +82,6 @@ Route::middleware(['auth'])
         Route::get('notifications/settings', [NotificationSettingsController::class, 'index'])->name('notifications.settings');
         Route::post('notifications/reminder', [NotificationSettingsController::class, 'saveReminder'])->name('notifications.reminder.save');
         Route::post('notifications/toggle', [NotificationSettingsController::class, 'toggleRoleSetting'])->name('notifications.role.toggle');
+        Route::get('notifications/role/{roleId}', [NotificationSettingsController::class, 'getRoleSettings'])->name('notifications.role.settings');
+        Route::get('notifications/roles-list', [NotificationSettingsController::class, 'getRolesList'])->name('notifications.roles.list');
     });
