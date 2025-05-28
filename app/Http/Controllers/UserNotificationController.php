@@ -19,15 +19,18 @@ class UserNotificationController extends Controller
         // Clear existing overrides
         UserNotificationSetting::where('user_id', $user->id)->delete();
 
+        // Get all notification types
+        $allNotificationTypes = NotificationType::all()->pluck('id')->toArray();
+        
         // Insert new overrides
-        if (!empty($data['notifications'])) {
-            foreach ($data['notifications'] as $typeId) {
-                UserNotificationSetting::create([
-                    'user_id' => $user->id,
-                    'notification_type_id' => $typeId,
-                    'enabled' => true,
-                ]);
-            }
+        foreach ($allNotificationTypes as $typeId) {
+            $enabled = !empty($data['notifications']) && in_array($typeId, $data['notifications']);
+            
+            UserNotificationSetting::create([
+                'user_id' => $user->id,
+                'notification_type_id' => $typeId,
+                'enabled' => $enabled,
+            ]);
         }
         return back()->with('success', 'Настройки уведомлений пользователя сохранены');
     }
