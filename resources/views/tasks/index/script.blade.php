@@ -648,7 +648,9 @@
             const fileInput = $(`#subtask-comment-attachment-${subtaskId}`)[0];
 
             if (!content) {
-                alert('Пожалуйста, введите комментарий');
+                console.log('Пожалуйста, введите комментарий, или приложите файл');
+                console.log(content);
+                alert('Пожалуйста, введите комментарий, или приложите файл');
                 return;
             }
 
