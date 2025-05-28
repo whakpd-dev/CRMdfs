@@ -42,6 +42,7 @@ class Task extends Model implements HasMedia
         'reviewer_id',
         'schedule_id',
         'review_date',
+        'reminded_at',
     ];
 
 
@@ -49,6 +50,7 @@ class Task extends Model implements HasMedia
         'completion_date' => 'datetime',
         'estimated_time' => 'integer',
         'review_date' => 'datetime',
+        'reminded_at' => 'datetime',
     ];
 
     public function user()
@@ -92,7 +94,7 @@ class Task extends Model implements HasMedia
     {
         return $this->belongsTo(Schedule::class, 'schedule_id');
     }
-    
+
     /**
      * Get all comments for the task.
      */
