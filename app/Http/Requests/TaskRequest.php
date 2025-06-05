@@ -47,7 +47,7 @@ class TaskRequest extends FormRequest
             'result' => 'nullable|string',
             'needs_review' => 'nullable|boolean',
             'files' => 'nullable|array',
-            'files.*' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx,zip',
+            'files.*' => 'nullable|file',
             'subtasks' => 'nullable|array',
             'subtasks.*.title' => 'nullable|string',
             'cycle' => 'nullable|integer',
