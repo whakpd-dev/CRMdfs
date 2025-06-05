@@ -198,11 +198,18 @@
 
                                 {{-- todo: temporary removal --}}
                                 {{-- Notification switches --}}
-                                {{-- @php
+                                @php
                                     $types = \App\Models\NotificationType::all();
-                                    $selected = isset($user) ? $user->notificationSettings->where('enabled', true)->pluck('notification_type_id')->toArray() : [];
+                                    $selected = isset($user)
+                                        ? $user->notificationSettings
+                                            ->where('enabled', true)
+                                            ->pluck('notification_type_id')
+                                            ->toArray()
+                                        : [];
                                 @endphp
-                                @include('form-inputs.notification-switches', compact('types', 'selected')) --}}
+                                @include(
+                                    'form-inputs.notification-switches',
+                                    compact('types', 'selected'))
 
 
                             </div>

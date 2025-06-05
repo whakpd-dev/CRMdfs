@@ -69,7 +69,7 @@
         </div>
 
         {{-- Role Settings Block --}}
-        {{-- <div class="col-md-12 grid-margin">
+        <div class="col-md-12 grid-margin">
             <div class="card">
                 <div class="card-header">
                     <h4 class="card-title mb-0">Настройки по ролям</h4>
@@ -115,7 +115,7 @@
                     </div>
                 </div>
             </div>
-        </div> --}}
+        </div>
     </div>
 @endsection
 

@@ -15,7 +15,7 @@ class NotificationService
     public function userWantsNotification(User $user, string $typeCode): bool
     {
         // todo: temporarily
-        return true;
+        // return true;
         $type = NotificationType::where('code', $typeCode)->first();
         if (!$type) {
             return false;
@@ -41,9 +41,11 @@ class NotificationService
         if (!$roleName) {
             return false;
         }
+
         $setting = RoleNotificationSetting::whereHas('role', fn($q) => $q->where('name', $roleName))
             ->where('notification_type_id', $type->id)
             ->first();
+
         return $setting?->enabled ?? false;
     }
 
