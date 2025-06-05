@@ -9,7 +9,8 @@
     @stack('css')
 </head>
 
-<body class="{{ Route::currentRouteName() == 'tasks.index' ? 'sidebar-folded' : 'sidebar-open' }}">
+<body class="sidebar-folded">
+    {{-- {{ Route::currentRouteName() == 'tasks.index' ? 'sidebar-folded' : 'sidebar-open' }} --}}
     <div class="main-wrapper">
         @include('partials.sidebar')
         @include('partials.navbar.telegram-modal')

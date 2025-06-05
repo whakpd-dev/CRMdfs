@@ -93,14 +93,16 @@
                                 </div>
 
                                 <div class="mb-3 task-modal-list-item">
-                                    <p class="text-muted mb-0">Исполнитель:</p>
-                                    <p id="task-executor" class="mb-0"></p>
-                                </div>
-
-                                <div class="mb-3 task-modal-list-item">
                                     <p class="text-muted mb-0">Ответственный:</p>
                                     <p id="task-responsible" class="mb-0"></p>
                                 </div>
+
+                                <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Соисполнитель:</p>
+                                    <p id="task-executor" class="mb-0"></p>
+                                </div>
+
+
                             </div>
                         </div>
 

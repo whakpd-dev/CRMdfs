@@ -4,7 +4,9 @@
         <a href="{{ route('index') }}" class="sidebar-brand">
             task<span>ER</span>
         </a>
-        <div class="sidebar-toggler {{ Route::currentRouteName() == 'tasks.index' ? 'active' : 'not-active' }} ">
+        <div class="sidebar-toggler not-active 
+        {{-- {{ Route::currentRouteName() == 'tasks.index' ? 'active' : 'not-active' }} --}}
+          ">
             <span></span>
             <span></span>
             <span></span>
