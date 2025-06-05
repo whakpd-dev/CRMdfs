@@ -125,7 +125,7 @@ class TaskController extends Controller
             ], 500);
         }
     }
-    
+
     /**
      * Get task details for modal via AJAX
      */
@@ -143,7 +143,7 @@ class TaskController extends Controller
             ], 500);
         }
     }
-    
+
     /**
      * Display cycling tasks page
      */
@@ -151,7 +151,7 @@ class TaskController extends Controller
     {
         return view('tasks.cycling');
     }
-    
+
     /**
      * Get cycling tasks for the page
      */
@@ -160,7 +160,7 @@ class TaskController extends Controller
         $result = $this->taskRepository->getCyclingTasks($request);
         return response()->json($result);
     }
-    
+
     /**
      * Delete a schedule and all its generated tasks
      */
@@ -174,6 +174,40 @@ class TaskController extends Controller
             return redirect()->back()->with('error', $result['message']);
         } catch (Exception $e) {
             return redirect()->back()->with('error', 'Не удалось удалить циклическую задачу');
+        }
+    }
+
+    /**
+     * Get files associated with a task
+     *
+     * @param Task $task
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getTaskFiles(Task $task)
+    {
+        try {
+            $files = $task->getMedia('tasks');
+            $fileData = [];
+
+            foreach ($files as $file) {
+                $fileData[] = [
+                    'id' => $file->id,
+                    'file_name' => $file->file_name,
+                    'mime_type' => $file->mime_type,
+                    'size' => $file->size,
+                    'url' => $file->getUrl(),
+                ];
+            }
+
+            return response()->json([
+                'success' => true,
+                'files' => $fileData
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при загрузке файлов: ' . $e->getMessage()
+            ], 500);
         }
     }
 }

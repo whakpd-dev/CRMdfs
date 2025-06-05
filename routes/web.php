@@ -67,6 +67,7 @@ Route::middleware(['auth'])
         Route::get('tasks/cycling', [TaskController::class, 'cycling'])->name('tasks.cycling');
         Route::get('tasks/get-cycling-tasks', [TaskController::class, 'getCyclingTasks'])->name('tasks.get-cycling-tasks');
         Route::delete('tasks/schedule/{scheduleId}', [TaskController::class, 'deleteSchedule'])->name('tasks.schedule.delete');
+        Route::get('tasks/{task}/files', [TaskController::class, 'getTaskFiles'])->name('tasks.files');
         Route::resource('tasks', TaskController::class);
 
         // subtasks

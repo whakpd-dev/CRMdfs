@@ -89,7 +89,7 @@
                                         ? $task->executor_id
                                         : request('executor_id') ?? null,
                                     'inputName' => 'executor_id',
-                                    'required' => true,
+                                    'required' => false,
                                 ])
 
                                 @include('form-inputs.department-select', [
@@ -115,7 +115,7 @@
                                     'attrName' => 'estimated_time',
                                     'attrValue' => isset($task) ? $task->estimated_time : null,
                                     'label' => 'Оценочное время',
-                                    'required' => true,
+                                    'required' => false,
                                     'type' => 'number',
                                     'inputId' => 'estimated_time',
                                 ])

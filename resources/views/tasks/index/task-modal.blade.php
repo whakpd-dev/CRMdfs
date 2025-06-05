@@ -59,6 +59,14 @@
                                 <div id="task-description" class="mb-4  task-description"></div>
                             </div>
 
+                            <!-- Files Section -->
+                            <div class="mb-4">
+                                <h6 class="text-muted font-weight-bold mb-3">Файлы</h6>
+                                <div id="task-files" class="d-flex flex-wrap gap-3 my-3">
+                                    <!-- Files will be loaded here dynamically -->
+                                </div>
+                            </div>
+
                             <!-- Subtasks Section -->
                             <div class="mb-4">
                                 <h6 class="text-muted mb-3">Подзадачи</h6>
@@ -103,9 +111,9 @@
                                     <!-- Task comments will be loaded here -->
                                 </div>
                                 <div class="form-group position-relative">
-                                    <textarea class="form-control" id="task-comment-input" rows="3"
-                                        placeholder="Введите ваш комментарий"></textarea>
-                                    <button type="button" class="btn btn-link position-absolute" style="right: 5px; top: 5px;" id="task-comment-attachment-btn">
+                                    <textarea class="form-control" id="task-comment-input" rows="3" placeholder="Введите ваш комментарий"></textarea>
+                                    <button type="button" class="btn btn-link position-absolute"
+                                        style="right: 5px; top: 5px;" id="task-comment-attachment-btn">
                                         <i data-feather="paperclip" class="icon-sm text-muted"></i>
                                     </button>
                                     <input type="file" id="task-comment-attachment" class="d-none">
