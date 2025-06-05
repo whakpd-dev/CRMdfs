@@ -79,34 +79,31 @@
                         @foreach ($roles as $role)
                             <div class="col-lg-6 col-xl-6 mb-4">
                                 <div class="card h-100">
+                                    <div class="card-header py-2">
+                                        <h5 class="card-title mb-0 text-truncate" style="max-width: 100%;"
+                                            title="{{ $role->name }}">{{ $role->name }}</h5>
+                                    </div>
                                     <div class="card-body">
                                         <div class="row">
-                                            <div class="col-md-3 d-flex align-items-center">
-                                                <h5 class="card-title mb-0">{{ $role->name }}</h5>
-                                            </div>
-                                            <div class="col-md-9">
-                                                <div class="row">
-                                                    @foreach ($types as $index => $type)
-                                                        @php
-                                                            $enabled = $settings[$role->id][$type->id] ?? true;
-                                                        @endphp
-                                                        <div class="col-md-6 mb-3">
-                                                            <div class="d-flex justify-content-between align-items-center">
-                                                                <span>{{ $type->name }}</span>
-                                                                <div class="form-check form-switch">
-                                                                    <input type="checkbox"
-                                                                        class="form-check-input role-switch"
-                                                                        data-role="{{ $role->id }}"
-                                                                        data-type="{{ $type->id }}"
-                                                                        {{ $enabled ? 'checked' : '' }}>
-                                                                </div>
-                                                            </div>
+                                            @foreach ($types as $index => $type)
+                                                @php
+                                                    $enabled = $settings[$role->id][$type->id] ?? true;
+                                                @endphp
+                                                <div class="col-md-6 mb-3">
+                                                    <div class="d-flex align-items-center">
+                                                        <div class="flex-grow-1 text-truncate pr-4"
+                                                            title="{{ $type->name }}">
+                                                            {{ $type->name }}
                                                         </div>
-                                                    @endforeach
+                                                        <div class="form-check form-switch flex-shrink-0">
+                                                            <input type="checkbox" class="form-check-input role-switch"
+                                                                data-role="{{ $role->id }}"
+                                                                data-type="{{ $type->id }}"
+                                                                {{ $enabled ? 'checked' : '' }}>
+                                                        </div>
+                                                    </div>
                                                 </div>
-
-                                            </div>
-
+                                            @endforeach
                                         </div>
                                     </div>
                                 </div>
