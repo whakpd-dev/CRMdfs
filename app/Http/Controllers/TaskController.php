@@ -143,4 +143,37 @@ class TaskController extends Controller
             ], 500);
         }
     }
+    
+    /**
+     * Display cycling tasks page
+     */
+    public function cycling()
+    {
+        return view('tasks.cycling');
+    }
+    
+    /**
+     * Get cycling tasks for the page
+     */
+    public function getCyclingTasks(Request $request)
+    {
+        $result = $this->taskRepository->getCyclingTasks($request);
+        return response()->json($result);
+    }
+    
+    /**
+     * Delete a schedule and all its generated tasks
+     */
+    public function deleteSchedule($scheduleId)
+    {
+        try {
+            $result = $this->taskRepository->deleteSchedule($scheduleId);
+            if ($result['success']) {
+                return redirect()->route('tasks.cycling')->with('success', $result['message']);
+            }
+            return redirect()->back()->with('error', $result['message']);
+        } catch (Exception $e) {
+            return redirect()->back()->with('error', 'Не удалось удалить циклическую задачу');
+        }
+    }
 }

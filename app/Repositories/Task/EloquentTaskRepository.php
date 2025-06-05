@@ -5,6 +5,8 @@ namespace App\Repositories\Task;
 use App\Filters\TaskFilter;
 use App\Http\Requests\TaskRequest;
 use App\Models\Department;
+use App\Models\Schedule;
+use App\Models\Subtask;
 use App\Models\Task;
 use App\Models\User;
 use Exception;
@@ -290,6 +292,59 @@ class EloquentTaskRepository implements TaskRepository
             return [
                 'success' => false,
                 'message' => 'Ошибка при обновлении статуса',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get cycling tasks (original tasks with schedules)
+     */
+    public function getCyclingTasks(Request $request)
+    {
+        try {
+            // Get tasks that have schedules (original cycling tasks)
+            $tasks = Task::query()
+                ->whereHas('schedule')
+                ->with(['schedule', 'responsible', 'executor'])
+                ->latest()
+                ->get();
+
+            return [
+                'success' => true,
+                'tasks' => $tasks
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Ошибка при загрузке циклических задач',
+                'error' => $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Delete a schedule and all its generated tasks
+     */
+    public function deleteSchedule($scheduleId)
+    {
+        try {
+            $schedule = Schedule::findOrFail($scheduleId);
+
+            // Delete all tasks generated from this schedule
+            $schedule->scheduledTasks()->delete();
+
+            // Delete the schedule itself
+            $schedule->delete();
+
+            return [
+                'success' => true,
+                'message' => 'Циклическая задача и все связанные с ней задачи удалены'
+            ];
+        } catch (Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Ошибка при удалении циклической задачи',
                 'error' => $e->getMessage()
             ];
         }

@@ -64,6 +64,9 @@ Route::middleware(['auth'])
         Route::post('tasks/complete/{task}', [TaskController::class, 'complete'])->name('tasks.complete');
         Route::get('tasks/get-tasks', [TaskController::class, 'getTasks'])->name('tasks.get-tasks');
         Route::post('tasks/update-status', [TaskController::class, 'updateStatus'])->name('tasks.update-status');
+        Route::get('tasks/cycling', [TaskController::class, 'cycling'])->name('tasks.cycling');
+        Route::get('tasks/get-cycling-tasks', [TaskController::class, 'getCyclingTasks'])->name('tasks.get-cycling-tasks');
+        Route::delete('tasks/schedule/{scheduleId}', [TaskController::class, 'deleteSchedule'])->name('tasks.schedule.delete');
         Route::resource('tasks', TaskController::class);
 
         // subtasks

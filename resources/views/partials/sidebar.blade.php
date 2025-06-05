@@ -44,6 +44,12 @@
             ])
 
             @include('partials.sidebar.navItem', [
+                'name' => 'Циклические задачи',
+                'routeName' => 'tasks.cycling',
+                'icon' => 'check-circle',
+            ])
+
+            @include('partials.sidebar.navItem', [
                 'name' => 'Уведомления',
                 'routeName' => 'notifications.settings',
                 'icon' => 'bell',
