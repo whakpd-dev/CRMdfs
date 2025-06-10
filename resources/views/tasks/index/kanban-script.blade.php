@@ -35,8 +35,8 @@
                 delayOnTouchOnly: false, // Apply to all devices
                 // forceFallback: true, // Force fallback mode for better touch control
                 // fallbackClass: 'task-card-fallback', // Custom class for fallback ghost
-                // fallbackOnBody: true, // Position ghost relative to body
-                // fallbackTolerance: 5, // Small tolerance for better detection
+                fallbackOnBody: true, // Position ghost relative to body
+                fallbackTolerance: 5, // Small tolerance for better detection
                 onStart: function() {
                     window.isDragging = true;
                 },
