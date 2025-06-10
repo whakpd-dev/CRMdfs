@@ -27,16 +27,16 @@
         columns.forEach(column => {
             new Sortable(column, {
                 group: 'tasks',
-                animation: 120, // No animation for immediate response
-                ghostClass: 'task-card-ghost',
-                chosenClass: 'task-card-chosen',
-                dragClass: 'task-card-drag',
+                // animation: 120, // No animation for immediate response
+                // ghostClass: 'task-card-ghost',
+                // chosenClass: 'task-card-chosen',
+                // dragClass: 'task-card-drag',
                 delay: 0, // No delay for immediate response
                 delayOnTouchOnly: false, // Apply to all devices
-                forceFallback: true, // Force fallback mode for better touch control
-                fallbackClass: 'task-card-fallback', // Custom class for fallback ghost
-                fallbackOnBody: true, // Position ghost relative to body
-                fallbackTolerance: 5, // Small tolerance for better detection
+                // forceFallback: true, // Force fallback mode for better touch control
+                // fallbackClass: 'task-card-fallback', // Custom class for fallback ghost
+                // fallbackOnBody: true, // Position ghost relative to body
+                // fallbackTolerance: 5, // Small tolerance for better detection
                 onStart: function() {
                     window.isDragging = true;
                 },
