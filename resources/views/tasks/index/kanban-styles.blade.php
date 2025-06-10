@@ -5,6 +5,7 @@
         overflow-x: auto;
         padding-bottom: 15px;
         -webkit-overflow-scrolling: touch;
+        user-select: none;
         /* Smooth scrolling on iOS */
     }
 
@@ -130,6 +131,16 @@
 
     .task-card-drag {
         opacity: 0.8;
+    }
+
+    /* Fallback mode styles for better touch dragging */
+    .task-card-fallback {
+        opacity: 0.9;
+        position: absolute !important;
+        z-index: 9999 !important;
+        pointer-events: none;
+        transform: translate3d(0, 0, 0) !important;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
     }
 
     /* Custom scrollbar for kanban columns */

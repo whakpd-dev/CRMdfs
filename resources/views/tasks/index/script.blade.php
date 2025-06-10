@@ -81,10 +81,14 @@
             if ($(e.target).closest('.status-circle-clickable').length) {
                 return;
             }
-
-
+            
+            // Don't open modal if we were dragging (check global variable set by Sortable)
+            if (window.isDragging === true) {
+                return;
+            }
+            
             const taskId = $(this).data('id');
-
+            
             // Show modal
             $('#taskShowModal').modal('show');
 
@@ -167,7 +171,7 @@
                     // Description
                     $('#task-description').html(response.description ? response
                         .description : '<em>Описание отсутствует</em>');
-                    
+
                     // Load task files
                     loadTaskFiles(taskId);
 
@@ -426,7 +430,7 @@
         function loadTaskFiles(taskId) {
             // Clear previous files
             $('#task-files').empty();
-            
+
             $.ajax({
                 url: "{{ route('tasks.files', ':id') }}".replace(':id', taskId),
                 method: 'GET',
@@ -445,13 +449,15 @@
                                     fileIcon = 'video';
                                 } else if (file.mime_type.includes('pdf')) {
                                     fileIcon = 'file-text';
-                                } else if (file.mime_type.includes('spreadsheet') || file.mime_type.includes('excel')) {
+                                } else if (file.mime_type.includes('spreadsheet') || file
+                                    .mime_type.includes('excel')) {
                                     fileIcon = 'grid';
-                                } else if (file.mime_type.includes('document') || file.mime_type.includes('word')) {
+                                } else if (file.mime_type.includes('document') || file
+                                    .mime_type.includes('word')) {
                                     fileIcon = 'file-text';
                                 }
                             }
-                            
+
                             // Create file card
                             const fileCard = `
                                 <a href="${file.url}" target="_blank" title="Открыть файл в новой вкладке" class="text-decoration-none">
@@ -473,10 +479,10 @@
                                     </div>
                                 </a>
                             `;
-                            
+
                             $('#task-files').append(fileCard);
                         });
-                        
+
                         // Reinitialize Feather icons for the newly added file cards
                         if (typeof feather !== 'undefined') {
                             feather.replace();
@@ -491,31 +497,8 @@
                 }
             });
         }
-        
-        // function loadTasks() {
-        //     return new Promise((resolve) => {
-        //         $.ajax({
-        //             url: '{{ route('tasks.index') }}',
-        //             method: 'GET',
-        //             success: function(response) {
-        //                 if (response.success) {
-        //                     // Clear the input field and attachment
-        //                     $('#task-comment-input').val('');
-        //                     $('#task-comment-attachment').val('');
-        //                     $('#task-attachment-preview').addClass('d-none').html('');
 
-        //                     // Initialize tooltips for the new cards
-        //                     $('[data-toggle="tooltip"]').tooltip();
-        //                 }
-        //                 resolve(); // Resolve the promise when tasks are loaded
-        //             },
-        //             error: function() {
-        //                 showNotification('Ошибка при загрузке задач', 'danger');
-        //                 resolve(); // Resolve even on error to prevent hanging
-        //             }
-        //         });
-        //     });
-        // }
+
 
         // Load task comments when task modal is opened
         $('#taskShowModal').on('shown.bs.modal', function() {

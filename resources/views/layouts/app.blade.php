@@ -9,7 +9,7 @@
     @stack('css')
 </head>
 
-<body class="sidebar-folded">
+<body class="">
     {{-- {{ Route::currentRouteName() == 'tasks.index' ? 'sidebar-folded' : 'sidebar-open' }} --}}
     <div class="main-wrapper">
         @include('partials.sidebar')

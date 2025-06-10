@@ -21,19 +21,36 @@
         // Initialize Sortable for each kanban column
         const columns = document.querySelectorAll('.kanban-column');
 
+        // Track if we're dragging to distinguish from clicks
+        window.isDragging = false;
+
         columns.forEach(column => {
             new Sortable(column, {
                 group: 'tasks',
-                animation: 150,
+                animation: 120, // No animation for immediate response
                 ghostClass: 'task-card-ghost',
                 chosenClass: 'task-card-chosen',
                 dragClass: 'task-card-drag',
+                delay: 0, // No delay for immediate response
+                delayOnTouchOnly: false, // Apply to all devices
+                forceFallback: true, // Force fallback mode for better touch control
+                fallbackClass: 'task-card-fallback', // Custom class for fallback ghost
+                fallbackOnBody: true, // Position ghost relative to body
+                fallbackTolerance: 5, // Small tolerance for better detection
+                onStart: function() {
+                    window.isDragging = true;
+                },
                 onEnd: function(evt) {
                     const taskId = evt.item.getAttribute('data-id');
                     const newStatus = evt.to.getAttribute('data-status');
 
                     // Update task status via AJAX
                     updateTaskStatus(taskId, newStatus);
+
+                    // Set a small timeout to prevent the click event from firing after drag
+                    setTimeout(() => {
+                        window.isDragging = false;
+                    }, 20);
                 }
             });
         });
@@ -86,7 +103,16 @@
             }, 3000);
         }
 
-        // Load tasks initially
+        // Check URL for completed parameter and set checkbox accordingly
+        function checkUrlForCompleted() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.has('completed')) {
+                $('#show_completed').prop('checked', true);
+            }
+        }
+
+        // Initialize - check URL parameters and load tasks
+        checkUrlForCompleted();
         loadTasks();
 
         // Function to load tasks
