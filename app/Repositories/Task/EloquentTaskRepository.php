@@ -210,12 +210,12 @@ class EloquentTaskRepository implements TaskRepository
         try {
             // Get tasks based on status and apply filters
             $taskFilter = new TaskFilter($request);
-            
+
             // Set default showCompleted parameter if not provided
-            if (!$request->has('showCompleted')) {
-                $taskFilter->setParam('showCompleted', false);
-            }
-            
+            // if (!$request->has('showCompleted')) {
+            //     $taskFilter->setParam('showCompleted', false);
+            // }
+
             $tasks = Task::query()
                 ->filter($taskFilter)
                 ->whereDoesntHave('schedule')

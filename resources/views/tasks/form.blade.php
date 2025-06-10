@@ -200,6 +200,77 @@
 
 @push('js')
     <script>
-        $('#responsible_id, #executor_id, #status, #departments, .select2').select2();
+        $(document).ready(function() {
+            // Initialize Select2 for all dropdowns
+            $('#responsible_id, #executor_id, #status, #departments, .select2').select2();
+            
+            // Function to update user selects based on selected departments
+            function updateUserSelects() {
+                const departmentIds = $('#departments').val();
+                
+                if (!departmentIds || departmentIds.length === 0) {
+                    return; // No departments selected, do nothing
+                }
+                
+                // Show loading indicator
+                $('#responsible_id, #executor_id').prop('disabled', true);
+                
+                // Make AJAX request to get users by departments
+                $.ajax({
+                    url: '{{ route("tasks.users-by-departments") }}',
+                    type: 'GET',
+                    data: {
+                        department_ids: departmentIds
+                    },
+                    success: function(response) {
+                        // Store currently selected values
+                        const responsibleId = $('#responsible_id').val();
+                        const executorId = $('#executor_id').val();
+                        
+                        // Clear and rebuild user selects
+                        $('#responsible_id, #executor_id').empty();
+                        
+                        // Add default empty option
+                        $('#responsible_id').append('<option value="">Выберите пользователя</option>');
+                        $('#executor_id').append('<option value="">Выберите пользователя</option>');
+                        
+                        // Add users from response
+                        if (response.users && response.users.length > 0) {
+                            response.users.forEach(function(user) {
+                                $('#responsible_id').append('<option value="' + user.id + '">' + user.name + '</option>');
+                                $('#executor_id').append('<option value="' + user.id + '">' + user.name + '</option>');
+                            });
+                        }
+                        
+                        // Restore selected values if they exist in the new options
+                        if (responsibleId) {
+                            $('#responsible_id').val(responsibleId);
+                        }
+                        if (executorId) {
+                            $('#executor_id').val(executorId);
+                        }
+                        
+                        // Refresh Select2
+                        $('#responsible_id, #executor_id').trigger('change.select2');
+                        
+                        // Enable selects
+                        $('#responsible_id, #executor_id').prop('disabled', false);
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error fetching users by departments:', error);
+                        // Enable selects
+                        $('#responsible_id, #executor_id').prop('disabled', false);
+                    }
+                });
+            }
+            
+            // Attach change event to departments select
+            $('#departments').on('change', updateUserSelects);
+            
+            // Initial update if departments are pre-selected
+            if ($('#departments').val() && $('#departments').val().length > 0) {
+                updateUserSelects();
+            }
+        });
     </script>
 @endpush

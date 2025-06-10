@@ -63,7 +63,7 @@ class TaskFilter extends QueryFilter
         // This is handled in the repository
     }
 
-    public function department_id($value)
+    public function departmentId($value)
     {
         if (!empty($value)) {
             $this->builder->whereHas('departments', function ($query) use ($value) {
@@ -72,14 +72,14 @@ class TaskFilter extends QueryFilter
         }
     }
 
-    public function responsible_id($value)
+    public function responsibleId($value)
     {
         if (!empty($value)) {
             $this->builder->where('responsible_id', $value);
         }
     }
 
-    public function user_id($value)
+    public function userId($value)
     {
         if (!empty($value)) {
             $this->builder->where('user_id', $value);

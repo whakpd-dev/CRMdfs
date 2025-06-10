@@ -19,7 +19,12 @@
         <option value="">Выберите пользователя</option>
         @foreach ($users as $user)
             <option value="{{ $user->id }}" {{ $user->id == old($attrName, $attrValue) ? 'selected' : '' }}>
-                {{ $user->name }}
+                @php
+                    $roleNames = $user->getRoleNames()->join(', ');
+                    $displayName = $roleNames ? $roleNames . ' ' : '';
+                    $displayName .= $user->surname . ' ' . $user->name;
+                @endphp
+                {{ $displayName }}
             </option>
         @endforeach
     </select>
