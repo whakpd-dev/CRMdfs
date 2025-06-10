@@ -6,18 +6,18 @@
             const urlParams = new URLSearchParams(window.location.search);
             return urlParams.get('task_id');
         }
-        
+
         // Function to open task modal by ID
         function openTaskModal(taskId) {
             // Check if task exists on the page
             const taskCard = $(`.task-card[data-id="${taskId}"]`);
-            
+
             if (taskCard.length) {
                 // Trigger the click event on the task card to open the modal
                 taskCard.click();
             }
         }
-        
+
         // Initialize Sortable for each kanban column
         const columns = document.querySelectorAll('.kanban-column');
 
@@ -91,10 +91,17 @@
 
         // Function to load tasks
         function loadTasks() {
+            // Collect filter values
+            const filterData = {
+                department_id: $('#department_id').val(),
+                responsible_id: $('#responsible_id').val(),
+                user_id: $('#user_id').val()
+            };
+
             $.ajax({
                 url: "{{ route('tasks.get-tasks') }}",
                 method: 'GET',
-                data: {},
+                data: filterData,
                 success: function(response) {
                     // Clear all columns
                     columns.forEach(column => {
@@ -131,7 +138,7 @@
 
                         // Initialize tooltips for the new cards
                         $('[data-toggle="tooltip"]').tooltip();
-                        
+
                         // Check for task_id in URL after tasks are loaded
                         const taskId = getTaskIdFromUrl();
                         if (taskId) {
@@ -147,6 +154,16 @@
                 }
             });
         }
+
+        // Add change event to all filter controls
+        $('#department_id, #responsible_id, #user_id').on('change', function() {
+            // Trigger task reload if loadTasks function exists
+            if (typeof loadTasks === 'function') {
+                loadTasks();
+            }
+        });
+
+
 
         // Auto-refresh tasks every 30 seconds
         setInterval(function() {

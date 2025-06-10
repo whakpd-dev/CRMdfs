@@ -492,30 +492,30 @@
             });
         }
         
-        function loadTasks() {
-            return new Promise((resolve) => {
-                $.ajax({
-                    url: '{{ route('tasks.index') }}',
-                    method: 'GET',
-                    success: function(response) {
-                        if (response.success) {
-                            // Clear the input field and attachment
-                            $('#task-comment-input').val('');
-                            $('#task-comment-attachment').val('');
-                            $('#task-attachment-preview').addClass('d-none').html('');
+        // function loadTasks() {
+        //     return new Promise((resolve) => {
+        //         $.ajax({
+        //             url: '{{ route('tasks.index') }}',
+        //             method: 'GET',
+        //             success: function(response) {
+        //                 if (response.success) {
+        //                     // Clear the input field and attachment
+        //                     $('#task-comment-input').val('');
+        //                     $('#task-comment-attachment').val('');
+        //                     $('#task-attachment-preview').addClass('d-none').html('');
 
-                            // Initialize tooltips for the new cards
-                            $('[data-toggle="tooltip"]').tooltip();
-                        }
-                        resolve(); // Resolve the promise when tasks are loaded
-                    },
-                    error: function() {
-                        showNotification('Ошибка при загрузке задач', 'danger');
-                        resolve(); // Resolve even on error to prevent hanging
-                    }
-                });
-            });
-        }
+        //                     // Initialize tooltips for the new cards
+        //                     $('[data-toggle="tooltip"]').tooltip();
+        //                 }
+        //                 resolve(); // Resolve the promise when tasks are loaded
+        //             },
+        //             error: function() {
+        //                 showNotification('Ошибка при загрузке задач', 'danger');
+        //                 resolve(); // Resolve even on error to prevent hanging
+        //             }
+        //         });
+        //     });
+        // }
 
         // Load task comments when task modal is opened
         $('#taskShowModal').on('shown.bs.modal', function() {

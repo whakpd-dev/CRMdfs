@@ -62,4 +62,27 @@ class TaskFilter extends QueryFilter
     {
         // This is handled in the repository
     }
+
+    public function department_id($value)
+    {
+        if (!empty($value)) {
+            $this->builder->whereHas('departments', function($query) use ($value) {
+                $query->where('departments.id', $value);
+            });
+        }
+    }
+
+    public function responsible_id($value)
+    {
+        if (!empty($value)) {
+            $this->builder->where('responsible_id', $value);
+        }
+    }
+
+    public function user_id($value)
+    {
+        if (!empty($value)) {
+            $this->builder->where('user_id', $value);
+        }
+    }
 }

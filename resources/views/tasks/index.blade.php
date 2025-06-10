@@ -11,7 +11,7 @@
         'buttonRoute' => route('tasks.create'),
         'havePermission' => true,
     ])
-
+    @include('tasks.index.filter-controls')
     @include('partials.messages')
 
     <!-- Kanban Board -->

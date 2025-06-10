@@ -208,8 +208,10 @@ class EloquentTaskRepository implements TaskRepository
     public function getTasks(Request $request)
     {
         try {
-            // Get tasks based on status
+            // Get tasks based on status and apply filters
+            $taskFilter = new TaskFilter($request);
             $tasks = Task::query()
+                ->filter($taskFilter)
                 ->whereDoesntHave('schedule')
                 ->where('status', '!=', 'completed')
                 ->latest()

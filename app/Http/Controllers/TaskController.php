@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\TaskRequest;
+use App\Models\Department;
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Http\Request;
 use App\Repositories\Task\TaskRepository;
 use Exception;
@@ -21,7 +23,9 @@ class TaskController extends Controller
 
     public function index()
     {
-        return view('tasks.index');
+        $departments = Department::all();
+        $users = User::all();
+        return view('tasks.index', compact('departments', 'users'));
     }
 
     public function list(Request $request)
