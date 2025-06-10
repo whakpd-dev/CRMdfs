@@ -68,6 +68,14 @@
                             </div>
 
                             <div class="col-md-6">
+                                @include('form-inputs.department-select', [
+                                    'attrValue' => isset($task)
+                                        ? $task->departments->pluck('id')->toArray()
+                                        : (request('departments')
+                                            ? explode(',', request('departments'))
+                                            : []),
+                                    'departments' => $departments,
+                                ])
                                 @include('form-inputs.user-select', [
                                     'users' => $users,
                                     'inputId' => 'responsible_id',
@@ -92,14 +100,7 @@
                                     'required' => false,
                                 ])
 
-                                @include('form-inputs.department-select', [
-                                    'attrValue' => isset($task)
-                                        ? $task->departments->pluck('id')->toArray()
-                                        : (request('departments')
-                                            ? explode(',', request('departments'))
-                                            : []),
-                                    'departments' => $departments,
-                                ])
+
 
                                 @include('form-inputs.date-select', [
                                     'inputName' => 'completion_date',

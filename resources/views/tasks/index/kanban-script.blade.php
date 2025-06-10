@@ -95,8 +95,13 @@
             const filterData = {
                 department_id: $('#department_id').val(),
                 responsible_id: $('#responsible_id').val(),
-                user_id: $('#user_id').val()
+                user_id: $('#user_id').val(),
+                showCompleted: $('#show_completed').is(':checked')
             };
+
+            // Adjust column visibility based on show_completed
+            const showCompleted = $('#show_completed').is(':checked');
+            adjustColumnsForCompletedTasks(showCompleted);
 
             $.ajax({
                 url: "{{ route('tasks.get-tasks') }}",
@@ -110,27 +115,39 @@
 
                     // Add tasks to appropriate columns
                     if (response.tasks) {
+                        const showCompleted = $('#show_completed').is(':checked');
+
                         response.tasks.forEach(task => {
                             let columnId;
-                            switch (task.status) {
-                                case 'created':
-                                    columnId = 'created-tasks';
-                                    break;
-                                case 'in_progress':
-                                    columnId = 'in-progress-tasks';
-                                    break;
-                                case 'testing':
-                                    columnId = 'testing-tasks';
-                                    break;
-                                case 'completed':
-                                    // If task is completed but we're in the tasks view, put it in testing
-                                    columnId = 'testing-tasks';
-                                    break;
-                                default:
-                                    columnId = 'created-tasks';
+
+                            if (showCompleted) {
+                                // When showing completed tasks, put all in the first column
+                                columnId = 'created-tasks';
+                            } else {
+                                // Normal kanban view
+                                switch (task.status) {
+                                    case 'created':
+                                        columnId = 'created-tasks';
+                                        break;
+                                    case 'in_progress':
+                                        columnId = 'in-progress-tasks';
+                                        break;
+                                    case 'testing':
+                                        columnId = 'testing-tasks';
+                                        break;
+                                    case 'completed':
+                                        // If task is completed but we're in the tasks view, put it in testing
+                                        columnId = 'testing-tasks';
+                                        break;
+                                    default:
+                                        columnId = 'created-tasks';
+                                }
                             }
 
-                            document.getElementById(columnId).innerHTML += task.html;
+                            const columnElement = document.getElementById(columnId);
+                            if (columnElement) {
+                                columnElement.innerHTML += task.html;
+                            }
                         });
 
                         // Initialize Feather icons for the new cards
@@ -155,8 +172,71 @@
             });
         }
 
+        // Function to adjust columns based on completed tasks view
+        function adjustColumnsForCompletedTasks(showCompleted) {
+            const columnWrappers = document.querySelectorAll('.kanban-column-wrapper');
+
+            if (showCompleted) {
+                // Show only the first column and make it full width
+                columnWrappers.forEach((wrapper, index) => {
+                    if (index === 0) {
+                        wrapper.style.display = 'block';
+                        wrapper.style.width = '100%';
+                        wrapper.style.flexGrow = '1';
+
+                        // Change the header text
+                        const header = wrapper.querySelector('.kanban-column-header h5');
+                        if (header) {
+                            header.textContent = 'Завершенные задачи';
+                        }
+
+                        // Get the column element to apply grid styling
+                        const column = wrapper.querySelector('.kanban-column');
+                        if (column) {
+                            // Apply grid layout styling
+                            column.style.display = 'grid';
+                            column.style.gridTemplateColumns = 'repeat(auto-fill, minmax(300px, 1fr))';
+                            column.style.gap = '15px';
+                            column.style.gridAutoFlow = 'row dense'; // Fill in empty spaces
+                            column.style.minHeight = 'auto';
+                            // column.style.direction = 'rtl'; // Right to left
+                        }
+                    } else {
+                        wrapper.style.display = 'none';
+                    }
+                });
+            } else {
+                // Restore normal view
+                columnWrappers.forEach((wrapper, index) => {
+                    wrapper.style.display = 'block';
+                    wrapper.style.width = '';
+                    wrapper.style.flexGrow = '0';
+
+                    // Restore original header texts
+                    const header = wrapper.querySelector('.kanban-column-header h5');
+                    if (header) {
+                        const headerTexts = ['Создано', 'В работе', 'Проверка'];
+                        if (index < headerTexts.length) {
+                            header.textContent = headerTexts[index];
+                        }
+                    }
+
+                    // Reset grid styling
+                    const column = wrapper.querySelector('.kanban-column');
+                    if (column) {
+                        column.style.display = '';
+                        column.style.gridTemplateColumns = '';
+                        column.style.gap = '';
+                        column.style.gridAutoFlow = '';
+                        column.style.direction = 'ltr'; // Reset to left to right
+                        column.style.minHeight = '300px';
+                    }
+                });
+            }
+        }
+
         // Add change event to all filter controls
-        $('#department_id, #responsible_id, #user_id').on('change', function() {
+        $('#department_id, #responsible_id, #user_id, #show_completed').on('change', function() {
             // Trigger task reload if loadTasks function exists
             if (typeof loadTasks === 'function') {
                 loadTasks();

@@ -66,7 +66,7 @@ class TaskFilter extends QueryFilter
     public function department_id($value)
     {
         if (!empty($value)) {
-            $this->builder->whereHas('departments', function($query) use ($value) {
+            $this->builder->whereHas('departments', function ($query) use ($value) {
                 $query->where('departments.id', $value);
             });
         }
@@ -83,6 +83,18 @@ class TaskFilter extends QueryFilter
     {
         if (!empty($value)) {
             $this->builder->where('user_id', $value);
+        }
+    }
+
+    public function showCompleted($value)
+    {
+        // Convert various input formats to boolean
+        $showCompleted = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+
+        if ($showCompleted) {
+            $this->builder->where('status', 'completed');
+        } else {
+            $this->builder->where('status', '!=', 'completed');
         }
     }
 }

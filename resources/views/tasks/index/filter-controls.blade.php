@@ -34,7 +34,17 @@
                 </select>
             </div>
         </div>
+        <div class="col-md-3 mb-3 mb-md-0 d-flex align-items-center">
+
+            <div class="custom-control custom-checkbox  ">
+                <input type="checkbox" class="custom-control-input" id="show_completed" name="show_completed">
+                <label class="custom-control-label" for="show_completed">Архив</label>
+            </div>
+        </div>
     </form>
+
+
+
 </div>
 
 
