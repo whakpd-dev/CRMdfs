@@ -9,13 +9,127 @@
 
         // Function to open task modal by ID
         function openTaskModal(taskId) {
-            // Check if task exists on the page
-            const taskCard = $(`.task-card[data-id="${taskId}"]`);
+            // Show the modal
+            $('#taskShowModal').modal('show');
+            
+            // Show loading state
+            $('.task-loading').removeClass('d-none');
+            $('.task-modal-content').addClass('d-none');
+            
+            // Fetch task details via AJAX
+            $.ajax({
+                url: '{{ route('tasks.show', '') }}/' + taskId,
+                method: 'GET',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                success: function(response) {
+                    // Hide loading state
+                    $('.task-loading').addClass('d-none');
+                    $('.task-modal-content').removeClass('d-none');
 
-            if (taskCard.length) {
-                // Trigger the click event on the task card to open the modal
-                taskCard.click();
-            }
+                    // Update modal content with task details
+                    $('#task-title').text(response.title).data('task-id', response.id);
+
+                    // Priority badge with appropriate formatting
+                    let priorityBadge = '';
+                    let priorityColor = '';
+                    switch (response.priority) {
+                        case 'low':
+                            priorityBadge = 'Приоритет: низкий';
+                            priorityColor = 'badge-success';
+                            break;
+                        case 'medium':
+                            priorityBadge = 'Приоритет: средний';
+                            priorityColor = 'badge-warning';
+                            break;
+                        case 'high':
+                            priorityBadge = 'Приоритет: высокий';
+                            priorityColor = 'badge-danger';
+                            break;
+                        default:
+                            priorityBadge = 'Приоритет: ' + response.priority;
+                            priorityColor = 'badge-secondary';
+                    }
+                    $('#task-priority-badge').html(
+                        `<span class="badge ${priorityColor} py-2 px-5">${priorityBadge}</span>`
+                    );
+
+                    // Format completion date
+                    if (response.completion_date) {
+                        const date = new Date(response.completion_date);
+                        $('#task-completion-date').text(date.toLocaleDateString('ru-RU'));
+                    } else {
+                        $('#task-completion-date').text('Не указано');
+                    }
+
+                    // Responsible person
+                    $('#task-responsible').text(response.responsible ? response.responsible
+                        .name : 'Не назначен');
+
+                    // Executor
+                    $('#task-executor').text(response.executor ? response.executor.name :
+                        'Не назначен');
+
+                    // Departments
+                    if (response.departments && response.departments.length > 0) {
+                        const deptNames = response.departments.map(dept => dept.name).join(
+                            ', ');
+                        $('#task-departments').text(deptNames);
+                    } else {
+                        $('#task-departments').text('Не указаны');
+                    }
+
+                    // Description
+                    $('#task-description').html(response.description ? response
+                        .description : '<em>Описание отсутствует</em>');
+
+                    // Load task files
+                    loadTaskFiles(taskId);
+                    
+                    // Load subtasks if they exist
+                    if (response.subtasks && response.subtasks.length > 0) {
+                        const subtasksHtml = response.subtasks.map(subtask => {
+                            return `
+                            <div class="subtask-item mb-3" style="border-radius: 10px; padding: 8px 12px; background: #00AAFF1A; box-shadow: 0px 1px 5px 0px #3C3A3A40;">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="form-check ml-2 my-0">
+                                        <label class="form-check-label ml-0 d-inline-block" style="position: relative; padding-left: 30px; cursor: pointer;">
+                                            <input type="checkbox" class="subtask-checkbox" 
+                                                   data-subtask-id="${subtask.id}" 
+                                                   ${subtask.is_completed ? 'checked' : ''}
+                                                   style="position: absolute; opacity: 0;">
+                                            <span style="position: absolute; top: 2px; left: 0; height: 20px; width: 20px; background-color: #fff; border: 1px solid #ddd; border-radius: 3px;"></span>
+                                            <span style="position: absolute; top: 5px; left: 7px; width: 6px; height: 12px; border: solid #00AAFF; border-width: 0 2px 2px 0; transform: rotate(45deg); display: ${subtask.is_completed ? 'block' : 'none'};"></span>
+                                            ${subtask.title}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>`;
+                        }).join('');
+                        $('#task-subtasks').html(subtasksHtml);
+                    } else {
+                        $('#task-subtasks').html(
+                            '<p class="text-muted"><em>Нет подзадач</em></p>');
+                    }
+                    
+                    // Initialize Feather icons in the task modal
+                    if (typeof feather !== 'undefined') {
+                        feather.replace();
+                    }
+                },
+                error: function(error) {
+                    console.error('Error fetching task details:', error);
+                    showNotification('Ошибка при загрузке данных задачи', 'danger');
+                    
+                    // Show error message
+                    $('.task-loading').addClass('d-none');
+                    $('.task-modal-content').removeClass('d-none')
+                        .html(
+                            '<div class="alert alert-danger">Не удалось загрузить данные задачи.</div>'
+                        );
+                }
+            });
         }
 
         // Initialize Sortable for each kanban column
@@ -125,7 +239,7 @@
                 showCompleted: $('#show_completed').is(':checked')
             };
 
-            // Adjust column visibility based on show_completed
+            // Adjust view based on show_completed
             const showCompleted = $('#show_completed').is(':checked');
             adjustColumnsForCompletedTasks(showCompleted);
 
@@ -134,22 +248,37 @@
                 method: 'GET',
                 data: filterData,
                 success: function(response) {
-                    // Clear all columns
-                    columns.forEach(column => {
-                        column.innerHTML = '';
-                    });
+                    if (showCompleted) {
+                        // Clear the completed tasks table
+                        $('#completed-tasks-tbody').empty();
 
-                    // Add tasks to appropriate columns
-                    if (response.tasks) {
-                        const showCompleted = $('#show_completed').is(':checked');
+                        // Add completed tasks to the table
+                        if (response.tasks && response.tasks.length > 0) {
+                            response.tasks.forEach(task => {
+                                if (task.status === 'completed') {
+                                    // For completed tasks, we'll need to render a different template
+                                    // The backend should provide this HTML in the response
+                                    $('#completed-tasks-tbody').append(task.table_html ||
+                                        task.html);
+                                }
+                            });
+                        } else {
+                            // No completed tasks found
+                            $('#completed-tasks-tbody').html(
+                                '<tr><td colspan="4" class="text-center py-3">Нет завершенных задач</td></tr>'
+                            );
+                        }
+                    } else {
+                        // Clear all kanban columns
+                        columns.forEach(column => {
+                            column.innerHTML = '';
+                        });
 
-                        response.tasks.forEach(task => {
-                            let columnId;
+                        // Add tasks to appropriate kanban columns
+                        if (response.tasks && response.tasks.length > 0) {
+                            response.tasks.forEach(task => {
+                                let columnId;
 
-                            if (showCompleted) {
-                                // When showing completed tasks, put all in the first column
-                                columnId = 'created-tasks';
-                            } else {
                                 // Normal kanban view
                                 switch (task.status) {
                                     case 'created':
@@ -162,34 +291,41 @@
                                         columnId = 'testing-tasks';
                                         break;
                                     case 'completed':
-                                        // If task is completed but we're in the tasks view, put it in testing
-                                        columnId = 'testing-tasks';
-                                        break;
+                                        // Skip completed tasks in kanban view
+                                        return;
                                     default:
                                         columnId = 'created-tasks';
                                 }
-                            }
 
-                            const columnElement = document.getElementById(columnId);
-                            if (columnElement) {
-                                columnElement.innerHTML += task.html;
-                            }
-                        });
-
-                        // Initialize Feather icons for the new cards
-                        feather.replace();
-
-                        // Initialize tooltips for the new cards
-                        $('[data-toggle="tooltip"]').tooltip();
-
-                        // Check for task_id in URL after tasks are loaded
-                        const taskId = getTaskIdFromUrl();
-                        if (taskId) {
-                            // Small delay to ensure all DOM elements are properly initialized
-                            setTimeout(() => {
-                                openTaskModal(taskId);
-                            }, 500);
+                                const columnElement = document.getElementById(columnId);
+                                if (columnElement) {
+                                    columnElement.innerHTML += task.html;
+                                }
+                            });
                         }
+                    }
+
+                    // Initialize Feather icons for the new elements
+                    feather.replace();
+
+                    // Initialize tooltips
+                    $('[data-toggle="tooltip"]').tooltip();
+
+                    // Add click event to completed task rows
+                    $('.completed-task-row').off('click').on('click', function() {
+                        if (!window.isDragging) {
+                            const taskId = $(this).data('id');
+                            openTaskModal(taskId);
+                        }
+                    });
+
+                    // Check for task_id in URL after tasks are loaded
+                    const taskId = getTaskIdFromUrl();
+                    if (taskId) {
+                        // Small delay to ensure all DOM elements are properly initialized
+                        setTimeout(() => {
+                            openTaskModal(taskId);
+                        }, 500);
                     }
                 },
                 error: function() {
@@ -198,41 +334,22 @@
             });
         }
 
-        // Function to adjust columns based on completed tasks view
+        // Function to adjust views based on completed tasks view
         function adjustColumnsForCompletedTasks(showCompleted) {
-            const columnWrappers = document.querySelectorAll('.kanban-column-wrapper');
+            const kanbanView = document.getElementById('kanban-view');
+            const completedTasksView = document.getElementById('completed-tasks-view');
 
             if (showCompleted) {
-                // Show only the first column and make it full width
-                columnWrappers.forEach((wrapper, index) => {
-                    if (index === 0) {
-                        wrapper.style.display = 'block';
-                        wrapper.style.width = '100%';
-                        wrapper.style.flexGrow = '1';
-
-                        // Change the header text
-                        const header = wrapper.querySelector('.kanban-column-header h5');
-                        if (header) {
-                            header.textContent = 'Завершенные задачи';
-                        }
-
-                        // Get the column element to apply grid styling
-                        const column = wrapper.querySelector('.kanban-column');
-                        if (column) {
-                            // Apply grid layout styling
-                            column.style.display = 'grid';
-                            column.style.gridTemplateColumns = 'repeat(auto-fill, minmax(300px, 1fr))';
-                            column.style.gap = '15px';
-                            column.style.gridAutoFlow = 'row dense'; // Fill in empty spaces
-                            column.style.minHeight = 'auto';
-                            // column.style.direction = 'rtl'; // Right to left
-                        }
-                    } else {
-                        wrapper.style.display = 'none';
-                    }
-                });
+                // Show completed tasks table view, hide kanban view
+                kanbanView.style.display = 'none';
+                completedTasksView.style.display = 'block';
             } else {
-                // Restore normal view
+                // Show kanban view, hide completed tasks table view
+                kanbanView.style.display = 'block';
+                completedTasksView.style.display = 'none';
+
+                // Reset kanban columns to normal view
+                const columnWrappers = document.querySelectorAll('.kanban-column-wrapper');
                 columnWrappers.forEach((wrapper, index) => {
                     wrapper.style.display = 'block';
                     wrapper.style.width = '';
@@ -247,14 +364,13 @@
                         }
                     }
 
-                    // Reset grid styling
+                    // Reset styling
                     const column = wrapper.querySelector('.kanban-column');
                     if (column) {
                         column.style.display = '';
                         column.style.gridTemplateColumns = '';
                         column.style.gap = '';
                         column.style.gridAutoFlow = '';
-                        column.style.direction = 'ltr'; // Reset to left to right
                         column.style.minHeight = '300px';
                     }
                 });

@@ -32,7 +32,7 @@ class TaskController extends Controller
     {
         return $this->taskRepository->list($request);
     }
-    
+
     /**
      * Get users by department IDs
      * 
@@ -42,15 +42,15 @@ class TaskController extends Controller
     public function getUsersByDepartments(Request $request)
     {
         $departmentIds = $request->input('department_ids', []);
-        
+
         if (empty($departmentIds)) {
             return response()->json(['users' => []]);
         }
-        
-        $users = User::whereHas('departments', function($query) use ($departmentIds) {
+
+        $users = User::whereHas('departments', function ($query) use ($departmentIds) {
             $query->whereIn('department_id', $departmentIds);
-        })->get(['id', 'name']);
-        
+        })->with('roles')->get(['id', 'name', 'surname']);
+
         return response()->json(['users' => $users]);
     }
     public function create()

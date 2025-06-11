@@ -203,18 +203,14 @@ class EloquentTaskRepository implements TaskRepository
     }
 
     /**
-     * Get tasks for Kanban board
+     * Get tasks for Kanban board or table view
      */
     public function getTasks(Request $request)
     {
         try {
             // Get tasks based on status and apply filters
             $taskFilter = new TaskFilter($request);
-
-            // Set default showCompleted parameter if not provided
-            // if (!$request->has('showCompleted')) {
-            //     $taskFilter->setParam('showCompleted', false);
-            // }
+            $showCompleted = $request->has('showCompleted') && $request->showCompleted === 'true';
 
             $tasks = Task::query()
                 ->filter($taskFilter)
@@ -223,14 +219,21 @@ class EloquentTaskRepository implements TaskRepository
                 ->get();
 
             // Transform tasks to include HTML
-            $transformedTasks = $tasks->map(function ($task) {
-                return [
+            $transformedTasks = $tasks->map(function ($task) use ($showCompleted) {
+                $data = [
                     'id' => $task->id,
                     'title' => $task->title,
                     'status' => $task->status,
                     'priority' => $task->priority,
                     'html' => View::make('tasks.components.task-card', ['task' => $task])->render()
                 ];
+                
+                // Add table HTML for completed tasks
+                if ($showCompleted && $task->status === 'completed') {
+                    $data['table_html'] = View::make('tasks.components.completed-task-row', ['task' => $task])->render();
+                }
+                
+                return $data;
             });
 
             return [
@@ -279,14 +282,20 @@ class EloquentTaskRepository implements TaskRepository
                     break;
 
                 case 'completed':
-                    // When moved to completed, mark as fully reviewed
+                    // When moved to completed, mark as fully reviewed and set completed_at timestamp
+                    $updateData = [
+                        'completed_at' => now()
+                    ];
+                    
                     if (!$task->is_reviewed) {
-                        $task->update([
+                        $updateData = array_merge($updateData, [
                             'reviewer_id' => auth()->id(),
                             'review_date' => now(),
                             'is_reviewed' => true
                         ]);
                     }
+                    
+                    $task->update($updateData);
                     break;
             }
 

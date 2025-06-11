@@ -14,8 +14,15 @@
     @include('tasks.index.filter-controls')
     @include('partials.messages')
 
-    <!-- Kanban Board -->
-    @include('tasks.index.kanban-board')
+    <!-- Kanban Board (for active tasks) -->
+    <div id="kanban-view">
+        @include('tasks.index.kanban-board')
+    </div>
+
+    <!-- Table View (for completed tasks) -->
+    <div id="completed-tasks-view" style="display: none;">
+        @include('tasks.index.completed-tasks-table')
+    </div>
 
     {{-- delete modal section --}}
     @include('tasks.index.deleteModal')
