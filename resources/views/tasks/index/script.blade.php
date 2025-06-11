@@ -171,65 +171,7 @@
             return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
         }
 
-        // Function to load subtask comments
-        function loadSubtaskComments(subtaskId) {
-            $.ajax({
-                url: '{{ route('comments.subtask', ':subtaskId') }}'.replace(':subtaskId', subtaskId),
-                method: 'GET',
-                success: function(response) {
-                    const container = $(
-                        `#subtask-comments-${subtaskId} .subtask-comments-container`);
-                    if (response.success && response.comments.length > 0) {
-                        const commentsHtml = response.comments.map(comment => {
-                            // Get media attachments for this comment
-                            let mediaHtml = '';
-                            if (comment.mediaItems && comment.mediaItems.length > 0) {
-                                mediaHtml = '<div class="comment-attachments mt-2">';
-                                comment.mediaItems.forEach(media => {
-                                    if (media.is_image) {
-                                        mediaHtml +=
-                                            `<div class="mt-1"><img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;"></div>`;
-                                    } else {
-                                        mediaHtml += `
-                                        <div class="mt-1">
-                                            <a href="${media.url}" target="_blank" class="d-flex align-items-center text-decoration-none">
-                                                <i data-feather="file" class="icon-sm mr-2"></i>
-                                                <span>${media.file_name} (${formatFileSize(media.size)})</span>
-                                            </a>
-                                        </div>`;
-                                    }
-                                });
-                                mediaHtml += '</div>';
-                            }
 
-                            return `
-                            <div class="comment-item mb-2 p-2" style="background-color: #f8f9fa; border-radius: 8px;">
-                                <div class="d-flex justify-content-between">
-                                    <strong>${comment.user.name}</strong>
-                                    <small class="text-muted">${new Date(comment.created_at).toLocaleString()}</small>
-                                </div>
-                                <p class="mb-0 mt-1">${comment.content}</p>
-                                ${mediaHtml}
-                            </div>`;
-                        }).join('');
-                        container.html(commentsHtml);
-
-                        // Initialize Feather icons for the newly added content
-                        if (typeof feather !== 'undefined') {
-                            feather.replace();
-                        }
-                    } else {
-                        container.html('<p class="text-muted"><em>Нет комментариев</em></p>');
-                    }
-                },
-                error: function(error) {
-                    console.error('Error loading subtask comments:', error);
-                    const container = $(
-                        `#subtask-comments-${subtaskId} .subtask-comments-container`);
-                    container.html('<p class="text-danger">Ошибка при загрузке комментариев</p>');
-                }
-            });
-        }
 
 
         // Event listener for subtask checkboxes

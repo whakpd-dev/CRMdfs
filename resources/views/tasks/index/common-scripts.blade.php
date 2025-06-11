@@ -91,53 +91,60 @@
                 // Load task files
                 loadTaskFiles(taskId);
 
-                // Load subtasks if they exist
                 if (response.subtasks && response.subtasks.length > 0) {
                     const subtasksHtml = response.subtasks.map(subtask => {
                         return `
-                        <div class="subtask-item mb-3" style="border-radius: 10px; padding: 8px 12px; background: #00AAFF1A; box-shadow: 0px 1px 5px 0px #3C3A3A40;">
-                            <div class="d-flex justify-content-between align-items-start">
-                                <div class="form-check ml-2 my-0">
-                                    <label class="form-check-label ml-0 d-inline-block" style="position: relative; padding-left: 30px; cursor: pointer;">
-                                        <input type="checkbox" class="subtask-checkbox" 
-                                               data-subtask-id="${subtask.id}" 
-                                               ${subtask.is_completed ? 'checked' : ''}
-                                               style="position: absolute; opacity: 0;">
-                                        <span style="position: absolute; top: 2px; left: 0; height: 20px; width: 20px; background-color: #fff; border: 1px solid #ddd; border-radius: 3px;"></span>
-                                        <span style="position: absolute; top: 5px; left: 7px; width: 6px; height: 12px; border: solid #00AAFF; border-width: 0 2px 2px 0; transform: rotate(45deg); display: ${subtask.is_completed ? 'block' : 'none'};"></span>
-                                        ${subtask.title}
-                                    </label>
-                                </div>
-                                ${$('.subtask-comment-toggle').length ? `
-                                <button class="btn btn-sm btn-icon subtask-comment-toggle" data-subtask-id="${subtask.id}">
-                                    <i data-feather="message-square" class="icon-sm text-muted"></i>
-                                </button>` : ''}
-                            </div>
-                            ${$('.subtask-comments-section').length ? `
-                            <div class="subtask-comments-section mt-2" id="subtask-comments-${subtask.id}">
-                                <div class="mb-3">
-                                    <h6 class="text-muted mb-3">Комментарии к подзадаче</h6>
-                                    <div class="subtask-comments-container mb-3">
-                                        <!-- Subtask comments will be loaded here -->
+                            <div class="subtask-item mb-3" style="border-radius: 10px; padding: 8px 12px; background: #00AAFF1A; box-shadow: 0px 1px 5px 0px #3C3A3A40;">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="form-check ml-2 my-0">
+                                        <label class="form-check-label ml-0 d-inline-block" style="position: relative; padding-left: 30px; cursor: pointer;">
+                                            <input type="checkbox" class="subtask-checkbox" 
+                                                   data-subtask-id="${subtask.id}" 
+                                                   ${subtask.is_completed ? 'checked' : ''}
+                                                   style="position: absolute; opacity: 0;">
+                                            <span style="position: absolute; top: 2px; left: 0; height: 20px; width: 20px; background-color: #fff; border: 1px solid #ddd; border-radius: 3px;"></span>
+                                            <span style="position: absolute; top: 5px; left: 7px; width: 6px; height: 12px; border: solid #00AAFF; border-width: 0 2px 2px 0; transform: rotate(45deg); display: ${subtask.is_completed ? 'block' : 'none'};"></span>
+                                            ${subtask.title}
+                                        </label>
                                     </div>
-                                    <div class="subtask-comment-form d-none">
-                                        <div class="form-group position-relative">
-                                            <textarea class="form-control subtask-comment-input" rows="2" 
-                                                placeholder="Введите ваш комментарий"></textarea>
-                                            <button type="button" class="btn btn-link position-absolute" style="right: 5px; top: 5px;" 
-                                                onclick="$('#subtask-comment-attachment-${subtask.id}').click()">
-                                                <i data-feather="paperclip" class="icon-sm text-muted"></i>
-                                            </button>
-                                            <input type="file" id="subtask-comment-attachment-${subtask.id}" class="subtask-comment-attachment d-none" data-subtask-id="${subtask.id}">
-                                            <div id="subtask-attachment-preview-${subtask.id}" class="mt-2 d-none"></div>
+                                    <button class="btn btn-sm btn-icon subtask-comment-toggle" data-subtask-id="${subtask.id}">
+                                        <i data-feather="message-square" class="icon-sm text-muted"></i>
+                                    </button>
+                                </div>
+                                <div class="subtask-comments-section mt-2" id="subtask-comments-${subtask.id}">
+                                    <div class="mb-3">
+                                        <h6 class="text-muted mb-3">Комментарии к подзадаче</h6>
+                                        <div class="subtask-comments-container mb-3">
+                                            <!-- Subtask comments will be loaded here -->
                                         </div>
-                                        <button class="btn btn-primary btn-block subtask-comment-submit" data-subtask-id="${subtask.id}">Отправить комментарий</button>
+                                        <div class="subtask-comment-form d-none">
+                                            <div class="form-group position-relative">
+                                                <textarea class="form-control subtask-comment-input" rows="2" 
+                                                    placeholder="Введите ваш комментарий"></textarea>
+                                                <button type="button" class="btn btn-link position-absolute" style="right: 5px; top: 5px;" 
+                                                    onclick="$('#subtask-comment-attachment-${subtask.id}').click()">
+                                                    <i data-feather="paperclip" class="icon-sm text-muted"></i>
+                                                </button>
+                                                <input type="file" id="subtask-comment-attachment-${subtask.id}" class="subtask-comment-attachment d-none" data-subtask-id="${subtask.id}">
+                                                <div id="subtask-attachment-preview-${subtask.id}" class="mt-2 d-none"></div>
+                                            </div>
+                                            <button class="btn btn-primary btn-block subtask-comment-submit" data-subtask-id="${subtask.id}">Отправить комментарий</button>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>` : ''}
-                        </div>`;
+                            </div>`;
                     }).join('');
                     $('#task-subtasks').html(subtasksHtml);
+
+                    // Initialize Feather icons
+                    if (typeof feather !== 'undefined') {
+                        feather.replace();
+                    }
+
+                    // Always load comments for all subtasks when the modal opens
+                    response.subtasks.forEach(subtask => {
+                        loadSubtaskComments(subtask.id);
+                    });
                 } else {
                     $('#task-subtasks').html(
                         '<p class="text-muted"><em>Нет подзадач</em></p>');
@@ -241,6 +248,67 @@
             error: function(error) {
                 console.error('Error loading task files:', error);
                 $('#task-files').html('<em>Ошибка загрузки файлов</em>');
+            }
+        });
+    }
+
+
+    // Function to load subtask comments
+    function loadSubtaskComments(subtaskId) {
+        $.ajax({
+            url: '{{ route('comments.subtask', ':subtaskId') }}'.replace(':subtaskId', subtaskId),
+            method: 'GET',
+            success: function(response) {
+                const container = $(
+                    `#subtask-comments-${subtaskId} .subtask-comments-container`);
+                if (response.success && response.comments.length > 0) {
+                    const commentsHtml = response.comments.map(comment => {
+                        // Get media attachments for this comment
+                        let mediaHtml = '';
+                        if (comment.mediaItems && comment.mediaItems.length > 0) {
+                            mediaHtml = '<div class="comment-attachments mt-2">';
+                            comment.mediaItems.forEach(media => {
+                                if (media.is_image) {
+                                    mediaHtml +=
+                                        `<div class="mt-1"><img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;"></div>`;
+                                } else {
+                                    mediaHtml += `
+                                        <div class="mt-1">
+                                            <a href="${media.url}" target="_blank" class="d-flex align-items-center text-decoration-none">
+                                                <i data-feather="file" class="icon-sm mr-2"></i>
+                                                <span>${media.file_name} (${formatFileSize(media.size)})</span>
+                                            </a>
+                                        </div>`;
+                                }
+                            });
+                            mediaHtml += '</div>';
+                        }
+
+                        return `
+                            <div class="comment-item mb-2 p-2" style="background-color: #f8f9fa; border-radius: 8px;">
+                                <div class="d-flex justify-content-between">
+                                    <strong>${comment.user.name}</strong>
+                                    <small class="text-muted">${new Date(comment.created_at).toLocaleString()}</small>
+                                </div>
+                                <p class="mb-0 mt-1">${comment.content}</p>
+                                ${mediaHtml}
+                            </div>`;
+                    }).join('');
+                    container.html(commentsHtml);
+
+                    // Initialize Feather icons for the newly added content
+                    if (typeof feather !== 'undefined') {
+                        feather.replace();
+                    }
+                } else {
+                    container.html('<p class="text-muted"><em>Нет комментариев</em></p>');
+                }
+            },
+            error: function(error) {
+                console.error('Error loading subtask comments:', error);
+                const container = $(
+                    `#subtask-comments-${subtaskId} .subtask-comments-container`);
+                container.html('<p class="text-danger">Ошибка при загрузке комментариев</p>');
             }
         });
     }
