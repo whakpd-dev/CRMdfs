@@ -30,6 +30,7 @@
 @endsection
 
 @push('js')
+    @include('tasks.index.common-scripts')
     @include('tasks.index.kanban-script')
     @include('tasks.index.script')
 @endpush

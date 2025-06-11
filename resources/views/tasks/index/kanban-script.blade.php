@@ -9,127 +9,8 @@
 
         // Function to open task modal by ID
         function openTaskModal(taskId) {
-            // Show the modal
-            $('#taskShowModal').modal('show');
-            
-            // Show loading state
-            $('.task-loading').removeClass('d-none');
-            $('.task-modal-content').addClass('d-none');
-            
-            // Fetch task details via AJAX
-            $.ajax({
-                url: '{{ route('tasks.show', '') }}/' + taskId,
-                method: 'GET',
-                headers: {
-                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                },
-                success: function(response) {
-                    // Hide loading state
-                    $('.task-loading').addClass('d-none');
-                    $('.task-modal-content').removeClass('d-none');
-
-                    // Update modal content with task details
-                    $('#task-title').text(response.title).data('task-id', response.id);
-
-                    // Priority badge with appropriate formatting
-                    let priorityBadge = '';
-                    let priorityColor = '';
-                    switch (response.priority) {
-                        case 'low':
-                            priorityBadge = 'Приоритет: низкий';
-                            priorityColor = 'badge-success';
-                            break;
-                        case 'medium':
-                            priorityBadge = 'Приоритет: средний';
-                            priorityColor = 'badge-warning';
-                            break;
-                        case 'high':
-                            priorityBadge = 'Приоритет: высокий';
-                            priorityColor = 'badge-danger';
-                            break;
-                        default:
-                            priorityBadge = 'Приоритет: ' + response.priority;
-                            priorityColor = 'badge-secondary';
-                    }
-                    $('#task-priority-badge').html(
-                        `<span class="badge ${priorityColor} py-2 px-5">${priorityBadge}</span>`
-                    );
-
-                    // Format completion date
-                    if (response.completion_date) {
-                        const date = new Date(response.completion_date);
-                        $('#task-completion-date').text(date.toLocaleDateString('ru-RU'));
-                    } else {
-                        $('#task-completion-date').text('Не указано');
-                    }
-
-                    // Responsible person
-                    $('#task-responsible').text(response.responsible ? response.responsible
-                        .name : 'Не назначен');
-
-                    // Executor
-                    $('#task-executor').text(response.executor ? response.executor.name :
-                        'Не назначен');
-
-                    // Departments
-                    if (response.departments && response.departments.length > 0) {
-                        const deptNames = response.departments.map(dept => dept.name).join(
-                            ', ');
-                        $('#task-departments').text(deptNames);
-                    } else {
-                        $('#task-departments').text('Не указаны');
-                    }
-
-                    // Description
-                    $('#task-description').html(response.description ? response
-                        .description : '<em>Описание отсутствует</em>');
-
-                    // Load task files
-                    loadTaskFiles(taskId);
-                    
-                    // Load subtasks if they exist
-                    if (response.subtasks && response.subtasks.length > 0) {
-                        const subtasksHtml = response.subtasks.map(subtask => {
-                            return `
-                            <div class="subtask-item mb-3" style="border-radius: 10px; padding: 8px 12px; background: #00AAFF1A; box-shadow: 0px 1px 5px 0px #3C3A3A40;">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div class="form-check ml-2 my-0">
-                                        <label class="form-check-label ml-0 d-inline-block" style="position: relative; padding-left: 30px; cursor: pointer;">
-                                            <input type="checkbox" class="subtask-checkbox" 
-                                                   data-subtask-id="${subtask.id}" 
-                                                   ${subtask.is_completed ? 'checked' : ''}
-                                                   style="position: absolute; opacity: 0;">
-                                            <span style="position: absolute; top: 2px; left: 0; height: 20px; width: 20px; background-color: #fff; border: 1px solid #ddd; border-radius: 3px;"></span>
-                                            <span style="position: absolute; top: 5px; left: 7px; width: 6px; height: 12px; border: solid #00AAFF; border-width: 0 2px 2px 0; transform: rotate(45deg); display: ${subtask.is_completed ? 'block' : 'none'};"></span>
-                                            ${subtask.title}
-                                        </label>
-                                    </div>
-                                </div>
-                            </div>`;
-                        }).join('');
-                        $('#task-subtasks').html(subtasksHtml);
-                    } else {
-                        $('#task-subtasks').html(
-                            '<p class="text-muted"><em>Нет подзадач</em></p>');
-                    }
-                    
-                    // Initialize Feather icons in the task modal
-                    if (typeof feather !== 'undefined') {
-                        feather.replace();
-                    }
-                },
-                error: function(error) {
-                    console.error('Error fetching task details:', error);
-                    showNotification('Ошибка при загрузке данных задачи', 'danger');
-                    
-                    // Show error message
-                    $('.task-loading').addClass('d-none');
-                    $('.task-modal-content').removeClass('d-none')
-                        .html(
-                            '<div class="alert alert-danger">Не удалось загрузить данные задачи.</div>'
-                        );
-                }
-            });
+            // Use the global function from common-scripts.blade.php
+            openAndPopulateTaskModal(taskId);
         }
 
         // Initialize Sortable for each kanban column
@@ -315,7 +196,9 @@
                     $('.completed-task-row').off('click').on('click', function() {
                         if (!window.isDragging) {
                             const taskId = $(this).data('id');
-                            openTaskModal(taskId);
+                            
+                            // Use the global function from common-scripts.blade.php
+                            openAndPopulateTaskModal(taskId);
                         }
                     });
 
@@ -324,7 +207,7 @@
                     if (taskId) {
                         // Small delay to ensure all DOM elements are properly initialized
                         setTimeout(() => {
-                            openTaskModal(taskId);
+                            openAndPopulateTaskModal(taskId);
                         }, 500);
                     }
                 },
