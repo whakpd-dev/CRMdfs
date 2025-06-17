@@ -9,6 +9,7 @@ use App\Models\Department;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
@@ -207,6 +208,22 @@ class UserController extends Controller
             // ->whereHas('roles', function ($q) {
             //     $q->where('name', '!=', 'Super-Admin');
             // })
+            ->when(Auth::check(), function ($query) {
+                $user = User::find(Auth::id());
+
+                // If user is not an Administrator or Super-Admin, filter by departments
+                if (!$user->hasRole('Super-Admin') && !$user->hasRole('Администратор')) {
+                    // Get the departments of the logged-in user
+                    $userDepartmentIds = $user->departments->pluck('id')->toArray();
+
+                    if (!empty($userDepartmentIds)) {
+                        $query->whereHas('departments', function ($q) use ($userDepartmentIds) {
+                            $q->whereIn('departments.id', $userDepartmentIds);
+                        });
+                    }
+                }
+                // Administrator sees all users, no filtering needed
+            })
             ->latest()
             ->paginate($per_page, ['*'], 'page', $page);
 
