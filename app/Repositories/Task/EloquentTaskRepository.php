@@ -217,15 +217,21 @@ class EloquentTaskRepository implements TaskRepository
                 ->whereDoesntHave('schedule')
                 ->latest()
                 ->get();
+                
+            // Get current user and check if they have permission to complete tasks
+            $currentUser = auth()->user();
+            $accessSettingService = app(\App\Services\AccessSettingService::class);
+            $canComplete = $accessSettingService->userHasAccess($currentUser, 'complete_tasks');
 
             // Transform tasks to include HTML
-            $transformedTasks = $tasks->map(function ($task) use ($showCompleted) {
+            $transformedTasks = $tasks->map(function ($task) use ($showCompleted, $canComplete) {
                 $data = [
                     'id' => $task->id,
                     'title' => $task->title,
                     'status' => $task->status,
                     'priority' => $task->priority,
-                    'html' => View::make('tasks.components.task-card', ['task' => $task])->render()
+                    'can_complete' => $canComplete,
+                    'html' => View::make('tasks.components.task-card', ['task' => $task, 'can_complete' => $canComplete])->render()
                 ];
                 
                 // Add table HTML for completed tasks

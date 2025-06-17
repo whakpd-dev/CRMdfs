@@ -2,10 +2,12 @@
     data-status="{{ $task->status }}">
     <div class="d-flex align-items-center ">
         <div class="task-status-circle mr-3">
-            <div class="circle bg-white status-circle-clickable d-flex align-items-center justify-content-center position-relative"
-                style="cursor: pointer;">
-                <i data-feather="check" class="icon icon-sm absolute-center hover-icon"></i>
-            </div>
+            @if ($can_complete)
+                <div class="circle bg-white status-circle-clickable d-flex align-items-center justify-content-center position-relative"
+                    style="cursor: pointer;">
+                    <i data-feather="check" class="icon icon-sm absolute-center hover-icon"></i>
+                </div>
+            @endif
         </div>
         <div class="task-content flex-grow-1">
             @if ($task->completion_date)

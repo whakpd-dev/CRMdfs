@@ -5,10 +5,19 @@ namespace App\Http\Controllers;
 use App\Http\Requests\DepartmentRequest;
 use App\Models\Department;
 use App\Models\User;
+use App\Services\AccessSettingService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class DepartmentController extends Controller
 {
+    private $accessSettingService;
+
+    public function __construct(AccessSettingService $accessSettingService)
+    {
+        $this->accessSettingService = $accessSettingService;
+    }
+
     public function index()
     {
         $departments = Department::root()->orderBy('order')->get();
@@ -20,8 +29,8 @@ class DepartmentController extends Controller
 
     public function generateHTMLForDepartmentsTreeView($departments, $ids)
     {
-
-        $user = User::find(auth()->user()->id);
+        $user = auth()->user();
+        $canEditDepartments = $this->accessSettingService->userHasAccess($user, 'edit_departments');
 
         $html = '';
         foreach ($departments as $department) {
@@ -34,15 +43,18 @@ class DepartmentController extends Controller
                     $html .= '<span class="closed"></span>';
                 }
             }
-            $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 add_department_btn" title="Добавить отдел" data-department-id="' . $department->id . '"><img src="' . url('admin/img/folder-plus.svg') . '" alt="add" style="display: block;"></a>';
-            $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 edit_department_btn" title="Редактировать отдел"
-                        data-department-id="' . $department->id . '"
-                        data-name="' . $department->name . '">
-                        <img src="' . url('admin/img/edit.svg') . '" alt="add" style="display: block;">
-                       </a>';
+            
+            if ($canEditDepartments) {
+                $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 add_department_btn" title="Добавить отдел" data-department-id="' . $department->id . '"><img src="' . url('admin/img/folder-plus.svg') . '" alt="add" style="display: block;"></a>';
+                $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 edit_department_btn" title="Редактировать отдел"
+                            data-department-id="' . $department->id . '"
+                            data-name="' . $department->name . '">
+                            <img src="' . url('admin/img/edit.svg') . '" alt="add" style="display: block;">
+                           </a>';
 
-            if (!$department->children()->exists()) {
-                $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 delete_department_btn" title="Удалить отдел" data-department-id="' . $department->id . '"><img src="' . url('admin/img/trash.svg') . '" alt="add" style="display: block;"></a>';
+                if (!$department->children()->exists()) {
+                    $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 delete_department_btn" title="Удалить отдел" data-department-id="' . $department->id . '"><img src="' . url('admin/img/trash.svg') . '" alt="add" style="display: block;"></a>';
+                }
             }
 
             $html .= $department->name;

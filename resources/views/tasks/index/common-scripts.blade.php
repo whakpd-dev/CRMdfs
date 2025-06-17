@@ -23,6 +23,22 @@
                 // Update modal content with task details
                 $('#task-title').text(response.title).data('task-id', response.id);
 
+                // Show or hide edit button based on can_edit flag
+                if (response.can_edit) {
+                    $('#task-edit-icon').removeClass('d-none');
+                } else {
+                    $('#task-edit-icon').addClass('d-none');
+                }
+
+                // Show or hide task completion controls based on can_complete flag
+                if (response.can_complete) {
+                    $('.status-circle-clickable').removeClass('d-none').addClass('d-flex').css('cursor',
+                        'pointer');
+                } else {
+                    $('.status-circle-clickable').removeClass('d-flex').addClass('d-none').css('cursor',
+                        'default');
+                }
+
                 // Set status checkbox if it exists
                 if ($('#task-completed-checkbox').length) {
                     const isCompleted = response.status === 'completed';

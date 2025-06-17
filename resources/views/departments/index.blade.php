@@ -21,10 +21,13 @@
 
 
         <div class="d-flex align-items-center flex-wrap text-nowrap float-right">
-            <button class="btn btn-primary btn-icon-text mb-2 mb-md-0 add_department_btn" data-department-id="null">
-                <span data-feather="plus" class="create-new-plus-icon"></span>
-                Добавить
-            </button>
+            @inject('accessSettingService', 'App\Services\AccessSettingService')
+            @if($accessSettingService->userHasAccess(auth()->user(), 'edit_departments'))
+                <button class="btn btn-primary btn-icon-text mb-2 mb-md-0 add_department_btn" data-department-id="null">
+                    <span data-feather="plus" class="create-new-plus-icon"></span>
+                    Добавить
+                </button>
+            @endif
         </div>
 
         <div class="clearfix mb-3"></div>

@@ -6,7 +6,7 @@
             <div class="modal-header border-bottom-0 pb-0">
                 <h5 class="modal-title cursor-pointer" id="taskShowModalLabel">
                     <svg width="30" height="30" viewBox="0 0 30 30" fill="none" id="task-edit-icon"
-                        xmlns="http://www.w3.org/2000/svg" class="cursor-pointer">
+                        xmlns="http://www.w3.org/2000/svg" class="cursor-pointer d-none">
                         <path
                             d="M8.75 8.75H7.5C6.83696 8.75 6.20107 9.01339 5.73223 9.48223C5.26339 9.95107 5 10.587 5 11.25V22.5C5 23.163 5.26339 23.7989 5.73223 24.2678C6.20107 24.7366 6.83696 25 7.5 25H18.75C19.413 25 20.0489 24.7366 20.5178 24.2678C20.9866 23.7989 21.25 23.163 21.25 22.5V21.25"
                             stroke="#00AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />

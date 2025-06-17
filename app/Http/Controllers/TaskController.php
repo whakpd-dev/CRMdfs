@@ -6,6 +6,7 @@ use App\Http\Requests\TaskRequest;
 use App\Models\Department;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\AccessSettingService;
 use Illuminate\Http\Request;
 use App\Repositories\Task\TaskRepository;
 use Exception;
@@ -15,10 +16,12 @@ use Illuminate\Validation\ValidationException;
 class TaskController extends Controller
 {
     protected $taskRepository;
+    protected $accessSettingService;
 
-    public function __construct(TaskRepository $taskRepository)
+    public function __construct(TaskRepository $taskRepository, AccessSettingService $accessSettingService)
     {
-        $this->taskRepository  = $taskRepository;
+        $this->taskRepository = $taskRepository;
+        $this->accessSettingService = $accessSettingService;
     }
 
     public function index()
@@ -133,6 +136,19 @@ class TaskController extends Controller
                 'task_id' => 'required|exists:tasks,id',
                 'status' => 'required|in:created,in_progress,testing,completed'
             ]);
+            
+            // Check if the user has permission to complete tasks when status is 'completed'
+            if ($request->status === 'completed') {
+                $currentUser = auth()->user();
+                $canComplete = $this->accessSettingService->userHasAccess($currentUser, 'complete_tasks');
+                
+                if (!$canComplete) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'У вас нет прав для выполнения задач'
+                    ], 403);
+                }
+            }
 
             $result = $this->taskRepository->updateStatus($request->task_id, $request->status);
             return response()->json($result, $result['success'] ? 200 : 422);
@@ -159,7 +175,24 @@ class TaskController extends Controller
         try {
             // Return task with relationships loaded
             $task->load(['responsible', 'executor', 'departments', 'subtasks']);
-            return response()->json($task);
+            
+            $currentUser = auth()->user();
+            
+            // Determine if user can edit this task
+            // User can edit if they created the task OR if they have edit_tasks permission
+            $canEdit = ($task->user_id == $currentUser->id) || 
+                      $this->accessSettingService->userHasAccess($currentUser, 'edit_tasks');
+                      
+            // Determine if user can complete this task
+            // User can complete tasks only if they have complete_tasks permission
+            $canComplete = $this->accessSettingService->userHasAccess($currentUser, 'complete_tasks');
+            
+            // Convert task to array and add permission flags
+            $taskData = $task->toArray();
+            $taskData['can_edit'] = $canEdit;
+            $taskData['can_complete'] = $canComplete;
+            
+            return response()->json($taskData);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
