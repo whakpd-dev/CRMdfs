@@ -1,4 +1,4 @@
-<div class="filter-controls mb-4">
+<div class="filter-controls ">
 
     <form id="filter-form" class="row">
 

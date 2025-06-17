@@ -65,7 +65,7 @@ Route::middleware(['auth'])
         Route::post('tasks/complete/{task}', [TaskController::class, 'complete'])->name('tasks.complete');
         Route::get('tasks/get-tasks', [TaskController::class, 'getTasks'])->name('tasks.get-tasks');
         Route::post('tasks/update-status', [TaskController::class, 'updateStatus'])->name('tasks.update-status');
-        Route::get('tasks/cycling', [TaskController::class, 'cycling'])->name('tasks.cycling');
+        Route::get('tasks/cycling', [TaskController::class, 'cycling'])->middleware(['role:Super-Admin|Администратор'])->name('tasks.cycling');
         Route::get('tasks/get-cycling-tasks', [TaskController::class, 'getCyclingTasks'])->name('tasks.get-cycling-tasks');
         Route::delete('tasks/schedule/{scheduleId}', [TaskController::class, 'deleteSchedule'])->name('tasks.schedule.delete');
         Route::get('tasks/{task}/files', [TaskController::class, 'getTaskFiles'])->name('tasks.files');
@@ -84,9 +84,11 @@ Route::middleware(['auth'])
         Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');
 
         // Notification settings
-        Route::get('notifications/settings', [NotificationSettingsController::class, 'index'])->name('notifications.settings');
-        Route::post('notifications/reminder', [NotificationSettingsController::class, 'saveReminder'])->name('notifications.reminder.save');
-        Route::post('notifications/toggle', [NotificationSettingsController::class, 'toggleRoleSetting'])->name('notifications.role.toggle');
-        Route::get('notifications/role/{roleId}', [NotificationSettingsController::class, 'getRoleSettings'])->name('notifications.role.settings');
+        Route::middleware(['role:Super-Admin|Администратор'])->group(function () {
+            Route::get('notifications/settings', [NotificationSettingsController::class, 'index'])->name('notifications.settings');
+            Route::post('notifications/reminder', [NotificationSettingsController::class, 'saveReminder'])->name('notifications.reminder.save');
+            Route::post('notifications/toggle', [NotificationSettingsController::class, 'toggleRoleSetting'])->name('notifications.role.toggle');
+            Route::get('notifications/role/{roleId}', [NotificationSettingsController::class, 'getRoleSettings'])->name('notifications.role.settings');
+        });
         Route::get('notifications/roles-list', [NotificationSettingsController::class, 'getRolesList'])->name('notifications.roles.list');
     });

@@ -45,17 +45,21 @@
                 'icon' => 'check-square',
             ])
 
-            @include('partials.sidebar.navItem', [
-                'name' => 'Циклические задачи',
-                'routeName' => 'tasks.cycling',
-                'icon' => 'check-circle',
-            ])
+            @role('Super-Admin|Администратор')
+                @include('partials.sidebar.navItem', [
+                    'name' => 'Циклические задачи',
+                    'routeName' => 'tasks.cycling',
+                    'icon' => 'check-circle',
+                ])
+            @endrole
 
-            @include('partials.sidebar.navItem', [
-                'name' => 'Уведомления',
-                'routeName' => 'notifications.settings',
-                'icon' => 'bell',
-            ])
+            @role('Super-Admin|Администратор')
+                @include('partials.sidebar.navItem', [
+                    'name' => 'Уведомления',
+                    'routeName' => 'notifications.settings',
+                    'icon' => 'bell',
+                ])
+            @endrole
 
         </ul>
     </div>
