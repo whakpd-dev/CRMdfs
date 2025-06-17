@@ -89,6 +89,12 @@ Route::middleware(['auth'])
             Route::post('notifications/reminder', [NotificationSettingsController::class, 'saveReminder'])->name('notifications.reminder.save');
             Route::post('notifications/toggle', [NotificationSettingsController::class, 'toggleRoleSetting'])->name('notifications.role.toggle');
             Route::get('notifications/role/{roleId}', [NotificationSettingsController::class, 'getRoleSettings'])->name('notifications.role.settings');
+            
+            // Access settings
+            Route::get('access/settings', [\App\Http\Controllers\AccessSettingsController::class, 'index'])->name('access.settings');
+            Route::post('access/toggle', [\App\Http\Controllers\AccessSettingsController::class, 'toggleRoleSetting'])->name('access.role.toggle');
+            Route::get('access/role/{roleId}', [\App\Http\Controllers\AccessSettingsController::class, 'getRoleSettings'])->name('access.role.settings');
         });
         Route::get('notifications/roles-list', [NotificationSettingsController::class, 'getRolesList'])->name('notifications.roles.list');
+        Route::get('access/roles-list', [\App\Http\Controllers\AccessSettingsController::class, 'getRolesList'])->name('access.roles.list');
     });

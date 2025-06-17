@@ -61,6 +61,14 @@
                 ])
             @endrole
 
+            @role('Super-Admin|Администратор')
+                @include('partials.sidebar.navItem', [
+                    'name' => 'Настройки доступов',
+                    'routeName' => 'access.settings',
+                    'icon' => 'lock',
+                ])
+            @endrole
+
         </ul>
     </div>
 </nav>

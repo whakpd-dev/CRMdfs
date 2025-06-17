@@ -211,7 +211,19 @@
                                     'form-inputs.notification-switches',
                                     compact('types', 'selected'))
 
-
+                                {{-- Access settings switches --}}
+                                @php
+                                    $availableSettings = ['edit_departments', 'edit_tasks', 'complete_tasks'];
+                                    $selected = isset($user)
+                                        ? $user->accessSettings
+                                            ->where('value', true)
+                                            ->pluck('setting_name')
+                                            ->toArray()
+                                        : [];
+                                @endphp
+                                @include(
+                                    'form-inputs.access-switches',
+                                    compact('availableSettings', 'selected'))
                             </div>
 
 

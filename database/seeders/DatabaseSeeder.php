@@ -38,6 +38,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             NotificationTypeSeeder::class,
             RoleNotificationSettingSeeder::class,
+            RoleAccessSettingSeeder::class,
         ]);
     }
 }

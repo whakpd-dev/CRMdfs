@@ -177,6 +177,11 @@ class User extends Authenticatable implements HasMedia
         return $this->hasMany(UserNotificationSetting::class);
     }
 
+    public function accessSettings(): HasMany
+    {
+        return $this->hasMany(AccessSetting::class);
+    }
+
     /**
      * Generate a new telegram binding link for the user.
      *
