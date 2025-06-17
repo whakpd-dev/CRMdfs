@@ -16,7 +16,7 @@
         <div class="col-md-3 mb-3 mb-md-0">
             <div class="form-group mb-0">
                 <select class="form-control s2" id="responsible_id" name="responsible_id">
-                    <option value="">Ответственный </option>
+                    <option value="">Ответственный</option>
                     @foreach ($users as $user)
                         <option value="{{ $user->id }}">{{ $user->name }}</option>
                     @endforeach
@@ -52,9 +52,31 @@
     <script>
         $(document).ready(function() {
             // Initialize Select2
-            $('.s2').select2();
-
+            $('#user_id').select2({
+                allowClear: true,
+                placeholder: 'Постановщик',
+            });
+            $('#responsible_id').select2({
+                allowClear: true,
+                placeholder: 'Ответственный',
+            });
+            $('#department_id').select2({
+                allowClear: true,
+                placeholder: 'Отдел',
+            });
 
         });
     </script>
+@endpush
+
+@push('css')
+    <style>
+        .select2-selection__clear {
+            right: 20px !important;
+            z-index: 12;
+            font-size: 22px;
+            top: 2px;
+            color: #666c8a;
+        }
+    </style>
 @endpush
