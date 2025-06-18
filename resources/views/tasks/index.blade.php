@@ -28,26 +28,30 @@
 @endpush
 
 @section('content')
-    <!-- Kanban Board (for active tasks) -->
-    <div id="task-header" class="task-header-container">
-        @include('modules.page-header-with-button', [
-            'headerName' => 'Задачи',
-            'buttonLabel' => 'Новая задача',
-            'buttonRoute' => route('tasks.create'),
-            'havePermission' => true,
-        ])
-        @include('tasks.index.filter-controls')
-    </div>
-    <div id="kanban-view">
-
+    <!-- Parent container for both views -->
+    <div id="tasks-container">
+        <!-- Common header for both views -->
+        <div id="task-header" class="task-header-container">
+            @include('modules.page-header-with-button', [
+                'headerName' => 'Задачи',
+                'buttonLabel' => 'Новая задача',
+                'buttonRoute' => route('tasks.create'),
+                'havePermission' => true,
+            ])
+            @include('tasks.index.filter-controls')
+        </div>
         <div id="task-header-spacer" class="task-header-spacer"></div>
         @include('partials.messages')
-        @include('tasks.index.kanban-board')
-    </div>
+        
+        <!-- Kanban Board (for active tasks) -->
+        <div id="kanban-view">
+            @include('tasks.index.kanban-board')
+        </div>
 
-    <!-- Table View (for completed tasks) -->
-    <div id="completed-tasks-view" style="display: none;">
-        @include('tasks.index.completed-tasks-table')
+        <!-- Table View (for completed tasks) -->
+        <div id="completed-tasks-view" style="display: none;">
+            @include('tasks.index.completed-tasks-table')
+        </div>
     </div>
 
     {{-- delete modal section --}}
@@ -63,21 +67,21 @@
         $(document).ready(function() {
             const taskHeader = $('#task-header');
             const taskHeaderSpacer = $('#task-header-spacer');
-            const kanbanView = $('#kanban-view');
+            const tasksContainer = $('#tasks-container');
             let headerOffset = taskHeader.offset().top;
             let headerHeight = taskHeader.outerHeight();
             let navbarHeight = 70; // Adjust based on your navbar height
-            let containerWidth = kanbanView.width();
-            let containerPadding = parseInt(kanbanView.css('padding-left')) + parseInt(kanbanView.css(
+            let containerWidth = tasksContainer.width();
+            let containerPadding = parseInt(tasksContainer.css('padding-left')) + parseInt(tasksContainer.css(
                 'padding-right'));
-            let headerLeft = taskHeader.offset().left;
+            let headerLeft = tasksContainer.offset().left;
 
             // Set header width function
             function setHeaderWidth() {
-                containerWidth = kanbanView.width();
-                containerPadding = parseInt(kanbanView.css('padding-left')) + parseInt(kanbanView.css(
+                containerWidth = tasksContainer.width();
+                containerPadding = parseInt(tasksContainer.css('padding-left')) + parseInt(tasksContainer.css(
                     'padding-right')) || 0;
-                headerLeft = kanbanView.offset().left;
+                headerLeft = tasksContainer.offset().left;
 
                 if (taskHeader.hasClass('task-header-fixed')) {
                     taskHeader.css('width', (containerWidth - containerPadding) + 'px');
