@@ -29,16 +29,17 @@
 
 @section('content')
     <!-- Kanban Board (for active tasks) -->
+    <div id="task-header" class="task-header-container">
+        @include('modules.page-header-with-button', [
+            'headerName' => 'Задачи',
+            'buttonLabel' => 'Новая задача',
+            'buttonRoute' => route('tasks.create'),
+            'havePermission' => true,
+        ])
+        @include('tasks.index.filter-controls')
+    </div>
     <div id="kanban-view">
-        <div id="task-header" class="task-header-container">
-            @include('modules.page-header-with-button', [
-                'headerName' => 'Задачи',
-                'buttonLabel' => 'Новая задача',
-                'buttonRoute' => route('tasks.create'),
-                'havePermission' => true,
-            ])
-            @include('tasks.index.filter-controls')
-        </div>
+
         <div id="task-header-spacer" class="task-header-spacer"></div>
         @include('partials.messages')
         @include('tasks.index.kanban-board')
