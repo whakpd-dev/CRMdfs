@@ -12,12 +12,13 @@
 
         .task-header-fixed {
             position: fixed;
-            top: 70px;
+            top: 59px;
             /* Adjust based on navbar height */
             /* box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1); */
             /* Width will be set by JavaScript */
             margin-left: auto;
             margin-right: auto;
+            padding-top: 12px;
         }
 
         .task-header-spacer {
