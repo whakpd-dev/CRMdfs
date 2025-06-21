@@ -22,7 +22,7 @@
 
         <div class="d-flex align-items-center flex-wrap text-nowrap float-right">
             @inject('accessSettingService', 'App\Services\AccessSettingService')
-            @if($accessSettingService->userHasAccess(auth()->user(), 'edit_departments'))
+            @if ($accessSettingService->userHasAccess(auth()->user(), 'edit_departments'))
                 <button class="btn btn-primary btn-icon-text mb-2 mb-md-0 add_department_btn" data-department-id="null">
                     <span data-feather="plus" class="create-new-plus-icon"></span>
                     Добавить
@@ -35,7 +35,7 @@
         <div class="grid-margin stretch-card">
             <div class="card">
                 <div class="card-body row">
-                    <ul id="tree1" class="mt-4 w-50 tree">
+                    <ul id="tree1" class="mt-4 tree">
                         {!! $treeview !!}
                     </ul>
                 </div>
