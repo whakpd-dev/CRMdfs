@@ -88,7 +88,7 @@
                                 </div>
 
                                 <div class="mb-3 task-modal-list-item">
-                                    <p class="text-muted mb-0">Дата завершения:</p>
+                                    <p class="text-muted mb-0">Плановая дата завершения:</p>
                                     <p id="task-completion-date" class="mb-0"></p>
                                 </div>
 

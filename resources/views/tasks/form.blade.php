@@ -106,7 +106,7 @@
                                     'inputName' => 'completion_date',
                                     'attrName' => 'completion_date',
                                     'attrValue' => isset($task) ? $task->completion_date->format('d-m-Y') : null,
-                                    'label' => 'Дата завершения',
+                                    'label' => 'Плановая дата завершения',
                                     'required' => true,
                                     'inputId' => 'completion_date',
                                 ])
@@ -241,7 +241,8 @@
                                 var roleNames = '';
                                 if (user.roles && user.roles.length) {
                                     roleNames = user.roles.map(function(role) {
-                                        return role.name; // Extract name from Spatie role object
+                                        return role
+                                        .name; // Extract name from Spatie role object
                                     }).join(', ') + ' ';
                                 }
                                 var displayName = roleNames + user.surname + ' ' + user.name;
