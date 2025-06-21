@@ -212,14 +212,28 @@ class EloquentTaskRepository implements TaskRepository
             $taskFilter = new TaskFilter($request);
             $showCompleted = $request->has('showCompleted') && $request->showCompleted === 'true';
 
-            $tasks = Task::query()
-                ->filter($taskFilter)
-                ->whereDoesntHave('schedule')
-                ->latest()
-                ->get();
-                
-            // Get current user and check if they have permission to complete tasks
-            $currentUser = auth()->user();
+            // Get current user for department filtering
+            $currentUser = User::find(auth()->id());
+
+            // Start building the task query
+            $query = Task::query()->filter($taskFilter)->whereDoesntHave('schedule');
+
+            // Apply department filtering based on user role
+            if (!$currentUser->hasRole('Super-Admin') && !$currentUser->hasRole('Администратор')) {
+                // For non-admin users, only show tasks from their departments
+                $userDepartmentIds = $currentUser->departments->pluck('id')->toArray();
+                if (!empty($userDepartmentIds)) {
+                    $query->whereHas('departments', function ($q) use ($userDepartmentIds) {
+                        $q->whereIn('departments.id', $userDepartmentIds);
+                    });
+                }
+            }
+            // For admins, no department filtering (they see all tasks)
+
+            // Get the filtered tasks
+            $tasks = $query->latest()->get();
+
+            // Check if user has permission to complete tasks
             $accessSettingService = app(\App\Services\AccessSettingService::class);
             $canComplete = $accessSettingService->userHasAccess($currentUser, 'complete_tasks');
 
@@ -233,12 +247,12 @@ class EloquentTaskRepository implements TaskRepository
                     'can_complete' => $canComplete,
                     'html' => View::make('tasks.components.task-card', ['task' => $task, 'can_complete' => $canComplete])->render()
                 ];
-                
+
                 // Add table HTML for completed tasks
                 if ($showCompleted && $task->status === 'completed') {
                     $data['table_html'] = View::make('tasks.components.completed-task-row', ['task' => $task])->render();
                 }
-                
+
                 return $data;
             });
 
@@ -292,7 +306,7 @@ class EloquentTaskRepository implements TaskRepository
                     $updateData = [
                         'completed_at' => now()
                     ];
-                    
+
                     if (!$task->is_reviewed) {
                         $updateData = array_merge($updateData, [
                             'reviewer_id' => auth()->id(),
@@ -300,7 +314,7 @@ class EloquentTaskRepository implements TaskRepository
                             'is_reviewed' => true
                         ]);
                     }
-                    
+
                     $task->update($updateData);
                     break;
             }
