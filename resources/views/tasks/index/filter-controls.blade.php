@@ -65,6 +65,15 @@
                 placeholder: 'Отдел',
             });
 
+            // Prevent dropdown from opening when clear button is clicked
+            ['#user_id', '#responsible_id', '#department_id'].forEach(function(selector) {
+                $(selector).on('select2:clear', function(e) {
+                    // Add a one-time event handler to prevent the dropdown from opening
+                    $(this).one('select2:opening', function(e) {
+                        e.preventDefault();
+                    });
+                });
+            });
         });
     </script>
 @endpush
