@@ -64,14 +64,14 @@ class UserController extends Controller
                 'enabled' => $enabled,
             ]);
         }
-        
+
         // Save access settings
         $availableSettings = ['edit_departments', 'edit_tasks', 'complete_tasks'];
-        
+
         // Insert access settings for all available settings
         foreach ($availableSettings as $settingName) {
             $value = $request->filled('access_settings') && in_array($settingName, $request->access_settings);
-            
+
             \App\Models\AccessSetting::create([
                 'user_id' => $user->id,
                 'setting_name' => $settingName,
@@ -158,17 +158,17 @@ class UserController extends Controller
                 'enabled' => $enabled,
             ]);
         }
-        
+
         // Sync access settings
         $availableSettings = ['edit_departments', 'edit_tasks', 'complete_tasks'];
-        
+
         // Delete existing access settings
         \App\Models\AccessSetting::where('user_id', $user->id)->delete();
-        
+
         // Insert access settings for all available settings
         foreach ($availableSettings as $settingName) {
             $value = $request->filled('access_settings') && in_array($settingName, $request->access_settings);
-            
+
             \App\Models\AccessSetting::create([
                 'user_id' => $user->id,
                 'setting_name' => $settingName,
@@ -272,6 +272,7 @@ class UserController extends Controller
                 view('users.components.status-column', compact('user'))->render(),
                 $user->telegram_username,
                 $user->created_at->format('d.m.Y'),
+                view('users.components.individual-settings-column', compact('user'))->render(),
                 view('users.components.more-button', compact('user'))->render()
             ];
         }

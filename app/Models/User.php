@@ -183,6 +183,68 @@ class User extends Authenticatable implements HasMedia
     }
 
     /**
+     * Get the user's highest priority role
+     * 
+     * @return \Spatie\Permission\Models\Role|null
+     */
+    public function getHighestPriorityRole()
+    {
+        $priority = [
+            'Руководитель компании',
+            'Руководитель отдела',
+            'Администратор',
+            'Сотрудник',
+            'Super-Admin'
+        ];
+        
+        return $this->roles->sortBy(function ($role) use ($priority) {
+            $index = array_search($role->name, $priority);
+            return $index !== false ? $index : count($priority);
+        })->first();
+    }
+    
+    /**
+     * Check if the user has individual access settings that differ from their highest priority role
+     * 
+     * @return bool
+     */
+    public function hasIndividualAccessSettings(): bool
+    {
+        // If user has no access settings, they definitely don't have individual settings
+        if ($this->accessSettings->isEmpty()) {
+            return false;
+        }
+        
+        // Get user's highest priority role
+        $role = $this->getHighestPriorityRole();
+        if (!$role) {
+            // If user has access settings but no role, settings are considered individual
+            return $this->accessSettings->where('value', true)->isNotEmpty();
+        }
+        
+        // Get user's settings as an associative array
+        $userSettings = $this->accessSettings->pluck('value', 'setting_name')->toArray();
+        
+        // Get role's settings
+        $roleSettings = app(\App\Services\AccessSettingService::class)->getRoleSettings($role->id)['settings'];
+        $roleSettingsMap = [];
+        foreach ($roleSettings as $setting) {
+            $roleSettingsMap[$setting['name']] = $setting['value'];
+        }
+        
+        // Compare settings - if any user setting is different from role setting, it's individual
+        foreach ($userSettings as $settingName => $value) {
+            $roleValue = $roleSettingsMap[$settingName] ?? false;
+            if ($value != $roleValue) {
+                return true;
+            }
+        }
+        
+        // All user settings match role settings
+        return false;
+    }
+
+    /**
      * Generate a new telegram binding link for the user.
      *
      * @param int $expiresInMinutes

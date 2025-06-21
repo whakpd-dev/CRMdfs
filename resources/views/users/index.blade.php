@@ -25,6 +25,7 @@
                                     <th>Статус</th>
                                     <th>Telegram</th>
                                     <th>Дата создания</th>
+                                    <th>Индивидуальные настройки</th>
                                     <th style=""></th>
                                 </tr>
                             </thead>
