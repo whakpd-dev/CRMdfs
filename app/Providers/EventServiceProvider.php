@@ -24,6 +24,9 @@ class EventServiceProvider extends ServiceProvider
         \App\Events\TaskCompleted::class => [
             \App\Listeners\SendTaskCompletedNotification::class,
         ],
+        \App\Events\TaskInTesting::class => [
+            \App\Listeners\SendTaskInTestingNotification::class,
+        ],
         \App\Events\CommentAdded::class => [
             \App\Listeners\SendCommentNotification::class,
         ],
