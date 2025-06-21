@@ -22,16 +22,18 @@
         columns.forEach(column => {
             new Sortable(column, {
                 group: 'tasks',
-                // animation: 120, // No animation for immediate response
-                // ghostClass: 'task-card-ghost',
-                // chosenClass: 'task-card-chosen',
-                // dragClass: 'task-card-drag',
                 delay: 0, // No delay for immediate response
                 delayOnTouchOnly: false, // Apply to all devices
-                // forceFallback: true, // Force fallback mode for better touch control
-                // fallbackClass: 'task-card-fallback', // Custom class for fallback ghost
                 fallbackOnBody: true, // Position ghost relative to body
                 fallbackTolerance: 5, // Small tolerance for better detection
+                // Filter out tasks that the user doesn't have permission to change
+                filter: '.task-status-locked',
+                // Disable dragging for elements matching the filter
+                onMove: function(evt) {
+                    // Check if the task has permission to be moved
+                    const canChangeStatus = evt.dragged.getAttribute('data-can-change-status');
+                    return canChangeStatus === 'true';
+                },
                 onStart: function() {
                     window.isDragging = true;
                 },
@@ -196,7 +198,7 @@
                     $('.completed-task-row').off('click').on('click', function() {
                         if (!window.isDragging) {
                             const taskId = $(this).data('id');
-                            
+
                             // Use the global function from common-scripts.blade.php
                             openAndPopulateTaskModal(taskId);
                         }

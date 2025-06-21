@@ -238,14 +238,26 @@ class EloquentTaskRepository implements TaskRepository
             $canComplete = $accessSettingService->userHasAccess($currentUser, 'complete_tasks');
 
             // Transform tasks to include HTML
-            $transformedTasks = $tasks->map(function ($task) use ($showCompleted, $canComplete) {
+            $transformedTasks = $tasks->map(function ($task) use ($showCompleted, $canComplete, $currentUser) {
+                // Check if user can change task status (admins or task responsible/executor)
+                $canChangeStatus = 
+                    $currentUser->hasRole('Super-Admin') || 
+                    $currentUser->hasRole('Администратор') ||
+                    $currentUser->id === $task->responsible_id ||
+                    $currentUser->id === $task->executor_id;
+                    
                 $data = [
                     'id' => $task->id,
                     'title' => $task->title,
                     'status' => $task->status,
                     'priority' => $task->priority,
                     'can_complete' => $canComplete,
-                    'html' => View::make('tasks.components.task-card', ['task' => $task, 'can_complete' => $canComplete])->render()
+                    'can_change_status' => $canChangeStatus,
+                    'html' => View::make('tasks.components.task-card', [
+                        'task' => $task, 
+                        'can_complete' => $canComplete, 
+                        'can_change_status' => $canChangeStatus
+                    ])->render()
                 ];
 
                 // Add table HTML for completed tasks
@@ -276,6 +288,24 @@ class EloquentTaskRepository implements TaskRepository
     {
         try {
             $task = Task::findOrFail($taskId);
+            
+            // Get current user for permission checking
+            $currentUser = User::find(auth()->id());
+            
+            // Check if user has permission to update task status
+            $canChangeStatus = 
+                $currentUser->hasRole('Super-Admin') || 
+                $currentUser->hasRole('Администратор') ||
+                $currentUser->id === $task->responsible_id ||
+                $currentUser->id === $task->executor_id;
+                
+            // If user doesn't have permission, return error
+            if (!$canChangeStatus) {
+                return [
+                    'success' => false,
+                    'message' => 'У вас нет прав на изменение статуса этой задачи' // 'You don't have permission to change the status of this task'
+                ];
+            }
 
             // Check if task is part of a schedule
             if ($task->schedule()->exists()) {

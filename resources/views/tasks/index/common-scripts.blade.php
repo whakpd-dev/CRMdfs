@@ -91,6 +91,9 @@
                 $('#task-executor').text(response.executor ? response.executor.name :
                     'Не назначен');
 
+                // Needs review
+                $('#task-needs-review').text(response.needs_review ? 'Требует проверки' : '');
+
                 // Departments
                 if (response.departments && response.departments.length > 0) {
                     const deptNames = response.departments.map(dept => dept.name).join(

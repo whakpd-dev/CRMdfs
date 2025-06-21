@@ -102,7 +102,9 @@
                                     <p id="task-executor" class="mb-0"></p>
                                 </div>
 
-
+                                <div class="mb-3 ">
+                                    <p id="task-needs-review" class="mb-0 text-danger"></p>
+                                </div>
                             </div>
                         </div>
 
