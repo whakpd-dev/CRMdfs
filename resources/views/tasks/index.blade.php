@@ -63,35 +63,7 @@
     @include('tasks.index.common-scripts')
     @include('tasks.index.kanban-script')
     @include('tasks.index.script')
-    <script>
-        $(document).ready(function() {
-            // Properly bind to Select2 change event
-            $('#department_id').select2({
-                // Maintain existing Select2 configuration
-            }).on('select2:select select2:unselect', function(e) {
-                // Get the selected department ID
-                const departmentId = $(this).val();
-                
-                // Get the "New Task" button
-                const newTaskButton = $('a[href*="tasks/create"]');
-                
-                if (newTaskButton.length > 0) {
-                    // Get the base URL (without query parameters)
-                    const baseUrl = '{{ route('tasks.create') }}';
-                    
-                    // Update the URL with the selected department, if any
-                    if (departmentId) {
-                        newTaskButton.attr('href', baseUrl + '?departments=' + departmentId);
-                    } else {
-                        newTaskButton.attr('href', baseUrl);
-                    }
-                }
-                
-                // For debugging
-                console.log('Department changed to:', departmentId);
-            });
-        });
-    </script>
+    <script></script>
     <script>
         $(document).ready(function() {
             const taskHeader = $('#task-header');

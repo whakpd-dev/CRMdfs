@@ -74,10 +74,9 @@
                 allowClear: true,
                 placeholder: 'Ответственный',
             });
-            $('#department_id').select2({
-                allowClear: true,
-                placeholder: 'Отдел',
-            });
+            // $('#department_id').select2({
+
+            // });
 
             // Prevent dropdown from opening when clear button is clicked
             ['#user_id', '#responsible_id', '#department_id'].forEach(function(selector) {
@@ -87,6 +86,35 @@
                         e.preventDefault();
                     });
                 });
+            });
+        });
+
+        $(document).ready(function() {
+            // Properly bind to Select2 change event
+            $('#department_id').select2({
+                allowClear: true,
+                placeholder: 'Отдел',
+            }).on('select2:select select2:unselect', function(e) {
+                // Get the selected department ID
+                const departmentId = $(this).val();
+
+                // Get the "New Task" button
+                const newTaskButton = $('a[href*="tasks/create"]');
+
+                if (newTaskButton.length > 0) {
+                    // Get the base URL (without query parameters)
+                    const baseUrl = '{{ route('tasks.create') }}';
+
+                    // Update the URL with the selected department, if any
+                    if (departmentId) {
+                        newTaskButton.attr('href', baseUrl + '?departments=' + departmentId);
+                    } else {
+                        newTaskButton.attr('href', baseUrl);
+                    }
+                }
+
+                // For debugging
+                console.log('Department changed to:', departmentId);
             });
         });
     </script>
