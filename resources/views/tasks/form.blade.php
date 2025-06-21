@@ -111,7 +111,7 @@
                                     'inputId' => 'completion_date',
                                 ])
 
-                                @include('form-inputs.input', [
+                                {{-- @include('form-inputs.input', [
                                     'inputName' => 'estimated_time',
                                     'attrName' => 'estimated_time',
                                     'attrValue' => isset($task) ? $task->estimated_time : null,
@@ -119,18 +119,20 @@
                                     'required' => false,
                                     'type' => 'number',
                                     'inputId' => 'estimated_time',
-                                ])
+                                ]) --}}
 
-                                @include('form-inputs.select', [
-                                    'inputName' => 'status',
-                                    'attrName' => 'status',
-                                    'attrValue' => isset($task) ? $task->status : null,
-                                    'label' => 'Статус',
-                                    'required' => true,
-                                    'options' => $statuses, // array: value => label
-                                    'inputId' => 'status',
-                                    'class' => 'select2', // for Select2 JS
-                                ])
+                                @if (isset($task))
+                                    @include('form-inputs.select', [
+                                        'inputName' => 'status',
+                                        'attrName' => 'status',
+                                        'attrValue' => isset($task) ? $task->status : null,
+                                        'label' => 'Статус',
+                                        'required' => true,
+                                        'options' => $statuses, // array: value => label
+                                        'inputId' => 'status',
+                                        'class' => 'select2', // for Select2 JS
+                                    ])
+                                @endif
 
                                 @include('form-inputs.select', [
                                     'inputName' => 'priority',
@@ -242,7 +244,7 @@
                                 if (user.roles && user.roles.length) {
                                     roleNames = user.roles.map(function(role) {
                                         return role
-                                        .name; // Extract name from Spatie role object
+                                            .name; // Extract name from Spatie role object
                                     }).join(', ') + ' ';
                                 }
                                 var displayName = roleNames + user.surname + ' ' + user.name;

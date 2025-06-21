@@ -18,7 +18,14 @@
                 <select class="form-control s2" id="responsible_id" name="responsible_id">
                     <option value="">Ответственный</option>
                     @foreach ($users as $user)
-                        <option value="{{ $user->id }}">{{ $user->name }}</option>
+                        <option value="{{ $user->id }}">
+                            @php
+                                $roleNames = $user->getRoleNames()->join(', ');
+                                $displayName = $roleNames ? $roleNames . ' ' : '';
+                                $displayName .= $user->surname . ' ' . $user->name;
+                            @endphp
+                            {{ $displayName }}
+                        </option>
                     @endforeach
                 </select>
             </div>
@@ -29,7 +36,14 @@
                 <select class="form-control s2" id="user_id" name="user_id">
                     <option value="">Постановщик</option>
                     @foreach ($users as $user)
-                        <option value="{{ $user->id }}">{{ $user->name }}</option>
+                        <option value="{{ $user->id }}">
+                            @php
+                                $roleNames = $user->getRoleNames()->join(', ');
+                                $displayName = $roleNames ? $roleNames . ' ' : '';
+                                $displayName .= $user->surname . ' ' . $user->name;
+                            @endphp
+                            {{ $displayName }}
+                        </option>
                     @endforeach
                 </select>
             </div>

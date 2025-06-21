@@ -23,6 +23,7 @@ class TaskRequest extends FormRequest
 
         if (!$this->isMethod('PUT') && !$this->isMethod('PATCH')) {
             $this->merge(['user_id' => auth()->id()]);
+            $this->merge(['status' => 'created']);
         }
     }
 
@@ -41,7 +42,7 @@ class TaskRequest extends FormRequest
             'departments' => 'nullable|array',
             'departments.*' => 'nullable|exists:departments,id',
             'completion_date' => 'nullable|date',
-            'estimated_time' => 'nullable|integer|max:3000',
+            // 'estimated_time' => 'nullable|integer|max:3000',
             'status' => 'required|string',
             'priority' => 'required|string',
             'result' => 'nullable|string',
