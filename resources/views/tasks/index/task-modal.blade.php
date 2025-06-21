@@ -42,7 +42,7 @@
                                     <i data-feather="check" class="icon icon-sm absolute-center hover-icon"></i>
                                 </div>
                             </div>
-                            <h4 id="task-title" class="mb-0"></h4>
+                            <h4 id="task-title" class="mb-0" data-needs-review="" data-user-id=""></h4>
                         </div>
 
                         <!-- Priority Badge -->

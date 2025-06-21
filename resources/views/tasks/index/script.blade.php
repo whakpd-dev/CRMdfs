@@ -1,4 +1,7 @@
 <script>
+    // Store current user ID for access in JavaScript
+    const currentUserId = {{ auth()->id() }};
+    
     $(function() {
         // Initialize tooltips
         $('[data-toggle="tooltip"]').tooltip();
@@ -23,14 +26,21 @@
         $('body').on('click', '.status-circle-clickable', function(e) {
             e.stopPropagation(); // Prevent task card click event
 
-            // Get task_id - check if it's in a task card or in the modal
-            let taskId;
+            // Get task_id and attributes - check if it's in a task card or in the modal
+            let taskId, needsReview, taskUserId, taskElement;
+            
             if ($(this).closest('.task-card').length) {
                 // For task cards in the main view
-                taskId = $(this).closest('.task-card').data('id');
+                taskElement = $(this).closest('.task-card');
+                taskId = taskElement.data('id');
+                needsReview = taskElement.data('needs-review');
+                taskUserId = taskElement.data('user-id');
             } else if ($(this).attr('id') === 'modal-status-circle') {
                 // For the status circle in the modal
-                taskId = $('#task-title').data('task-id');
+                taskElement = $('#task-title');
+                taskId = taskElement.data('task-id');
+                needsReview = taskElement.attr('data-needs-review');
+                taskUserId = taskElement.attr('data-user-id');
             }
 
             // Only proceed if we have a task ID
@@ -38,41 +48,67 @@
                 Swal.fire('Ошибка!', 'Не удалось определить ID задачи.', 'error');
                 return;
             }
-
-            Swal.fire({
-                title: 'Вы уверены?',
-                text: 'Вы хотите отметить эту задачу как выполненную?',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Да',
-                cancelButtonText: 'Нет'
-            }).then((result) => {
-                if (result.value) {
-                    $.ajax({
-                        url: '{{ route('tasks.update-status') }}',
-                        method: 'POST',
-                        data: {
-                            status: 'completed',
-                            task_id: taskId
-                        },
-                        headers: {
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                        },
-                        success: function(response) {
-                            Swal.fire('Успешно!',
-                                'Задача отмечена как выполненная.',
-                                'success');
-                            location
-                                .reload(); // Reloads the page; can be adjusted for dynamic updates
-                        },
-                        error: function(error) {
-                            Swal.fire('Ошибка!',
-                                'Не удалось обновить статус задачи.',
-                                'error');
-                        }
-                    });
-                }
-            });
+            
+            // Check if task needs review and if current user is not the assigner
+            if (needsReview && currentUserId != taskUserId) {
+                // Task needs review and current user is not the assigner (task creator)
+                Swal.fire({
+                    title: 'Отправить на проверку?',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Да',
+                    cancelButtonText: 'Нет'
+                }).then((result) => {
+                    if (result.value) {
+                        // User clicked "Да" - update status to testing
+                        updateTaskStatus(
+                            taskId,
+                            'testing',
+                            function(response) {
+                                Swal.fire('Успешно!',
+                                    'Задача отправлена на проверку.',
+                                    'success');
+                                location.reload();
+                            },
+                            function(error) {
+                                Swal.fire('Ошибка!',
+                                    'Не удалось обновить статус задачи.',
+                                    'error');
+                            }
+                        );
+                    }
+                    // If user clicked "Нет" or closed the modal, do nothing
+                });
+            } else {
+                // Standard completion flow for tasks that don't need review
+                // or for the task assigner marking a task as completed
+                Swal.fire({
+                    title: 'Вы уверены?',
+                    text: 'Вы хотите отметить эту задачу как выполненную?',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Да',
+                    cancelButtonText: 'Нет'
+                }).then((result) => {
+                    if (result.value) {
+                        updateTaskStatus(
+                            taskId,
+                            'completed',
+                            function(response) {
+                                Swal.fire('Успешно!',
+                                    'Задача отмечена как выполненная.',
+                                    'success');
+                                location.reload();
+                            },
+                            function(error) {
+                                Swal.fire('Ошибка!',
+                                    'Не удалось обновить статус задачи.',
+                                    'error');
+                            }
+                        );
+                    }
+                });
+            }
         });
 
         // Task card click handler for opening modal

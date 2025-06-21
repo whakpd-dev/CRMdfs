@@ -21,7 +21,9 @@
                 $('.task-modal-content').removeClass('d-none');
 
                 // Update modal content with task details
-                $('#task-title').text(response.title).data('task-id', response.id);
+                $('#task-title').text(response.title).data('task-id', response.id)
+                    .attr('data-needs-review', response.needs_review)
+                    .attr('data-user-id', response.user_id);
 
                 // Show or hide edit button based on can_edit flag
                 if (response.can_edit) {
@@ -328,6 +330,37 @@
                 const container = $(
                     `#subtask-comments-${subtaskId} .subtask-comments-container`);
                 container.html('<p class="text-danger">Ошибка при загрузке комментариев</p>');
+            }
+        });
+    }
+    // Global function to update task status
+    function updateTaskStatus(taskId, status, successCallback, errorCallback) {
+        $.ajax({
+            url: "{{ route('tasks.update-status') }}",
+            method: 'POST',
+            data: {
+                _token: "{{ csrf_token() }}",
+                task_id: taskId,
+                status: status
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Call the provided success callback
+                    if (typeof successCallback === 'function') {
+                        successCallback(response);
+                    }
+                } else {
+                    // Call the provided error callback
+                    if (typeof errorCallback === 'function') {
+                        errorCallback(response);
+                    }
+                }
+            },
+            error: function(error) {
+                // Call the provided error callback
+                if (typeof errorCallback === 'function') {
+                    errorCallback(error);
+                }
             }
         });
     }

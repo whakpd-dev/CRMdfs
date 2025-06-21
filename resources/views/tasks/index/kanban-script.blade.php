@@ -41,8 +41,20 @@
                     const taskId = evt.item.getAttribute('data-id');
                     const newStatus = evt.to.getAttribute('data-status');
 
-                    // Update task status via AJAX
-                    updateTaskStatus(taskId, newStatus);
+                    // Update task status via AJAX using the global function
+                    updateTaskStatus(
+                        taskId, 
+                        newStatus,
+                        function(response) {
+                            // Success callback
+                            showNotification('Статус задачи обновлен', 'success');
+                        },
+                        function(error) {
+                            // Error callback
+                            showNotification('Ошибка при обновлении статуса', 'danger');
+                            loadTasks();
+                        }
+                    );
 
                     // Set a small timeout to prevent the click event from firing after drag
                     setTimeout(() => {
@@ -51,34 +63,6 @@
                 }
             });
         });
-
-        // Function to update task status
-        function updateTaskStatus(taskId, status) {
-            $.ajax({
-                url: "{{ route('tasks.update-status') }}",
-                method: 'POST',
-                data: {
-                    _token: "{{ csrf_token() }}",
-                    task_id: taskId,
-                    status: status
-                },
-                success: function(response) {
-                    if (response.success) {
-                        // Show success notification
-                        showNotification('Статус задачи обновлен', 'success');
-                    } else {
-                        // Show error notification and refresh
-                        showNotification('Ошибка при обновлении статуса', 'danger');
-                        loadTasks();
-                    }
-                },
-                error: function() {
-                    // Show error notification and refresh
-                    showNotification('Ошибка при обновлении статуса', 'danger');
-                    loadTasks();
-                }
-            });
-        }
 
         // Function to show notification
         function showNotification(message, type) {
