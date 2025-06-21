@@ -17,7 +17,7 @@ class SendTaskInTestingNotification
         $recipients = $this->service->filterUsers($users, 'task_in_testing');
 
         foreach ($recipients as $user) {
-            $text = "🔍 Задача отправлена на тестирование: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nОтветственный: {$task->responsible?->name}.";
+            $text = "Задача <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\">{$task->title}</a> отправлена на проверку";
             SendTelegramNotification::dispatch($user->telegram_id, $text);
         }
     }
