@@ -1,7 +1,7 @@
 <script>
     // Store current user ID for access in JavaScript
     const currentUserId = {{ auth()->id() }};
-    
+
     $(function() {
         // Initialize tooltips
         $('[data-toggle="tooltip"]').tooltip();
@@ -28,7 +28,7 @@
 
             // Get task_id and attributes - check if it's in a task card or in the modal
             let taskId, needsReview, taskUserId, taskElement;
-            
+
             if ($(this).closest('.task-card').length) {
                 // For task cards in the main view
                 taskElement = $(this).closest('.task-card');
@@ -48,9 +48,9 @@
                 Swal.fire('Ошибка!', 'Не удалось определить ID задачи.', 'error');
                 return;
             }
-            
             // Check if task needs review and if current user is not the assigner
-            if (needsReview && currentUserId != taskUserId) {
+            // Check if task needs review and if current user is not the assigner
+            if (needsReview == 1 && (currentUserId != taskUserId)) {
                 // Task needs review and current user is not the assigner (task creator)
                 Swal.fire({
                     title: 'Отправить на проверку?',
