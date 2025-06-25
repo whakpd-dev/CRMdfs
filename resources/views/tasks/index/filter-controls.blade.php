@@ -21,8 +21,8 @@
                         <option value="{{ $user->id }}">
                             @php
                                 $roleNames = $user->getRoleNames()->join(', ');
-                                $displayName = $roleNames ? $roleNames . ' ' : '';
-                                $displayName .= $user->surname . ' ' . $user->name;
+                                $displayName = $user->name . ' ' . $user->surname . ' ';
+                                $displayName .= $roleNames ? $roleNames : '';
                             @endphp
                             {{ $displayName }}
                         </option>
@@ -39,8 +39,8 @@
                         <option value="{{ $user->id }}">
                             @php
                                 $roleNames = $user->getRoleNames()->join(', ');
-                                $displayName = $roleNames ? $roleNames . ' ' : '';
-                                $displayName .= $user->surname . ' ' . $user->name;
+                                $displayName = $user->name . ' ' . $user->surname . ' ';
+                                $displayName .= $roleNames ? $roleNames : '';
                             @endphp
                             {{ $displayName }}
                         </option>
