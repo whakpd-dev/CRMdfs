@@ -107,6 +107,8 @@ class UserRequest extends FormRequest
 
             'notifications' => 'nullable|array',
             'notifications.*' => 'integer|exists:notification_types,id',
+
+            'position' => 'nullable|string|max:150',
         ];
 
         if ($this->isMethod('post')) {
