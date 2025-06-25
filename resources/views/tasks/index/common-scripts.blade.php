@@ -1,4 +1,22 @@
 <script>
+    // Initialize modal event handlers
+    $(document).ready(function() {
+        // When the task modal is fully hidden, remove task_id from URL if exists
+        $('#taskShowModal').on('hidden.bs.modal', function () {
+            // Get current URL
+            let url = new URL(window.location.href);
+            
+            // Check if task_id parameter exists
+            if (url.searchParams.has('task_id')) {
+                // Remove task_id parameter
+                url.searchParams.delete('task_id');
+                
+                // Update browser history without reloading the page
+                window.history.pushState({}, '', url);
+            }
+        });
+    });
+    
     // Global function to open and populate task modal
     function openAndPopulateTaskModal(taskId) {
         // Show the modal
