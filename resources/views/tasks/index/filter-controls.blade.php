@@ -20,7 +20,7 @@
                     @foreach ($users as $user)
                         <option value="{{ $user->id }}">
                             @php
-                                $roleNames = $user->getRoleNames()->join(', ');
+                                $roleNames = $user->position;
                                 $displayName = $user->name . ' ' . $user->surname . ' ';
                                 $displayName .= $roleNames ? $roleNames : '';
                             @endphp
@@ -38,7 +38,7 @@
                     @foreach ($users as $user)
                         <option value="{{ $user->id }}">
                             @php
-                                $roleNames = $user->getRoleNames()->join(', ');
+                                $roleNames = $user->position;
                                 $displayName = $user->name . ' ' . $user->surname . ' ';
                                 $displayName .= $roleNames ? $roleNames : '';
                             @endphp
