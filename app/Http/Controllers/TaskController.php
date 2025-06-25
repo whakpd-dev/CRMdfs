@@ -136,12 +136,12 @@ class TaskController extends Controller
                 'task_id' => 'required|exists:tasks,id',
                 'status' => 'required|in:created,in_progress,testing,completed'
             ]);
-            
+
             // Check if the user has permission to complete tasks when status is 'completed'
             if ($request->status === 'completed') {
                 $currentUser = auth()->user();
                 $canComplete = $this->accessSettingService->userHasAccess($currentUser, 'complete_tasks');
-                
+
                 if (!$canComplete) {
                     return response()->json([
                         'success' => false,
@@ -175,23 +175,38 @@ class TaskController extends Controller
         try {
             // Return task with relationships loaded
             $task->load(['responsible', 'executor', 'departments', 'subtasks']);
-            
+
             $currentUser = auth()->user();
-            
+
             // Determine if user can edit this task
             // User can edit if they created the task OR if they have edit_tasks permission
-            $canEdit = ($task->user_id == $currentUser->id) || 
-                      $this->accessSettingService->userHasAccess($currentUser, 'edit_tasks');
-                      
+            $canEdit = ($task->user_id == $currentUser->id) ||
+                $this->accessSettingService->userHasAccess($currentUser, 'edit_tasks');
+
             // Determine if user can complete this task
             // User can complete tasks only if they have complete_tasks permission
             $canComplete = $this->accessSettingService->userHasAccess($currentUser, 'complete_tasks');
-            
+
             // Convert task to array and add permission flags
             $taskData = $task->toArray();
+            
+            // Fix date timezone issues by explicitly formatting date fields
+            if (isset($taskData['completion_date'])) {
+                $taskData['completion_date'] = $task->completion_date ? $task->completion_date->format('Y-m-d H:i:s') : null;
+            }
+            if (isset($taskData['completed_at'])) {
+                $taskData['completed_at'] = $task->completed_at ? $task->completed_at->format('Y-m-d H:i:s') : null;
+            }
+            if (isset($taskData['review_date'])) {
+                $taskData['review_date'] = $task->review_date ? $task->review_date->format('Y-m-d H:i:s') : null;
+            }
+            if (isset($taskData['reminded_at'])) {
+                $taskData['reminded_at'] = $task->reminded_at ? $task->reminded_at->format('Y-m-d H:i:s') : null;
+            }
+            
             $taskData['can_edit'] = $canEdit;
             $taskData['can_complete'] = $canComplete;
-            
+
             return response()->json($taskData);
         } catch (Exception $e) {
             return response()->json([
