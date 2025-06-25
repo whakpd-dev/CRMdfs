@@ -26,7 +26,17 @@ class TaskController extends Controller
 
     public function index()
     {
-        $departments = Department::all();
+        $currentUser = User::find(auth()->id());
+
+        // Check if user has either of admin roles (Super-Admin or Администратор)
+        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+        // Get all departments if user is admin, otherwise get only user's departments
+        if ($isAdmin) {
+            $departments = Department::all();
+        } else {
+            $departments = $currentUser->departments;
+        }
+
         $users = User::all();
         return view('tasks.index', compact('departments', 'users'));
     }
@@ -189,7 +199,7 @@ class TaskController extends Controller
 
             // Convert task to array and add permission flags
             $taskData = $task->toArray();
-            
+
             // Fix date timezone issues by explicitly formatting date fields
             if (isset($taskData['completion_date'])) {
                 $taskData['completion_date'] = $task->completion_date ? $task->completion_date->format('Y-m-d H:i:s') : null;
@@ -203,7 +213,7 @@ class TaskController extends Controller
             if (isset($taskData['reminded_at'])) {
                 $taskData['reminded_at'] = $task->reminded_at ? $task->reminded_at->format('Y-m-d H:i:s') : null;
             }
-            
+
             $taskData['can_edit'] = $canEdit;
             $taskData['can_complete'] = $canComplete;
 
