@@ -248,7 +248,7 @@
                                 //     }).join(', ') + ' ';
                                 // }
                                 var displayName = user.name + ' ' + user.surname + ' ' +
-                                    user.position;
+                                    (user.position ? user.position : '');
 
                                 $('#responsible_id').append('<option value="' + user.id + '">' +
                                     displayName + '</option>');
