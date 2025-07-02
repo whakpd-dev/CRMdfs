@@ -62,7 +62,7 @@ class TaskController extends Controller
 
         $users = User::whereHas('departments', function ($query) use ($departmentIds) {
             $query->whereIn('department_id', $departmentIds);
-        })->with('roles')->get(['id', 'name', 'surname']);
+        })->with('roles')->get(['id', 'name', 'surname', 'position']);
 
         return response()->json(['users' => $users]);
     }
