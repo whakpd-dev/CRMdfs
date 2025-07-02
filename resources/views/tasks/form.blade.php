@@ -247,8 +247,8 @@
                                 //             .name; // Extract name from Spatie role object
                                 //     }).join(', ') + ' ';
                                 // }
-                                var displayName = user.name + ' ' + user.surname + ' ' + user
-                                    .position;
+                                var displayName = user.name + ' ' + user.surname + ' ' +
+                                    user.position;
 
                                 $('#responsible_id').append('<option value="' + user.id + '">' +
                                     displayName + '</option>');
