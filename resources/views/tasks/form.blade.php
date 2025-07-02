@@ -240,14 +240,15 @@
                         if (response.users && response.users.length > 0) {
                             response.users.forEach(function(user) {
                                 // Format user name with role and surname as in user-select.blade.php
-                                var roleNames = '';
-                                if (user.roles && user.roles.length) {
-                                    roleNames = user.roles.map(function(role) {
-                                        return role
-                                            .name; // Extract name from Spatie role object
-                                    }).join(', ') + ' ';
-                                }
-                                var displayName = roleNames + user.surname + ' ' + user.name;
+                                // var roleNames = '';
+                                // if (user.roles && user.roles.length) {
+                                //     roleNames = user.roles.map(function(role) {
+                                //         return role
+                                //             .name; // Extract name from Spatie role object
+                                //     }).join(', ') + ' ';
+                                // }
+                                var displayName = user.name + ' ' + user.surname + ' ' + user
+                                    .position;
 
                                 $('#responsible_id').append('<option value="' + user.id + '">' +
                                     displayName + '</option>');
