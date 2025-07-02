@@ -20,9 +20,9 @@
         @foreach ($users as $user)
             <option value="{{ $user->id }}" {{ $user->id == old($attrName, $attrValue) ? 'selected' : '' }}>
                 @php
-                    $roleNames = $user->getRoleNames()->join(', ');
-                    $displayName = $roleNames ? $roleNames . ' ' : '';
-                    $displayName .= $user->surname . ' ' . $user->name;
+                    $roleNames = $user->position;
+                    $displayName = $user->name . ' ' . $user->surname . ' ';
+                    $displayName .= $roleNames ? $roleNames : '';
                 @endphp
                 {{ $displayName }}
             </option>
