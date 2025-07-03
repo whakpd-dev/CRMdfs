@@ -27,11 +27,13 @@
                 'routeName' => 'roles.index',
                 'icon' => 'pocket',
             ]) --}}
-            @include('partials.sidebar.navItem', [
-                'name' => 'Пользователи',
-                'routeName' => 'users.index',
-                'icon' => 'users',
-            ])
+            @role('Super-Admin|Администратор')
+                @include('partials.sidebar.navItem', [
+                    'name' => 'Пользователи',
+                    'routeName' => 'users.index',
+                    'icon' => 'users',
+                ])
+            @endrole
 
             @include('partials.sidebar.navItem', [
                 'name' => 'Отделы',

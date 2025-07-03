@@ -41,17 +41,18 @@ Route::middleware(['auth'])
         Route::post('telegram/generate-link', [TelegramBindingController::class, 'generateLink'])->name('telegram.generate-link');
 
         // Users
-        Route::get('users/list', [UserController::class, 'list'])->name('users.list');
-        Route::get('users', [UserController::class, 'index'])->name('users.index');
-        Route::get('users/create', [UserController::class, 'create'])->name('users.create');
-        Route::post('users', [UserController::class, 'store'])->name('users.store');
-        // Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
-        Route::get('users/{user}/edit', [UserController::class, 'edit'])->withTrashed()->name('users.edit');
-        Route::put('users/{user}', [UserController::class, 'update'])->withTrashed()->name('users.update');
-        Route::delete('users/{user}', [UserController::class, 'destroy'])->withTrashed()->name('users.destroy');
-        // per-user notification save
-        Route::post('users/{user}/notifications', [\App\Http\Controllers\UserNotificationController::class, 'save'])->name('users.notifications.save');
-
+        Route::middleware(['role:Super-Admin|Администратор'])->group(function () {
+            Route::get('users/list', [UserController::class, 'list'])->name('users.list');
+            Route::get('users', [UserController::class, 'index'])->name('users.index');
+            Route::get('users/create', [UserController::class, 'create'])->name('users.create');
+            Route::post('users', [UserController::class, 'store'])->name('users.store');
+            // Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
+            Route::get('users/{user}/edit', [UserController::class, 'edit'])->withTrashed()->name('users.edit');
+            Route::put('users/{user}', [UserController::class, 'update'])->withTrashed()->name('users.update');
+            Route::delete('users/{user}', [UserController::class, 'destroy'])->withTrashed()->name('users.destroy');
+            // per-user notification save
+            Route::post('users/{user}/notifications', [\App\Http\Controllers\UserNotificationController::class, 'save'])->name('users.notifications.save');
+        });
         // Roles
         Route::get('roles/list', [RoleController::class, 'list'])->name('roles.list');
         Route::resource('roles', RoleController::class);
@@ -89,7 +90,7 @@ Route::middleware(['auth'])
             Route::post('notifications/reminder', [NotificationSettingsController::class, 'saveReminder'])->name('notifications.reminder.save');
             Route::post('notifications/toggle', [NotificationSettingsController::class, 'toggleRoleSetting'])->name('notifications.role.toggle');
             Route::get('notifications/role/{roleId}', [NotificationSettingsController::class, 'getRoleSettings'])->name('notifications.role.settings');
-            
+
             // Access settings
             Route::get('access/settings', [\App\Http\Controllers\AccessSettingsController::class, 'index'])->name('access.settings');
             Route::post('access/toggle', [\App\Http\Controllers\AccessSettingsController::class, 'toggleRoleSetting'])->name('access.role.toggle');
