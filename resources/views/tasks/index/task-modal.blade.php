@@ -102,6 +102,12 @@
                                     <p id="task-executor" class="mb-0"></p>
                                 </div>
 
+                                <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Постановщик:</p>
+                                    <p id="task-creator" class="mb-0"></p>
+                                </div>
+
+
                                 <div class="mb-3 ">
                                     <p id="task-needs-review" class="mb-0 text-danger"></p>
                                 </div>

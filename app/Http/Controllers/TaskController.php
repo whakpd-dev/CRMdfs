@@ -184,7 +184,7 @@ class TaskController extends Controller
     {
         try {
             // Return task with relationships loaded
-            $task->load(['responsible', 'executor', 'departments', 'subtasks']);
+            $task->load(['responsible', 'executor', 'departments', 'subtasks', 'user']);
 
             $currentUser = auth()->user();
 
