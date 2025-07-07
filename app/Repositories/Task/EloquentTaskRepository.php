@@ -100,8 +100,15 @@ class EloquentTaskRepository implements TaskRepository
 
     public function createData()
     {
+        $currentUser = User::find(auth()->id());
+        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+        if ($isAdmin) {
+            $departments = Department::all();
+        } else {
+            $departments = $currentUser->departments;
+        }
         return [
-            'departments' => Department::all(),
+            'departments' => $departments,
             'users' => User::all(),
             'statuses' => Task::STATUSES,
             'priorities' => Task::PRIORITIES
@@ -178,9 +185,16 @@ class EloquentTaskRepository implements TaskRepository
 
     public function editData(Task $task)
     {
+        $currentUser = User::find(auth()->id());
+        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+        if ($isAdmin) {
+            $departments = Department::all();
+        } else {
+            $departments = $currentUser->departments;
+        }
         return [
             'task' => $task,
-            'departments' => Department::all(),
+            'departments' => $departments,
             'users' => User::all(),
             'statuses' => Task::STATUSES,
             'priorities' => Task::PRIORITIES

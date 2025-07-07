@@ -104,16 +104,19 @@
                 }
 
                 // Responsible person
-                $('#task-responsible').text(response.responsible ? response.responsible
-                    .name : 'Не назначен');
+                let responsible = response.responsible ? (response.responsible.name + ' ' + response
+                    .responsible.surname + ' ' + (response.responsible.position ?? '')) : 'Не назначен';
+                $('#task-responsible').text(responsible);
 
                 // Executor
-                $('#task-executor').text(response.executor ? response.executor.name :
-                    'Не назначен');
+                let executor = response.executor ? (response.executor.name + ' ' + response
+                    .executor.surname + ' ' + (response.executor.position ?? '')) : 'Не назначен';
+                $('#task-executor').text(executor);
 
                 // Creator
-                $('#task-creator').text(response.user ? response.user.name :
-                    'Не назначен');
+                let creator = response.user ? (response.user.name + ' ' + response.user.surname + ' ' +
+                    (response.user?.position ?? '')) : 'Не назначен';
+                $('#task-creator').text(creator);
 
                 // Needs review
                 $('#task-needs-review').text(response.needs_review ? 'Требует проверки' : '');
