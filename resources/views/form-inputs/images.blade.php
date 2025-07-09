@@ -5,7 +5,9 @@
     $inputId = $inputId ?? 'dropify_' . $inputName;
     $multiple = $multiple ?? true;
     $maxFiles = $maxFiles ?? 5;
-    $acceptedFiles = $acceptedFiles ?? 'image/*,application/pdf,video/*,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain';
+    $acceptedFiles =
+        $acceptedFiles ??
+        'image/*,application/pdf,video/*,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain';
     $files = $files ?? [];
 @endphp
 
@@ -17,7 +19,8 @@
         @endif
     </label>
     <input type="file" id="{{ $inputId }}" name="{{ $inputName }}{{ $multiple ? '[]' : '' }}" class="dropify"
-        data-max-file-size="10M" data-allowed-file-extensions="jpg jpeg png gif bmp webp tiff svg pdf doc docx xls xlsx ppt pptx txt csv mp4 mov avi wmv flv mkv"
+        data-max-file-size="500M"
+        data-allowed-file-extensions="jpg jpeg png gif bmp webp tiff svg pdf doc docx xls xlsx ppt pptx txt csv mp4 mov avi wmv flv mkv"
         @if ($multiple) multiple @endif @if ($required) required @endif
         accept="{{ $acceptedFiles }}">
     @if ($errors->has($inputName))
@@ -30,20 +33,22 @@
     @isset($files)
         @foreach ($files as $file)
             <div class="position-relative image-container" style="width: 100px;">
-                <a href="{{ $file->getUrl() ?? $file->url }}" target="_blank" title="Открыть файл в новой вкладке" class="text-decoration-none">
+                <a href="{{ $file->getUrl() ?? $file->url }}" target="_blank" title="Открыть файл в новой вкладке"
+                    class="text-decoration-none">
                     <div class="file-preview rounded overflow-hidden bg-white shadow-sm"
                         style="height: 100px; transition: all 0.2s ease; cursor: pointer;">
                         @if (Str::startsWith($file->mime_type, 'image/'))
                             <div class="h-100 d-flex align-items-center justify-content-center">
-                                <img src="{{ $file->getUrl() ?? $file->url }}" alt="{{ $file->file_name }}" class="img-fluid"
-                                    style="max-height: 100px; object-fit: cover;">
+                                <img src="{{ $file->getUrl() ?? $file->url }}" alt="{{ $file->file_name }}"
+                                    class="img-fluid" style="max-height: 100px; object-fit: cover;">
                             </div>
                         @else
                             <div class="h-100 d-flex flex-column align-items-center justify-content-center p-2">
                                 <span class="mb-1" style="color: #6c757d;">
                                     <i data-feather="file-text" style="width: 24px; height: 24px;"></i>
                                 </span>
-                                <div class="small text-center text-truncate w-100" style="font-size: 0.7rem; color: #6c757d;">
+                                <div class="small text-center text-truncate w-100"
+                                    style="font-size: 0.7rem; color: #6c757d;">
                                     {{ Str::limit($file->file_name, 15) }}
                                 </div>
                             </div>

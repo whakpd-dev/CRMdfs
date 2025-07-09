@@ -50,7 +50,7 @@
                 autoProcessQueue: false,
                 createImageThumbnails: true,
                 maxFiles: 1,
-                maxFilesize: 5,
+                maxFilesize: 500,
                 acceptedFiles: ".jpeg,.jpg,.png",
                 addRemoveLinks: false, // Disable default remove link
                 previewTemplate: `
