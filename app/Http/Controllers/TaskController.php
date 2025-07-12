@@ -37,7 +37,15 @@ class TaskController extends Controller
             $departments = $currentUser->departments;
         }
 
-        $users = User::all();
+        if ($isAdmin) {
+            // Admins see all users
+            $users = User::all();
+        } else {
+            // Non-admins see only users from their departments
+            $users = User::whereHas('departments', function ($query) use ($currentUser) {
+                $query->whereIn('department_id', $currentUser->departments->pluck('id'));
+            })->get();
+        }
         return view('tasks.index', compact('departments', 'users'));
     }
 
@@ -54,7 +62,14 @@ class TaskController extends Controller
      */
     public function getUsersByDepartments(Request $request)
     {
+        $currentUser   = User::find(auth()->id());
         $departmentIds = $request->input('department_ids', []);
+
+        // Non-admins see only users belonging to the requested departments (if provided)
+        if (empty($departmentIds)) {
+            // If no departments provided, fall back to the current user's departments
+            $departmentIds = $currentUser->departments->pluck('id')->toArray();
+        }
 
         if (empty($departmentIds)) {
             return response()->json(['users' => []]);
