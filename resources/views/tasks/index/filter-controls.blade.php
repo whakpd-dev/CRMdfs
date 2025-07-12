@@ -64,6 +64,9 @@
 
 @push('js')
     <script>
+        let initialResponsibleOptions;
+        let initialUserOptions;
+
         $(document).ready(function() {
             // Initialize Select2
             $('#user_id').select2({
@@ -115,8 +118,63 @@
 
                 // For debugging
                 console.log('Department changed to:', departmentId);
+
+                // Update user lists based on department
+                updateUserSelects(departmentId);
             });
         });
+            // Capture initial options once DOM is ready
+        $(document).ready(function() {
+            initialResponsibleOptions = $('#responsible_id').html();
+            initialUserOptions = $('#user_id').html();
+        });
+
+        /**
+         * Update Responsible and Poster selects according to selected department
+         * @param {string|null} departmentId
+         */
+        function updateUserSelects(departmentId) {
+            // If no department selected – restore original options
+            if (!departmentId) {
+                $('#responsible_id').html(initialResponsibleOptions);
+                $('#user_id').html(initialUserOptions);
+                $('#responsible_id, #user_id').prop('disabled', false).trigger('change.select2');
+                return;
+            }
+
+            // Disable selects while loading
+            $('#responsible_id, #user_id').prop('disabled', true);
+
+            $.ajax({
+                url: '{{ route('tasks.users-by-departments') }}',
+                type: 'GET',
+                data: { department_ids: [departmentId] },
+                success: function(response) {
+                    // Clear current options
+                    $('#responsible_id').empty();
+                    $('#user_id').empty();
+
+                    // Add placeholders
+                    $('#responsible_id').append('<option value="">Ответственный</option>');
+                    $('#user_id').append('<option value="">Постановщик</option>');
+
+                    if (response.users && response.users.length) {
+                        response.users.forEach(function(user) {
+                            const displayName = user.name + ' ' + user.surname + ' ' + (user.position ? user.position : '');
+                            $('#responsible_id').append('<option value="' + user.id + '">' + displayName + '</option>');
+                            $('#user_id').append('<option value="' + user.id + '">' + displayName + '</option>');
+                        });
+                    }
+
+                    // Re-enable and refresh Select2
+                    $('#responsible_id, #user_id').prop('disabled', false).trigger('change.select2');
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error fetching users by departments:', error);
+                    $('#responsible_id, #user_id').prop('disabled', false);
+                }
+            });
+        }
     </script>
 @endpush
 
