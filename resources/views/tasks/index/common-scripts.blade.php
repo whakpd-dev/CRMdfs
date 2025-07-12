@@ -316,7 +316,7 @@
                             comment.mediaItems.forEach(media => {
                                 if (media.is_image) {
                                     mediaHtml +=
-                                        `<div class="mt-1"><img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;"></div>`;
+                                        `<div class="mt-1"> <a href="${media.url}" target="_blank"><img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;"></a></div>`;
                                 } else {
                                     mediaHtml += `
                                         <div class="mt-1">
