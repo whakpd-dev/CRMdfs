@@ -123,7 +123,7 @@
                 updateUserSelects(departmentId);
             });
         });
-            // Capture initial options once DOM is ready
+        // Capture initial options once DOM is ready
         $(document).ready(function() {
             initialResponsibleOptions = $('#responsible_id').html();
             initialUserOptions = $('#user_id').html();
@@ -148,7 +148,9 @@
             $.ajax({
                 url: '{{ route('tasks.users-by-departments') }}',
                 type: 'GET',
-                data: { department_ids: [departmentId] },
+                data: {
+                    department_ids: [departmentId]
+                },
                 success: function(response) {
                     // Clear current options
                     $('#responsible_id').empty();
@@ -160,9 +162,12 @@
 
                     if (response.users && response.users.length) {
                         response.users.forEach(function(user) {
-                            const displayName = user.name + ' ' + user.surname + ' ' + (user.position ? user.position : '');
-                            $('#responsible_id').append('<option value="' + user.id + '">' + displayName + '</option>');
-                            $('#user_id').append('<option value="' + user.id + '">' + displayName + '</option>');
+                            const displayName = user.name + ' ' + user.surname + ' ' + (user.position ?
+                                user.position : '');
+                            $('#responsible_id').append('<option value="' + user.id + '">' +
+                                displayName + '</option>');
+                            $('#user_id').append('<option value="' + user.id + '">' + displayName +
+                                '</option>');
                         });
                     }
 

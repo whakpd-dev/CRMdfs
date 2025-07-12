@@ -1,6 +1,59 @@
 <script src="{{ customAsset('admin/js/Sortable.min.js') }}"></script>
 <script>
+    // ---------- Filter persistence helpers ----------
+    function loadSavedKanbanFilters() {
+        try {
+            return JSON.parse(localStorage.getItem('kanbanTaskFilters') || '{}');
+        } catch (e) {
+            return {};
+        }
+    }
+
+    function saveKanbanFilters(filters) {
+        const hasAny = filters.department_id || filters.responsible_id || filters.user_id || filters.showCompleted;
+        if (hasAny) {
+            localStorage.setItem('kanbanTaskFilters', JSON.stringify(filters));
+        } else {
+            localStorage.removeItem('kanbanTaskFilters');
+        }
+    }
+
     $(function() {
+        // ---------------- Restore saved filters ----------------
+        const savedFilters = loadSavedKanbanFilters();
+
+        if (savedFilters.department_id) {
+            $('#department_id').val(savedFilters.department_id).trigger('change');
+            // Populate users select to match department
+            if (typeof updateUserSelects === 'function') {
+                updateUserSelects(savedFilters.department_id);
+            }
+        }
+
+        if (typeof savedFilters.showCompleted !== 'undefined') {
+            $('#show_completed').prop('checked', savedFilters.showCompleted);
+        }
+
+        // Defer selection of responsible & poster until user lists are populated (after AJAX)
+        setTimeout(function() {
+            if (savedFilters.responsible_id) {
+                $('#responsible_id').val(savedFilters.responsible_id).trigger('change');
+            }
+            if (savedFilters.user_id) {
+                $('#user_id').val(savedFilters.user_id).trigger('change');
+            }
+        }, 100);
+
+        // Save filters on any change
+        $('#department_id, #responsible_id, #user_id, #show_completed').on('change', function() {
+            const currentFilters = {
+                department_id: $('#department_id').val() || null,
+                responsible_id: $('#responsible_id').val() || null,
+                user_id: $('#user_id').val() || null,
+                showCompleted: $('#show_completed').is(':checked')
+            };
+            saveKanbanFilters(currentFilters);
+        });
         // Function to get task_id from URL query parameters
         function getTaskIdFromUrl() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -31,7 +84,8 @@
                 // Disable dragging for elements matching the filter
                 onMove: function(evt) {
                     // Check if the task has permission to be moved
-                    const canChangeStatus = evt.dragged.getAttribute('data-can-change-status');
+                    const canChangeStatus = evt.dragged.getAttribute(
+                        'data-can-change-status');
                     return canChangeStatus === 'true';
                 },
                 onStart: function() {
@@ -43,7 +97,7 @@
 
                     // Update task status via AJAX using the global function
                     updateTaskStatus(
-                        taskId, 
+                        taskId,
                         newStatus,
                         function(response) {
                             // Success callback
