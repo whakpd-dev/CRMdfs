@@ -69,12 +69,92 @@
 @push('js')
     <script>
         $(document).ready(function() {
-            $('.dropify').dropify({
+            const $inputs = $('.dropify').dropify({
                 messages: {
                     'default': 'Перетащите файл сюда или кликните',
                     'replace': 'Перетащите файл или кликните для замены',
                     'remove': 'Удалить',
                     'error': 'Упс, что-то пошло не так.'
+                }
+            });
+
+            // Custom multi-file preview for every dropify input
+            $inputs.on('change', function() {
+                const input = this;
+
+                // Hide built-in Dropify single preview
+                $(input).closest('.dropify-wrapper').find('.dropify-preview').hide();
+
+                // Locate the corresponding gallery container
+                const $container = $(input).closest('.my-3').next('.uploaded-files');
+                if (!$container.length) return;
+
+                // Remove previously generated previews for this input
+                $container.find('[data-new="true"]').remove();
+
+                Array.from(input.files).forEach(function(file) {
+                    const mimeType = file.type;
+
+                    // Wrapper
+                    const $wrapper = $('<div>', {
+                        class: 'position-relative image-container',
+                        css: { width: '100px' },
+                        'data-new': true
+                    });
+
+                    const $link = $('<a>', {
+                        href: '#',
+                        target: '_blank',
+                        class: 'text-decoration-none'
+                    });
+
+                    const $preview = $('<div>', {
+                        class: 'file-preview rounded overflow-hidden bg-white shadow-sm',
+                        css: {
+                            height: '100px',
+                            transition: 'all 0.2s ease',
+                            cursor: 'pointer'
+                        }
+                    });
+
+                    if (mimeType.startsWith('image/')) {
+                        const objectUrl = URL.createObjectURL(file);
+                        $link.attr('href', objectUrl);
+                        const $imgWrapper = $('<div>', {
+                            class: 'h-100 d-flex align-items-center justify-content-center'
+                        }).append(
+                            $('<img>', {
+                                src: objectUrl,
+                                alt: file.name,
+                                class: 'img-fluid',
+                                css: { 'max-height': '100px', 'object-fit': 'cover' }
+                            })
+                        );
+                        $preview.append($imgWrapper);
+                    } else {
+                        const $iconArea = $('<div>', {
+                            class: 'h-100 d-flex flex-column align-items-center justify-content-center p-2'
+                        }).append(
+                            $('<span>', { class: 'mb-1', css: { color: '#6c757d' } }).append(
+                                $('<i>', { 'data-feather': 'file-text', css: { width: '24px', height: '24px' } })
+                            ),
+                            $('<div>', {
+                                class: 'small text-center text-truncate w-100',
+                                text: file.name.length > 15 ? file.name.slice(0, 12) + '...' : file.name,
+                                css: { 'font-size': '0.7rem', color: '#6c757d' }
+                            })
+                        );
+                        $preview.append($iconArea);
+                    }
+
+                    $link.append($preview);
+                    $wrapper.append($link);
+                    $container.append($wrapper);
+                });
+
+                // Re-init feather icons if the library is present
+                if (typeof feather !== 'undefined') {
+                    feather.replace();
                 }
             });
         });
