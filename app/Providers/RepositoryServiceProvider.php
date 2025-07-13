@@ -15,6 +15,11 @@ class RepositoryServiceProvider extends ServiceProvider
             \App\Repositories\Comment\CommentRepository::class,
             \App\Repositories\Comment\EloquentCommentRepository::class
         );
+
+        $this->app->bind(
+            \App\Repositories\InternalNotification\InternalNotificationRepository::class,
+            \App\Repositories\InternalNotification\EloquentInternalNotificationRepository::class
+        );
     }
 
     /**
