@@ -19,6 +19,9 @@ class SendTaskCreatedNotification
         $users = collect([$task->responsible, $task->executor])->unique('id')->filter();
         $recipients = $this->service->filterUsers($users, 'task_created');
 
+        // Internal notification
+        \inotify($recipients, 'task_created', ['task_id' => $task->id, 'title' => $task->title]);
+
         foreach ($recipients as $user) {
             $priorityText = \App\Models\Task::PRIORITIES[$task->priority] ?? $task->priority;
             $text = "🆕 Создана новая задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nПриоритет: {$priorityText}.\nДедлайн: {$task->completion_date?->format('d.m H:i')}";

@@ -16,6 +16,9 @@ class SendTaskCompletedNotification
         $users = collect([$task->user]);
         $recipients = $this->service->filterUsers($users, 'task_completed');
 
+        // Internal notification
+        \inotify($recipients, 'task_completed', ['task_id' => $task->id, 'title' => $task->title]);
+
         foreach ($recipients as $user) {
             $text = "✅ Выполнена задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id, 'completed' => true]) . "\"><b>{$task->title}</b></a>.\nОтветственный: {$task->responsible?->name}.";
             SendTelegramNotification::dispatch($user->telegram_id, $text);

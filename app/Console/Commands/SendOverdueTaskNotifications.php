@@ -25,6 +25,8 @@ class SendOverdueTaskNotifications extends Command
             // This prevents duplicate notifications when creator and responsible are the same person
             $users = collect([$task->user, $task->responsible])->unique('id')->filter();
             $recipients = $service->filterUsers($users, 'task_overdue');
+                // Internal notification
+                \inotify($recipients, 'task_overdue', ['task_id' => $task->id, 'title' => $task->title]);
             foreach ($recipients as $user) {
                 $statusText = \App\Models\Task::STATUSES[$task->status] ?? $task->status;
                 $text = "⚠️ Просрочена задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nТекущий статус: {$statusText}.";

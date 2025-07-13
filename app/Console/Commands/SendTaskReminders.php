@@ -48,6 +48,8 @@ class SendTaskReminders extends Command
 
         foreach ($tasks as $task) {
             $recipients = $service->filterUsers([$task->responsible], 'task_reminder');
+            // Internal notification
+            \inotify($recipients, 'task_reminder', ['task_id' => $task->id, 'title' => $task->title]);
             foreach ($recipients as $user) {
                 // Set locale to Russian for human-readable time difference
                 Carbon::setLocale('ru');

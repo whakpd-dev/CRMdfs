@@ -35,6 +35,9 @@ class SendCommentNotification
         $users = $users->unique('id')->filter();
         $recipients = $this->service->filterUsers($users, $typeCode);
 
+        // Internal notification
+        \inotify($recipients, $typeCode, ['task_id' => $task?->id, 'title' => $task?->title]);
+
         foreach ($recipients as $user) {
             if ($isTask) {
                 $text = "💬 Добавлен комментарий к задаче <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>" . ($commentable->title ?? '') . "</b></a>.";
