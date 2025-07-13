@@ -50,11 +50,11 @@
         const taskId = $(this).data('task-id');
         if (!id) return;
         $.ajax({
-            url: `/notifications/${id}/read`,
+            url: `${baseURl}/notifications/${id}/read`,
             method: 'POST',
             headers: { 'X-CSRF-TOKEN': csrfToken },
         }).always(() => {
-            window.location.href = `/tasks?task_id=${taskId}`;
+            window.location.href = `${baseURl}/tasks?task_id=${taskId}`;
         });
     });
 
