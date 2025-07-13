@@ -7,7 +7,7 @@
             {{-- @include('partials.navbar.lang') --}}
             {{-- @include('partials.navbar.apps') --}}
             {{-- @include('partials.navbar.messages') --}}
-            {{-- @include('partials.navbar.notifications') --}}
+            @include('partials.navbar.notifications')
             {{-- @include('partials.navbar.home') --}}
             @include('partials.navbar.profile')
         </ul>
