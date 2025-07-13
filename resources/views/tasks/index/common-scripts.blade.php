@@ -97,6 +97,14 @@
                     $('#task-completion-date').text('Не указано');
                 }
 
+                if (response.finished_at) {
+                    const date = new Date(response.finished_at);
+                    $('#task-finished-at').closest('.task-modal-list-item').removeClass('d-none');
+                    $('#task-finished-at').text(date.toLocaleDateString('ru-RU'));
+                } else {
+                    $('#task-finished-at').closest('.task-modal-list-item').addClass('d-none');
+                }
+
                 // Estimated time if the element exists
                 if ($('#task-estimated-time').length) {
                     $('#task-estimated-time').text(response.estimated_time ? response

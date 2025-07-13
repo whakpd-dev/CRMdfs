@@ -340,11 +340,18 @@ class EloquentTaskRepository implements TaskRepository
             switch ($status) {
                 case 'testing':
                     // When moved to testing, mark it as being tested but not yet reviewed
+
+                    $updateData = [
+                        'finished_at' => now()
+                    ];
+
+
                     if (!$task->is_reviewed) {
-                        $task->update([
+                        $updateData = array_merge($updateData, [
                             'needs_review' => true
                         ]);
                     }
+                    $task->update($updateData);
                     break;
 
                 case 'completed':

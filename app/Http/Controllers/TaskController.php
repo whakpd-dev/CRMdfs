@@ -222,6 +222,9 @@ class TaskController extends Controller
             if (isset($taskData['completed_at'])) {
                 $taskData['completed_at'] = $task->completed_at ? $task->completed_at->format('Y-m-d H:i:s') : null;
             }
+            if (isset($taskData['finished_at'])) {
+                $taskData['finished_at'] = $task->finished_at ? $task->finished_at->format('Y-m-d H:i:s') : null;
+            }
             if (isset($taskData['review_date'])) {
                 $taskData['review_date'] = $task->review_date ? $task->review_date->format('Y-m-d H:i:s') : null;
             }

@@ -107,6 +107,10 @@
                                     <p id="task-creator" class="mb-0"></p>
                                 </div>
 
+                                <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Дата завершения:</p>
+                                    <p id="task-finished-at" class="mb-0"></p>
+                                </div>
 
                                 <div class="mb-3 ">
                                     <p id="task-needs-review" class="mb-0 text-danger"></p>
