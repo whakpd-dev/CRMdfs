@@ -13,6 +13,7 @@
 <script src="{{ customAsset('admin/assets/vendors/feather-icons/feather.min.js') }}"></script>
 <script src="{{ customAsset('admin/assets/js/template.js') }}"></script>
 <script src="{{ customAsset('admin/js/custom.js') }}"></script>
+<script src="{{ customAsset('admin/js/notifications.js') }}"></script>
 <!-- endinject -->
 <!-- custom js for this page -->
 <script src="{{ customAsset('admin/assets/js/dashboard.js') }}"></script>

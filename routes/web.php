@@ -9,6 +9,7 @@ use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\NotificationSettingsController;
+use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -97,5 +98,10 @@ Route::middleware(['auth'])
             Route::get('access/role/{roleId}', [\App\Http\Controllers\AccessSettingsController::class, 'getRoleSettings'])->name('access.role.settings');
         });
         Route::get('notifications/roles-list', [NotificationSettingsController::class, 'getRolesList'])->name('notifications.roles.list');
+
+        // Internal notifications
+        Route::get('notifications/dropdown', [NotificationController::class, 'dropdown'])->name('notifications.dropdown');
+        Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
+        Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
         Route::get('access/roles-list', [\App\Http\Controllers\AccessSettingsController::class, 'getRolesList'])->name('access.roles.list');
     });

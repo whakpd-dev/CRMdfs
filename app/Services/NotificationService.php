@@ -16,6 +16,7 @@ class NotificationService
     {
         // todo: temporarily
         // return true;
+
         $type = NotificationType::where('code', $typeCode)->first();
         if (!$type) {
             return false;
@@ -25,6 +26,7 @@ class NotificationService
         $userSetting = UserNotificationSetting::where('user_id', $user->id)
             ->where('notification_type_id', $type->id)
             ->first();
+
         if ($userSetting) {
             return $userSetting->enabled;
         }
@@ -56,7 +58,8 @@ class NotificationService
     {
         $out = [];
         foreach ($users as $user) {
-            if ($user && $this->userWantsNotification($user, $typeCode) && $user->telegram_id) {
+            info($user);
+            if ($user && $this->userWantsNotification($user, $typeCode)) {
                 $out[] = $user;
             }
         }

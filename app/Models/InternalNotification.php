@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class InternalNotification extends Model
 {
-
+    protected $table  = 'notifications';
     protected $fillable = [
         'user_id',
         'type_code',

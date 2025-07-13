@@ -2,27 +2,17 @@
     <a class="nav-link text-light dropdown-toggle" href="#" id="notificationDropdown" role="button"
         data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
         <i data-feather="bell"></i>
-        <div class="indicator ">
-            <div class="circle bg-light"></div>
-        </div>
+        <span class="count-indicator" id="notif-count" style="display:none;"><span class="count bg-danger"></span></span>
     </a>
-    <div class="dropdown-menu" aria-labelledby="notificationDropdown">
+    <div class="dropdown-menu" aria-labelledby="notificationDropdown" style="min-width: 320px;">
         <div class="dropdown-header d-flex align-items-center justify-content-between">
-            <p class="mb-0 font-weight-medium"></p>
+            <p class="mb-0 font-weight-medium" id="notif-header"></p>
         </div>
-        <div class="dropdown-body">
-            <a href="javascript:;" class="dropdown-item">
-                <div class="icon">
-                    <i data-feather="alert-circle"></i>
-                </div>
-                <div class="content">
-                    <p>test notification</p>
-                    <p class="sub-text text-muted">1 hrs ago</p>
-                </div>
-            </a>
+        <div class="dropdown-body" id="notif-list">
+            <p class="text-muted small px-3 mb-2" id="notif-empty">Нет уведомлений</p>
         </div>
         <div class="dropdown-footer d-flex align-items-center justify-content-center">
-            <a href="javascript:;">view all</a>
+            <a href="javascript:;">Посмотреть все</a>
         </div>
     </div>
 </li>

@@ -12,8 +12,7 @@ class InternalNotificationService
     public function __construct(
         private InternalNotificationRepository $repository,
         private NotificationService $settingsService,
-    ) {
-    }
+    ) {}
 
     /**
      * Create notifications for all users that want this type.

@@ -13,12 +13,12 @@ class SendTelegramNotification implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public function __construct(private int|string $chatId, private string $text)
-    {
-    }
+    public function __construct(private int|string|null $chatId, private string $text) {}
 
     public function handle(TelegramService $telegram): void
     {
-        $telegram->sendMessage($this->chatId, $this->text);
+        if ($this->chatId) {
+            $telegram->sendMessage($this->chatId, $this->text);
+        }
     }
 }
