@@ -100,6 +100,8 @@ Route::middleware(['auth'])
         Route::get('notifications/roles-list', [NotificationSettingsController::class, 'getRolesList'])->name('notifications.roles.list');
 
         // Internal notifications
+        Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+        Route::get('notifications/list', [NotificationController::class, 'list'])->name('notifications.list');
         Route::get('notifications/dropdown', [NotificationController::class, 'dropdown'])->name('notifications.dropdown');
         Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
         Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');

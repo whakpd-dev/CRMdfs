@@ -38,6 +38,60 @@ class NotificationController extends Controller
     }
 
     /**
+     * Show notifications page.
+     */
+    public function index()
+    {
+        return view('notifications.index');
+    }
+
+    /**
+     * DataTables server-side list for notifications page.
+     */
+    public function list(Request $request): JsonResponse
+    {
+        $user   = $request->user();
+        $start  = (int) $request->get('start', 0);
+        $length = (int) $request->get('length', 10);
+        $search = $request->get('search', ['value' => null])['value'];
+        $draw   = (int) $request->get('draw');
+
+        $baseQuery = InternalNotification::where('user_id', $user->id);
+
+        $recordsTotal = $baseQuery->count();
+
+        if ($search) {
+            $baseQuery = $baseQuery->where('data->title', 'like', "%{$search}%");
+        }
+
+        $recordsFiltered = $baseQuery->count();
+
+        $items = $baseQuery->orderByDesc('created_at')
+            ->skip($start)
+            ->take($length)
+            ->get();
+
+        $data = $items->map(function (InternalNotification $n) {
+            $text = $n->data['title'] ?? $n->type_code;
+            $status = $n->read_at ? 'Прочитано' : 'Непрочитано';
+            return [
+                'text'    => $text,
+                'status'  => $status,
+                'date'    => $n->created_at->format('d.m.Y H:i'),
+                'id'      => $n->id,
+                'task_id' => $n->data['task_id'] ?? null,
+            ];
+        });
+
+        return response()->json([
+            'draw'            => $draw,
+            'recordsTotal'    => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data'            => $data,
+        ]);
+    }
+
+    /**
      * Mark a single notification as read.
      */
     public function markRead(InternalNotification $notification, Request $request): JsonResponse
