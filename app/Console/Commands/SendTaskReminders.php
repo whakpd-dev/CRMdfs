@@ -48,13 +48,20 @@ class SendTaskReminders extends Command
 
         foreach ($tasks as $task) {
             $recipients = $service->filterUsers([$task->responsible], 'task_reminder');
+            // Build plain text similar to Telegram message (without HTML)
+            Carbon::setLocale('ru');
+            $diffHuman = Carbon::now()->diffForHumans($task->completion_date, true, false, 2);
+            $plainText = "Напоминаем о необходимости выполнения задачи {$task->title}. До завершения осталось {$diffHuman}.";
+
             // Internal notification
-            \inotify($recipients, 'task_reminder', ['task_id' => $task->id, 'title' => $task->title]);
+            \inotify($recipients, 'task_reminder', [
+                'task_id' => $task->id,
+                'title'   => $plainText,
+            ]);
             foreach ($recipients as $user) {
                 // Set locale to Russian for human-readable time difference
                 Carbon::setLocale('ru');
-                $diff = Carbon::now()->diffForHumans($task->completion_date, true, false, 2);
-                $text = "⏰ Напоминаем о необходимости выполнения задачи <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nДо завершения осталось {$diff}.";
+                $text = "⏰ Напоминаем о необходимости выполнения задачи <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nДо завершения осталось {$diffHuman}.";
                 SendTelegramNotification::dispatch($user->telegram_id, $text);
             }
 

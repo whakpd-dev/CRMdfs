@@ -35,8 +35,18 @@ class SendCommentNotification
         $users = $users->unique('id')->filter();
         $recipients = $this->service->filterUsers($users, $typeCode);
 
+        // Build plain text similar to Telegram message (without HTML)
+        if ($isTask) {
+            $plainText = "Добавлен комментарий к задаче {$task?->title}.";
+        } else {
+            $plainText = "Добавлен комментарий к подзадаче {$task?->title}.";
+        }
+
         // Internal notification
-        \inotify($recipients, $typeCode, ['task_id' => $task?->id, 'title' => $task?->title]);
+        \inotify($recipients, $typeCode, [
+            'task_id' => $task?->id,
+            'title'   => $plainText,
+        ]);
 
         foreach ($recipients as $user) {
             if ($isTask) {

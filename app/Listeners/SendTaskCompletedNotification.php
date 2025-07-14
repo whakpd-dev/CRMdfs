@@ -16,8 +16,14 @@ class SendTaskCompletedNotification
         $users = collect([$task->user]);
         $recipients = $this->service->filterUsers($users, 'task_completed');
 
+        // Build plain text similar to Telegram message (without HTML)
+        $plainText = "Выполнена задача: {$task->title}. Ответственный: {$task->responsible?->name}.";
+
         // Internal notification
-        \inotify($recipients, 'task_completed', ['task_id' => $task->id, 'title' => $task->title]);
+        \inotify($recipients, 'task_completed', [
+            'task_id' => $task->id,
+            'title'   => $plainText,
+        ]);
 
         foreach ($recipients as $user) {
             $text = "✅ Выполнена задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id, 'completed' => true]) . "\"><b>{$task->title}</b></a>.\nОтветственный: {$task->responsible?->name}.";
