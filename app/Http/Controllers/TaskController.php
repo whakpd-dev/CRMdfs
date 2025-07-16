@@ -6,6 +6,7 @@ use App\Http\Requests\TaskRequest;
 use App\Models\Department;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\InternalNotification;
 use App\Services\AccessSettingService;
 use Illuminate\Http\Request;
 use App\Repositories\Task\TaskRepository;
@@ -46,6 +47,20 @@ class TaskController extends Controller
                 $query->whereIn('department_id', $currentUser->departments->pluck('id'));
             })->get();
         }
+
+
+
+
+
+
+        // Mark related notifications as read if task_id is provided in query string
+        if (request()->filled('task_id')) {
+            InternalNotification::where('user_id', $currentUser->id)
+                ->whereNull('read_at')
+                ->where('data->task_id', request()->input('task_id'))
+                ->update(['read_at' => now()]);
+        }
+
         return view('tasks.index', compact('departments', 'users'));
     }
 
