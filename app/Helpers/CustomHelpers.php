@@ -26,4 +26,3 @@ if (!function_exists('inotify')) {
             ->notifyUsers($users, $typeCode, $data);
     }
 }
-

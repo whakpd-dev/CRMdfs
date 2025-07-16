@@ -36,24 +36,26 @@ class SendCommentNotification
         $recipients = $this->service->filterUsers($users, $typeCode);
 
         // Build plain text similar to Telegram message (without HTML)
+        // if ($isTask) {
+        //     $plainText = "Добавлен комментарий к задаче {$task?->title}.";
+        // } else {
+        //     $plainText = "Добавлен комментарий к подзадаче {$task?->title}.";
+        // }
+
         if ($isTask) {
-            $plainText = "Добавлен комментарий к задаче {$task?->title}.";
+            $text = "💬 Добавлен комментарий к задаче <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>" . ($commentable->title ?? '') . "</b></a>.";
         } else {
-            $plainText = "Добавлен комментарий к подзадаче {$task?->title}.";
+            $text = "💬 Добавлен комментарий к подзадаче <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>" . ($task->title ?? '') . "</b></a>.";
         }
 
         // Internal notification
         \inotify($recipients, $typeCode, [
             'task_id' => $task?->id,
-            'title'   => $plainText,
+            'title'   => $text,
         ]);
 
         foreach ($recipients as $user) {
-            if ($isTask) {
-                $text = "💬 Добавлен комментарий к задаче <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>" . ($commentable->title ?? '') . "</b></a>.";
-            } else {
-                $text = "💬 Добавлен комментарий к подзадаче <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>" . ($task->title ?? '') . "</b></a>.";
-            }
+
             SendTelegramNotification::dispatch($user->telegram_id, $text);
         }
     }

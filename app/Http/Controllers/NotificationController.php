@@ -22,7 +22,7 @@ class NotificationController extends Controller
     {
         $user = $request->user();
         $items = $this->service->latestForDropdown($user)
-            ->map(fn (InternalNotification $n) => [
+            ->map(fn(InternalNotification $n) => [
                 'id'         => $n->id,
                 'type_code'  => $n->type_code,
                 'data'       => $n->data,
@@ -74,6 +74,7 @@ class NotificationController extends Controller
         $data = $items->map(function (InternalNotification $n) {
             $text = $n->data['title'] ?? $n->type_code;
             $status = $n->read_at ? 'Прочитано' : 'Непрочитано';
+            $linkedText = $n->data['task_id'] ? "<a href='/tasks/{$n->data['task_id']}' target='_blank'>{$text}</a>" : $text;
             return [
                 'text'    => $text,
                 'status'  => $status,

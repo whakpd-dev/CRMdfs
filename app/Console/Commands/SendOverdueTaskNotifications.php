@@ -28,15 +28,15 @@ class SendOverdueTaskNotifications extends Command
 
             // Build plain text similar to Telegram message (without HTML)
             $statusText = \App\Models\Task::STATUSES[$task->status] ?? $task->status;
-            $plainText  = "Просрочена задача: {$task->title}. Текущий статус: {$statusText}.";
+            // $plainText  = "Просрочена задача: {$task->title}. Текущий статус: {$statusText}.";
+            $text = "⚠️ Просрочена задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nТекущий статус: {$statusText}.";
 
             // Internal notification
             \inotify($recipients, 'task_overdue', [
                 'task_id' => $task->id,
-                'title'   => $plainText,
+                'title'   => $text,
             ]);
             foreach ($recipients as $user) {
-                $text = "⚠️ Просрочена задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nТекущий статус: {$statusText}.";
                 SendTelegramNotification::dispatch($user->telegram_id, $text);
             }
         }

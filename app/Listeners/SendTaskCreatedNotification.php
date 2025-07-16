@@ -22,16 +22,16 @@ class SendTaskCreatedNotification
         $priorityText = \App\Models\Task::PRIORITIES[$task->priority] ?? $task->priority;
         // Build plain text for internal notification (similar to Telegram but without HTML)
         $deadline = $task->completion_date?->format('d.m H:i') ?? '—';
-        $plainText = "Создана новая задача: {$task->title}. Приоритет: {$priorityText}. Дедлайн: {$deadline}";
+        // $plainText = "Создана новая задача: {$task->title}. Приоритет: {$priorityText}. Дедлайн: {$deadline}";
+        $text = "🆕 Создана новая задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nПриоритет: {$priorityText}.\nДедлайн: {$task->completion_date?->format('d.m H:i')}";
 
         // Internal notification
         \inotify($recipients, 'task_created', [
             'task_id' => $task->id,
-            'title'   => $plainText,
+            'title'   => $text,
         ]);
 
         foreach ($recipients as $user) {
-            $text = "🆕 Создана новая задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nПриоритет: {$priorityText}.\nДедлайн: {$task->completion_date?->format('d.m H:i')}";
             SendTelegramNotification::dispatch($user->telegram_id, $text);
         }
     }

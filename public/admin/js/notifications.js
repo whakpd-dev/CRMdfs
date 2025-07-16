@@ -6,14 +6,15 @@
 
     function buildItem(item) {
         const readClass = item.read_at ? '' : 'font-weight-bold';
+        console.log(item);
         return `
-            <a href="#" class="dropdown-item notif-item ${readClass}" data-id="${item.id}" data-task-id="${item.data.task_id ?? ''}">
+            <div  class="dropdown-item  ${readClass}" data-id="${item.id}" data-task-id="${item.data.task_id ?? ''}">
                 <div class="icon"><i data-feather="alert-circle"></i></div>
                 <div class="content">
-                    <p>${item.data.title || '...'}</p>
+                    <div>${item.data.title || '...'}</div>
                     <p class="sub-text text-muted">${item.ago}</p>
                 </div>
-            </a>`;
+            </div>`;
     }
 
     function updateDropdown(data) {
