@@ -46,6 +46,7 @@
 
         // Save filters on any change
         $('#department_id, #responsible_id, #user_id, #show_completed').on('change', function() {
+
             const currentFilters = {
                 department_id: $('#department_id').val() || null,
                 responsible_id: $('#responsible_id').val() || null,
@@ -149,7 +150,6 @@
         // Initialize - check URL parameters and load tasks
         checkUrlForCompleted();
         loadTasks();
-
         // Function to load tasks
         function loadTasks() {
             // Collect filter values

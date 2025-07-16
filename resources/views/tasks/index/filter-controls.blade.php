@@ -171,6 +171,19 @@
                         });
                     }
 
+                    // Auto-select saved responsible and user if stored in localStorage
+                    try {
+                        const saved = JSON.parse(localStorage.getItem('kanbanTaskFilters') || '{}');
+                        if (saved.responsible_id) {
+                            $('#responsible_id').val(saved.responsible_id).trigger('change.select2');
+                        }
+                        if (saved.user_id) {
+                            $('#user_id').val(saved.user_id).trigger('change.select2');
+                        }
+                    } catch (e) {
+                        console.warn('Cannot parse saved kanban filters:', e);
+                    }
+
                     // Re-enable and refresh Select2
                     $('#responsible_id, #user_id').prop('disabled', false).trigger('change.select2');
                 },
