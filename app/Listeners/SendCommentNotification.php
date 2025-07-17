@@ -31,8 +31,11 @@ class SendCommentNotification
             }
         }
 
-        // Use unique('id') to ensure the same user only appears once and filter out nulls
-        $users = $users->unique('id')->filter();
+        // Exclude the author and then ensure uniqueness / remove nulls
+        $users = $users
+            ->reject(fn ($u) => $u && $u->id === $comment->user_id)
+            ->unique('id')
+            ->filter();
         $recipients = $this->service->filterUsers($users, $typeCode);
 
         // Build plain text similar to Telegram message (without HTML)
