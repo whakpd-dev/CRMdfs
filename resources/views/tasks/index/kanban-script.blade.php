@@ -24,6 +24,19 @@
 
         if (savedFilters.department_id) {
             $('#department_id').val(savedFilters.department_id).trigger('change');
+
+            // Get the "New Task" button
+            const newTaskButton = $('a[href*="tasks/create"]');
+
+            if (newTaskButton.length > 0) {
+                // Get the base URL (without query parameters)
+                const baseUrl = '{{ route('tasks.create') }}';
+
+                // Update the URL with the selected department, if any
+                newTaskButton.attr('href', baseUrl + '?departments=' + savedFilters.department_id);
+
+            }
+
             // Populate users select to match department
             if (typeof updateUserSelects === 'function') {
                 updateUserSelects(savedFilters.department_id);
