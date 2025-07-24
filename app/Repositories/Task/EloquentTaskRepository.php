@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
+use Carbon\Carbon;
 
 class EloquentTaskRepository implements TaskRepository
 {
@@ -59,6 +60,11 @@ class EloquentTaskRepository implements TaskRepository
     public function store(TaskRequest $request)
     {
         $data = $request->validated();
+
+        // Convert completion_date string to Carbon instance if provided
+        if (!empty($data['completion_date'])) {
+            $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
+        }
 
         // Remove files from $data before creating the Task, as they are not fillable
         $files = $data['files'] ?? [];
@@ -118,6 +124,10 @@ class EloquentTaskRepository implements TaskRepository
     public function update(Task $task, TaskRequest $request)
     {
         $data = $request->validated();
+        // Convert completion_date if present
+        if (!empty($data['completion_date'])) {
+            $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
+        }
         $task->update($data);
 
 

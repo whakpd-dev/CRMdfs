@@ -16,6 +16,15 @@ class TaskRequest extends FormRequest
 
     protected function prepareForValidation()
     {
+        // Normalize completion_date to standard format before validation
+        if ($this->filled('completion_date')) {
+            try {
+                $dt = \Carbon\Carbon::createFromFormat('d-m-Y H:i', $this->input('completion_date'), 'Asia/Omsk');
+                $this->merge(['completion_date' => $dt->format('d-m-Y H:i')]);
+            } catch (\Exception $e) {
+                // Leave as-is; validation will catch incorrect format
+            }
+        }
 
         if (!$this->exists('needs_review')) {
             $this->merge(['needs_review' => false]);
@@ -41,7 +50,7 @@ class TaskRequest extends FormRequest
             'description' => 'nullable|string',
             'departments' => 'nullable|array',
             'departments.*' => 'nullable|exists:departments,id',
-            'completion_date' => 'nullable|date',
+            'completion_date' => 'nullable|date_format:d-m-Y H:i',
             // 'estimated_time' => 'nullable|integer|max:3000',
             'status' => 'required|string',
             'priority' => 'required|string',

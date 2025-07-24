@@ -102,11 +102,11 @@
 
 
 
-                                @include('form-inputs.date-select', [
+                                @include('form-inputs.datetime-select', [
                                     'inputName' => 'completion_date',
                                     'attrName' => 'completion_date',
-                                    'attrValue' => isset($task) ? $task->completion_date->format('d-m-Y') : null,
-                                    'label' => 'Плановая дата завершения',
+                                    'attrValue' => isset($task) && $task->completion_date ? $task->completion_date->format('d-m-Y H:i') : now()->setTime(18, 0)->format('d-m-Y H:i'),
+                                    'label' => 'Плановая дата и время завершения',
                                     'required' => true,
                                     'inputId' => 'completion_date',
                                 ])
