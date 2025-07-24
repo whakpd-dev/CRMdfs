@@ -342,6 +342,11 @@ class EloquentTaskRepository implements TaskRepository
                 'status' => $status
             ]);
 
+            // Clear finished_at when the task is moved out of "testing" status
+            if ($status !== 'testing') {
+                $task->update(['finished_at' => null]);
+            }
+
             // Handle status transitions
             switch ($status) {
                 case 'testing':
