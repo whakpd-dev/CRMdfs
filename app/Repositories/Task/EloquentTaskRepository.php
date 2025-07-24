@@ -337,6 +337,8 @@ class EloquentTaskRepository implements TaskRepository
                 ];
             }
 
+            $previousStatus = $task->status;
+
             // Update task status
             $task->update([
                 'status' => $status
@@ -370,6 +372,11 @@ class EloquentTaskRepository implements TaskRepository
                     $updateData = [
                         'completed_at' => now()
                     ];
+
+                    // If coming from a status other than "testing", set finished_at equal to completed_at
+                    if ($previousStatus !== 'testing') {
+                        $updateData['finished_at'] = $updateData['completed_at'];
+                    }
 
                     if (!$task->is_reviewed) {
                         $updateData = array_merge($updateData, [
