@@ -27,19 +27,21 @@
             e.stopPropagation(); // Prevent task card click event
 
             // Get task_id and attributes - check if it's in a task card or in the modal
-            let taskId, needsReview, taskUserId, taskElement;
+            let taskId, needsReview, taskUserId, taskElement, isAdmin;
 
             if ($(this).closest('.task-card').length) {
                 // For task cards in the main view
                 taskElement = $(this).closest('.task-card');
                 taskId = taskElement.data('id');
-                needsReview = taskElement.data('needs-review');
+                needsReview = taskElement.data('needs-review')
+                isAdmin = taskElement.data('is-admin')
                 taskUserId = taskElement.data('user-id');
             } else if ($(this).attr('id') === 'modal-status-circle') {
                 // For the status circle in the modal
                 taskElement = $('#task-title');
                 taskId = taskElement.data('task-id');
                 needsReview = taskElement.attr('data-needs-review');
+                isAdmin = taskElement.attr('data-is-admin')
                 taskUserId = taskElement.attr('data-user-id');
             }
 
@@ -50,7 +52,7 @@
             }
             // Check if task needs review and if current user is not the assigner
             // Check if task needs review and if current user is not the assigner
-            if (needsReview == 1 && (currentUserId != taskUserId)) {
+            if ((needsReview == 1 && (currentUserId != taskUserId)) && !isAdmin) {
                 // Task needs review and current user is not the assigner (task creator)
                 Swal.fire({
                     title: 'Отправить на проверку?',

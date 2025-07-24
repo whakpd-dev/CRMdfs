@@ -216,7 +216,8 @@ class TaskController extends Controller
             // Return task with relationships loaded
             $task->load(['responsible', 'executor', 'departments', 'subtasks', 'user']);
 
-            $currentUser = auth()->user();
+            $currentUser = User::find(auth()->id());
+            $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
 
             // Determine if user can edit this task
             // User can edit if they created the task OR if they have edit_tasks permission
@@ -225,7 +226,7 @@ class TaskController extends Controller
 
             // Determine if user can complete this task
             // User can complete tasks only if they have complete_tasks permission
-            $canComplete = $this->accessSettingService->userHasAccess($currentUser, 'complete_tasks');
+            $canComplete = $this->accessSettingService->userHasAccess($currentUser, 'complete_tasks') ?? $isAdmin;
 
             // Convert task to array and add permission flags
             $taskData = $task->toArray();
@@ -248,7 +249,7 @@ class TaskController extends Controller
             }
 
             $taskData['can_edit'] = $canEdit;
-            $taskData['can_complete'] = $canComplete;
+            $taskData['is_admin'] = $isAdmin;
 
             return response()->json($taskData);
         } catch (Exception $e) {

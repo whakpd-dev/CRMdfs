@@ -203,7 +203,9 @@ class EloquentTaskRepository implements TaskRepository
 
     public function complete(Task $task)
     {
-        if ($task->needs_review && ($task->user_id !== auth()->id())) {
+        $currentUser = User::find(auth()->id());
+        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+        if ($task->needs_review && ($task->user_id !== auth()->id()) && !$isAdmin) {
             return false;
         }
 
@@ -231,6 +233,7 @@ class EloquentTaskRepository implements TaskRepository
 
             // Start building the task query
             $query = Task::query()->filter($taskFilter)->whereDoesntHave('schedule');
+            $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
 
             // Apply department filtering based on user role
             if (!$currentUser->hasRole('Super-Admin') && !$currentUser->hasRole('Администратор')) {
@@ -251,8 +254,9 @@ class EloquentTaskRepository implements TaskRepository
             $accessSettingService = app(\App\Services\AccessSettingService::class);
             $canComplete = $accessSettingService->userHasAccess($currentUser, 'complete_tasks');
 
+
             // Transform tasks to include HTML
-            $transformedTasks = $tasks->map(function ($task) use ($showCompleted, $canComplete, $currentUser) {
+            $transformedTasks = $tasks->map(function ($task) use ($showCompleted, $canComplete, $currentUser, $isAdmin) {
                 // Check if user can change task status (admins or task responsible/executor)
                 $canChangeStatus =
                     $currentUser->hasRole('Super-Admin') ||
@@ -267,10 +271,12 @@ class EloquentTaskRepository implements TaskRepository
                     'status' => $task->status,
                     'priority' => $task->priority,
                     'can_complete' => $canComplete,
+                    'is_admin' => $isAdmin,
                     'can_change_status' => $canChangeStatus,
                     'html' => View::make('tasks.components.task-card', [
                         'task' => $task,
                         'can_complete' => $canComplete,
+                        'is_admin' => $isAdmin,
                         'can_change_status' => $canChangeStatus
                     ])->render()
                 ];
