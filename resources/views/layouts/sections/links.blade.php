@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="{{ customAsset('admin/assets/vendors/dropzone/dropzone.min.css') }}">
 <link rel="stylesheet" href="{{ customAsset('admin/assets/vendors/dropify/dist/dropify.min.css') }}">
 <link rel="stylesheet" href="{{ customAsset('admin/css/flatpickr.min.css') }}">
+<link rel="stylesheet" href="{{ customAsset('admin/css/monthSelect.css') }}">
 <style>
     .count-indicator {
         position: absolute;

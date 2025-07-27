@@ -8,6 +8,7 @@ use App\Http\Controllers\TelegramBindingController;
 use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\TaskController;
+use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\NotificationSettingsController;
 use App\Http\Controllers\NotificationController;
 use Illuminate\Support\Facades\Route;
@@ -37,6 +38,10 @@ Route::post('telegram/validate-token', [TelegramBindingController::class, 'valid
 Route::middleware(['auth'])
     ->group(function () {
         Route::view('/', 'dashboard')->name('index');
+
+        // Analytics
+        Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+        Route::get('analytics/data', [AnalyticsController::class, 'data'])->name('analytics.data');
 
         // Telegram binding
         Route::post('telegram/generate-link', [TelegramBindingController::class, 'generateLink'])->name('telegram.generate-link');

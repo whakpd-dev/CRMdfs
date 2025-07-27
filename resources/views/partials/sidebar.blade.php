@@ -19,6 +19,13 @@
                 'routeName' => 'index',
                 'icon' => 'box',
             ])
+
+            @include('partials.sidebar.navItem', [
+                'name' => 'Аналитика',
+                'routeName' => 'analytics.index',
+                'icon' => 'bar-chart-2',
+            ])
+
             <li class="nav-item nav-category">Меню</li>
 
 

@@ -32,5 +32,6 @@
 <script src="{{ customAsset('admin/assets/vendors/dropzone/dropzone.min.js') }}"></script>
 <script src="{{ customAsset('admin/assets/vendors/dropify/dist/dropify.min.js') }}"></script>
 <script src="{{ customAsset('admin/js/flatpickr.js') }}"></script>
+<script src="{{ customAsset('admin/assets/js/monthSelect.js') }}"></script>
 
 {{-- <script src="{{ customAsset('admin/assets/js/dropzone.js') }}"></script> --}}
