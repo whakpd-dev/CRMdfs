@@ -29,4 +29,24 @@
         aspect-ratio: 1/1;
         display: block;
     }
+
+    .bg-success-subtle {
+        background: #28a7451a;
+    }
+
+    .bg-warning-subtle {
+        background: #ffc1071a;
+    }
+
+    .bg-orange-subtle {
+        background: #fd7e141a;
+    }
+
+    .bg-primary-subtle {
+        background: #17a2b81a;
+    }
+
+    .bg-danger-subtle {
+        background: #dc35451a;
+    }
 </style>
