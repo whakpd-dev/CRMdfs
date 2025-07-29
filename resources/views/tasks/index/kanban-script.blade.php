@@ -95,6 +95,7 @@
                 fallbackTolerance: 5, // Small tolerance for better detection
                 // Filter out tasks that the user doesn't have permission to change
                 filter: '.task-status-locked',
+                preventOnFilter: false,
                 // Disable dragging for elements matching the filter
                 onMove: function(evt) {
                     // Check if the task has permission to be moved
