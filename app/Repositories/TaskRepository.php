@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\Task;
 use Illuminate\Database\Eloquent\Collection;
+use Carbon\Carbon; // added for date filtering
 
 class TaskRepository
 {
@@ -31,8 +32,16 @@ class TaskRepository
             });
         }
 
-        // Period filter applies only to completed tasks block later, so we still fetch all tasks.
-        // The service will handle date-range logic per requirement.
+        // Period filter: include open tasks unconditionally and completed tasks within selected month range
+        $from = !empty($filters['from']) ? Carbon::createFromFormat('Y-m', $filters['from'])->startOfMonth() : null;
+        $to   = !empty($filters['to'])   ? Carbon::createFromFormat('Y-m', $filters['to'])->endOfMonth()   : null;
+
+        if ($from && $to) {
+            $query->where(function ($q) use ($from, $to) {
+                $q->where('status', '!=', 'completed')
+                   ->orWhereBetween('completed_at', [$from, $to]);
+            });
+        }
 
         return $query->get();
     }

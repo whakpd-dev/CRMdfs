@@ -20,9 +20,6 @@ class AnalyticsService
     {
         $tasks = $this->tasks->getTasksForAnalytics($filters);
 
-        // Period filter applies only to completed tasks block.
-        $periodFrom = !empty($filters['from']) ? Carbon::createFromFormat('Y-m', $filters['from'])->startOfMonth() : null;
-        $periodTo   = !empty($filters['to'])   ? Carbon::createFromFormat('Y-m', $filters['to'])->endOfMonth()   : null;
 
         $grouped = $tasks->groupBy('responsible_id');
         $rows = [];
@@ -31,7 +28,7 @@ class AnalyticsService
         foreach ($grouped as $userId => $userTasks) {
             $user = $userTasks->first()->responsible;
             $label = trim($user->name . ' ' . $user->surname . ' ' . $user->position);
-            $row = $this->calculateRow($label, $userTasks, $periodFrom, $periodTo);
+            $row = $this->calculateRow($label, $userTasks);
             $this->accumulateTotals($totals, $row);
             $rows[] = $row;
         }
@@ -42,7 +39,7 @@ class AnalyticsService
         return compact('rows', 'totals');
     }
 
-    private function calculateRow(string $label, Collection $tasks, ?Carbon $from, ?Carbon $to): array
+    private function calculateRow(string $label, Collection $tasks): array
     {
         $row = $this->emptyMetricsRow($label);
         $row['total'] = $tasks->count();
@@ -55,18 +52,13 @@ class AnalyticsService
 
             // Completed block – only archived tasks (status completed)
             if ($status === 'completed') {
-                // Skip if outside period filter
-                if ($from && $to && (!$completedAt || $completedAt->lt($from) || $completedAt->gt($to))) {
-                    // outside selected period
+                $diffSeconds = $completedAt?->diffInSeconds($completionDate, false) ?? 0;
+                if ($diffSeconds >= 0) {
+                    $row['on_time_qty']++;
+                } elseif ($diffSeconds > -86400) { // less than 1 day overdue
+                    $row['overdue1_qty']++;
                 } else {
-                    $diffSeconds = $completedAt?->diffInSeconds($completionDate, false) ?? 0;
-                    if ($diffSeconds >= 0) {
-                        $row['on_time_qty']++;
-                    } elseif ($diffSeconds > -86400) { // less than 1 day overdue
-                        $row['overdue1_qty']++;
-                    } else {
-                        $row['overdue_gt1_qty']++;
-                    }
+                    $row['overdue_gt1_qty']++;
                 }
             } else { // Open tasks
                 $targetTime = $completedAt ?? $now;

@@ -30,16 +30,6 @@ document.addEventListener('DOMContentLoaded', () => {
             });
     };
 
-    // Polyfill for older Flatpickr: add createDay if missing
-    // if (window.flatpickr && !window.flatpickr.prototype?.createDay) {
-    //     window.flatpickr.prototype.createDay = function (className, dateObj, _unused, i) {
-    //         const dayElem = this._createElement('span', className);
-    //         dayElem.textContent = this.formatDate(dateObj, 'M');
-    //         dayElem.dateObj = dateObj;
-    //         dayElem.$i = i;
-    //         return dayElem;
-    //     };
-    // }
 
     // Init flatpickr month range
     if (window.flatpickr && window.monthSelectPlugin) {
