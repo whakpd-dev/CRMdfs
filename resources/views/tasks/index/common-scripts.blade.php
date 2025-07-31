@@ -93,7 +93,13 @@
                 // Format completion date
                 if (response.completion_date) {
                     const date = new Date(response.completion_date);
-                    $('#task-completion-date').text(date.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }));
+                    $('#task-completion-date').text(date.toLocaleString('ru-RU', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }));
                 } else {
                     $('#task-completion-date').text('Не указано');
                 }

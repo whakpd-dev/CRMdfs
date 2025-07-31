@@ -248,9 +248,10 @@ class TaskController extends Controller
                 $taskData['reminded_at'] = $task->reminded_at ? $task->reminded_at->format('Y-m-d H:i:s') : null;
             }
 
+
             $taskData['can_edit'] = $canEdit;
             $taskData['is_admin'] = $isAdmin;
-
+            $taskData['can_complete'] = $canComplete;
             return response()->json($taskData);
         } catch (Exception $e) {
             return response()->json([
