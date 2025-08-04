@@ -104,10 +104,44 @@
                     $('#task-completion-date').text('Не указано');
                 }
 
+                if (response.created_at) {
+                    const date = new Date(response.created_at);
+                    $('#task-created-at').text(date.toLocaleString('ru-RU', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }));
+                } else {
+                    $('#task-created-at').text('Не указано');
+                }
+
+                if (response.completed_at) {
+                    const date = new Date(response.completed_at);
+                    $('#task-completed-at').closest('.task-modal-list-item').removeClass('d-none');
+                    $('#task-completed-at').text(date.toLocaleString('ru-RU', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }));
+                } else {
+                    $('#task-completed-at').closest('.task-modal-list-item').addClass('d-none');
+                }
+
+
                 if (response.finished_at) {
                     const date = new Date(response.finished_at);
                     $('#task-finished-at').closest('.task-modal-list-item').removeClass('d-none');
-                    $('#task-finished-at').text(date.toLocaleDateString('ru-RU'));
+                    $('#task-finished-at').text(date.toLocaleString('ru-RU', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }));
                 } else {
                     $('#task-finished-at').closest('.task-modal-list-item').addClass('d-none');
                 }

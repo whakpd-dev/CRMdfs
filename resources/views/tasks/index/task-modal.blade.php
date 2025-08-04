@@ -88,6 +88,11 @@
                                 </div>
 
                                 <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Дата постановки:</p>
+                                    <p id="task-created-at" class="mb-0"></p>
+                                </div>
+
+                                <div class="mb-3 task-modal-list-item">
                                     <p class="text-muted mb-0">Плановая дата завершения:</p>
                                     <p id="task-completion-date" class="mb-0"></p>
                                 </div>
@@ -110,6 +115,11 @@
                                 <div class="mb-3 task-modal-list-item">
                                     <p class="text-muted mb-0">Дата завершения:</p>
                                     <p id="task-finished-at" class="mb-0"></p>
+                                </div>
+
+                                <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Дата приема:</p>
+                                    <p id="task-completed-at" class="mb-0"></p>
                                 </div>
 
                                 <div class="mb-3 ">
