@@ -10,7 +10,6 @@ use App\Models\InternalNotification;
 use App\Services\AccessSettingService;
 use Illuminate\Http\Request;
 use App\Repositories\Task\TaskRepository;
-use DateTimeZone;
 use Exception;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
@@ -232,23 +231,21 @@ class TaskController extends Controller
             // Convert task to array and add permission flags
             $taskData = $task->toArray();
 
-            // Fix date timezone issues by explicitly formatting date fields in Omsk timezone
-            $omskTimezone = new DateTimeZone('Asia/Omsk');
-
+            // Fix date timezone issues by explicitly formatting date fields
             if (isset($taskData['completion_date'])) {
-                $taskData['completion_date'] = $task->completion_date ? $task->completion_date->setTimezone($omskTimezone)->format('Y-m-d H:i:s') : null;
+                $taskData['completion_date'] = $task->completion_date ? $task->completion_date->format('Y-m-d H:i:s') : null;
             }
             if (isset($taskData['completed_at'])) {
-                $taskData['completed_at'] = $task->completed_at ? $task->completed_at->setTimezone($omskTimezone)->format('Y-m-d H:i:s') : null;
+                $taskData['completed_at'] = $task->completed_at ? $task->completed_at->format('Y-m-d H:i:s') : null;
             }
             if (isset($taskData['finished_at'])) {
-                $taskData['finished_at'] = $task->finished_at ? $task->finished_at->setTimezone($omskTimezone)->format('Y-m-d H:i:s') : null;
+                $taskData['finished_at'] = $task->finished_at ? $task->finished_at->format('Y-m-d H:i:s') : null;
             }
             if (isset($taskData['review_date'])) {
-                $taskData['review_date'] = $task->review_date ? $task->review_date->setTimezone($omskTimezone)->format('Y-m-d H:i:s') : null;
+                $taskData['review_date'] = $task->review_date ? $task->review_date->format('Y-m-d H:i:s') : null;
             }
             if (isset($taskData['reminded_at'])) {
-                $taskData['reminded_at'] = $task->reminded_at ? $task->reminded_at->setTimezone($omskTimezone)->format('Y-m-d H:i:s') : null;
+                $taskData['reminded_at'] = $task->reminded_at ? $task->reminded_at->format('Y-m-d H:i:s') : null;
             }
 
 
