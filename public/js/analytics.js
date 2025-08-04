@@ -7,6 +7,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const departmentSelect = document.getElementById('department-filter');
     const wrapper = document.getElementById('analytics-table-wrapper');
 
+    // --- persistent filter storage ---
+    const LS_KEY = 'tasker.analytics.filters';
+
+    const saveFilters = () => {
+        const data = {
+            from: fromInput.value,
+            to: toInput.value,
+            employee_id: employeeSelect.value,
+            department_id: departmentSelect.value,
+        };
+        try {
+            localStorage.setItem(LS_KEY, JSON.stringify(data));
+        } catch (e) {
+            console.warn('Unable to save analytics filters', e);
+        }
+    };
+
+    const restoreFilters = () => {
+        try {
+            const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+            if (saved.from) fromInput.value = saved.from;
+            if (saved.to) toInput.value = saved.to;
+            if (saved.employee_id !== undefined) employeeSelect.value = saved.employee_id;
+            if (saved.department_id !== undefined) departmentSelect.value = saved.department_id;
+        } catch (e) {
+            console.warn('Unable to parse analytics filters', e);
+        }
+    };
+
+    // restore saved filter values before plugin initialisation
+    restoreFilters();
+
 
 
     const loadAnalytics = () => {
@@ -16,6 +48,11 @@ document.addEventListener('DOMContentLoaded', () => {
             employee_id: employeeSelect.value,
             department_id: departmentSelect.value,
         });
+
+        // persist current filter selection
+        saveFilters();
+
+
 
         fetch(`${baseUrl}/analytics/data?${params.toString()}`, {
             headers: { 'X-Requested-With': 'XMLHttpRequest' },
@@ -33,12 +70,47 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Init flatpickr month range
     if (window.flatpickr && window.monthSelectPlugin) {
+        const defaultDates = fromInput.value && toInput.value ? [`${fromInput.value}-01`, `${toInput.value}-01`] : undefined;
         flatpickr(periodInput, {
             mode: 'range',
             plugins: [new monthSelectPlugin({ shorthand: true, dateFormat: 'Y-m' })],
-            onChange: (selectedDates) => {
+            defaultDate: defaultDates,
+            onOpen: (selectedDates, dateStr, instance) => {
+                // Clear any existing selection when calendar opens to prevent visual artifacts
+                // instance.clear();
+                // Restore the actual saved values if they exist
+                if (fromInput.value) {
+                    const dates = [fromInput.value + '-01'];
+                    if (toInput.value) {
+                        dates.push(toInput.value + '-01');
+                    }
+                    instance.setDate(dates, false); // false = don't trigger onChange
+                }
+            },
+            onChange: (selectedDates, dateStr, instance) => {
                 fromInput.value = selectedDates[0] ? flatpickr.formatDate(selectedDates[0], 'Y-m') : '';
-                toInput.value = selectedDates[1] ? flatpickr.formatDate(selectedDates[1], 'Y-m') : '';
+
+                if (selectedDates.length === 1) {
+                    // Single month selected - clear second input and remove range classes
+                    toInput.value = '';
+                    setTimeout(() => {
+                        // Remove range highlighting classes for single month selection
+                        if (instance.calendarContainer) {
+                            instance.calendarContainer.querySelectorAll('.inRange, .endRange, .startRange')
+                                .forEach(el => {
+                                    el.classList.remove('inRange', 'endRange');
+                                    if (el.classList.contains('startRange') && !el.classList.contains('selected')) {
+                                        el.classList.remove('startRange');
+                                    }
+                                });
+                        }
+                    }, 0);
+                } else {
+                    // Range selected - keep both dates
+                    toInput.value = selectedDates[1] ? flatpickr.formatDate(selectedDates[1], 'Y-m') : '';
+                }
+
+                saveFilters();
                 loadAnalytics();
             },
         });
@@ -46,8 +118,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Init select2
     if (window.jQuery && $(employeeSelect).select2) {
-        $(employeeSelect).select2({ width: '100%' }).on('change', loadAnalytics);
-        $(departmentSelect).select2({ width: '100%' }).on('change', loadAnalytics);
+        $(employeeSelect).select2({ width: '100%' }).on('change', () => { saveFilters(); loadAnalytics(); });
+        $(departmentSelect).select2({ width: '100%' }).on('change', () => { saveFilters(); loadAnalytics(); });
     }
 
     // initial load
