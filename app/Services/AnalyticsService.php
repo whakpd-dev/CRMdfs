@@ -27,7 +27,9 @@ class AnalyticsService
 
         foreach ($grouped as $userId => $userTasks) {
             $user = $userTasks->first()->responsible;
-            $label = trim($user->name . ' ' . $user->surname . ' ' . $user->position);
+            $label = $user
+                ? trim($user->name . ' ' . $user->surname . ' ' . $user->position)
+                : 'Неизвестный сотрудник';
             $row = $this->calculateRow($label, $userTasks);
             $this->accumulateTotals($totals, $row);
             $rows[] = $row;
