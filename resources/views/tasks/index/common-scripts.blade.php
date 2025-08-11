@@ -41,7 +41,7 @@
                 // Update modal content with task details
                 $('#task-title').text(response.title).data('task-id', response.id)
                     .attr('data-needs-review', response.needs_review)
-                    .attr('data-is-admin', response.is_admin)
+                    .attr('data-is-admin', response.is_admin ? 'true' : 'false')
                     .attr('data-user-id', response.user_id);
 
                 // Show or hide edit button based on can_edit flag

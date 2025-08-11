@@ -1,6 +1,6 @@
 <li class="nav-item dropdown nav-notifications">
-    <a class="nav-link text-light dropdown-toggle position-relative" href="#" id="notificationDropdown" role="button"
-        data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+    <a class="nav-link text-light dropdown-toggle position-relative mx-3" href="#" id="notificationDropdown"
+        role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
         <i data-feather="bell"></i>
         <span class="count-indicator" id="notif-count" style="display:none;"><span class="count "></span></span>
     </a>

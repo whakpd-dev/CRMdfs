@@ -39,9 +39,10 @@
             } else if ($(this).attr('id') === 'modal-status-circle') {
                 // For the status circle in the modal
                 taskElement = $('#task-title');
+
                 taskId = taskElement.data('task-id');
                 needsReview = taskElement.attr('data-needs-review');
-                isAdmin = taskElement.attr('data-is-admin')
+                isAdmin = taskElement.attr('data-is-admin') == 'true' ? true : false;
                 taskUserId = taskElement.attr('data-user-id');
             }
 
@@ -52,7 +53,9 @@
             }
             // Check if task needs review and if current user is not the assigner
             // Check if task needs review and if current user is not the assigner
-            if ((needsReview == 1 && (currentUserId != taskUserId)) && !isAdmin) {
+
+            if ((needsReview == 1 && currentUserId != taskUserId) && !isAdmin) {
+
                 // Task needs review and current user is not the assigner (task creator)
                 Swal.fire({
                     title: 'Отправить на проверку?',
