@@ -17,7 +17,7 @@
                 {{-- Employee dropdown will be replaced with searchable select later --}}
                 <select id="employee-filter" class="form-select select2">
                     <option value="">Все сотрудники</option>
-                    @foreach($employees as $u)
+                    @foreach ($employees as $u)
                         <option value="{{ $u->id }}">{{ $u->surname }} {{ $u->name }}</option>
                     @endforeach
                 </select>
@@ -26,7 +26,7 @@
                 {{-- Department dropdown --}}
                 <select id="department-filter" class="form-select select2">
                     <option value="">Все отделы</option>
-                    @foreach($departments as $d)
+                    @foreach ($departments as $d)
                         <option value="{{ $d->id }}">{{ $d->name }}</option>
                     @endforeach
                 </select>
@@ -45,6 +45,18 @@
     </div>
 @endsection
 
+
+@push('css')
+    <style>
+        .select2-selection__clear {
+            right: 20px !important;
+            z-index: 12;
+            font-size: 22px;
+            top: 2px;
+            color: #666c8a;
+        }
+    </style>
+@endpush
 
 @push('js')
     <script src="{{ customAsset('js/analytics.js') }}"></script>

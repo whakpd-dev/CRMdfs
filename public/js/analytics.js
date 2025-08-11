@@ -118,9 +118,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Init select2
     if (window.jQuery && $(employeeSelect).select2) {
-        $(employeeSelect).select2({ width: '100%' }).on('change', () => { saveFilters(); loadAnalytics(); });
-        $(departmentSelect).select2({ width: '100%' }).on('change', () => { saveFilters(); loadAnalytics(); });
+        $(employeeSelect).select2({ width: '100%', allowClear: true, placeholder: $('#employee-filter option:first').text() }).on('change', () => { saveFilters(); loadAnalytics(); });
+        $(departmentSelect).select2({ width: '100%', allowClear: true, placeholder: $('#department-filter option:first').text() }).on('change', () => { saveFilters(); loadAnalytics(); });
     }
+
+    // Prevent dropdown from opening when clear button is clicked
+    ['#employee-filter', '#department-filter'].forEach(function (selector) {
+        $(selector).on('select2:clear', function (e) {
+            // Add a one-time event handler to prevent the dropdown from opening
+            $(this).one('select2:opening', function (e) {
+                e.preventDefault();
+            });
+        });
+    });
 
     // initial load
     loadAnalytics();
