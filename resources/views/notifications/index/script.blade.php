@@ -1,6 +1,7 @@
 <script>
     $(function() {
         const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+        const baseUrl = document.querySelector('meta[name="base-url"]').content;
 
         const table = $('#notificationsTable').DataTable({
             language: {
@@ -35,7 +36,28 @@
                     data: 'text',
                     name: 'text',
                     orderable: false,
-                    searchable: true
+                    searchable: true,
+                    render: function(data, type, row, meta) {
+                        if (type !== 'display') return data;
+                        // Try to extract href from existing anchor in the HTML, else build from task_id
+                        let href = null;
+                        try {
+                            const $tmp = $('<div>').html(data);
+                            const $a = $tmp.find('a').first();
+                            if ($a.length) {
+                                href = $a.attr('href');
+                                // Remove inner anchors to avoid nested <a>
+                                $tmp.find('a').each(function () { $(this).replaceWith($(this).html()); });
+                                data = $tmp.html();
+                            }
+                        } catch (e) {
+                            // no-op
+                        }
+                        if (!href && row.task_id) {
+                            href = `${baseUrl}/tasks?task_id=${row.task_id}`;
+                        }
+                        return href ? `<a href="${href}" class="d-block text-body text-decoration-none">${data}</a>` : data;
+                    }
                 },
                 {
                     data: 'status',

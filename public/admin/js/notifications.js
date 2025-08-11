@@ -7,11 +7,23 @@
     function buildItem(item) {
         const readClass = item.read_at ? '' : 'font-weight-bold';
         console.log(item);
+        // Extract task URL from title anchor, if present
+        const titleHtml = item?.data?.title || '...';
+        let taskUrl = '';
+        try {
+            const $tmp = $('<div>').html(titleHtml);
+            const $a = $tmp.find('a').first();
+            if ($a.length) {
+                taskUrl = $a.attr('href') || '';
+            }
+        } catch (e) {
+            // no-op
+        }
         return `
-            <div  class="dropdown-item  ${readClass}" data-id="${item.id}" data-task-id="${item.data.task_id ?? ''}">
+            <div style="cursor: pointer;" class="dropdown-item  ${readClass}" data-id="${item.id}" data-task-id="${item.data.task_id ?? ''}" data-task-url="${taskUrl}">
                 <div class="icon"><i data-feather="alert-circle"></i></div>
                 <div class="content">
-                    <div>${item.data.title || '...'}</div>
+                    <div>${titleHtml}</div>
                     <p class="sub-text text-muted">${item.ago}</p>
                 </div>
             </div>`;
@@ -26,6 +38,14 @@
             $countIndicator.hide();
         }
         $('#notif-header').text(count > 0 ? `${count} новых уведомлений` : '');
+
+        // Enable/disable "mark all" button based on unread count
+        const $markAllBtn = $('#notif-mark-all');
+        if (count > 0) {
+            $markAllBtn.prop('disabled', false).removeClass('disabled');
+        } else {
+            $markAllBtn.prop('disabled', true).addClass('disabled');
+        }
 
         const $list = $('#notif-list');
         const $empty = $('#notif-empty');
@@ -57,6 +77,67 @@
         }).always(() => {
             window.location.href = `${baseURl}/tasks?task_id=${taskId}`;
         });
+    });
+
+    // Redirect to task URL from parsed title (fallback to task_id)
+    $(document).on('click', '#notif-list .dropdown-item', function (e) {
+        const url = $(this).data('task-url');
+        const taskId = $(this).data('task-id');
+        if (url) {
+            e.preventDefault();
+            window.location.href = url;
+        } else if (taskId) {
+            e.preventDefault();
+            window.location.href = `${baseURl}/tasks?task_id=${taskId}`;
+        }
+    });
+
+    // Mark all as read
+    $(document).on('click', '#notif-mark-all', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const $btn = $(this);
+        if ($btn.prop('disabled')) return;
+
+        $btn.prop('disabled', true).addClass('disabled');
+
+        $.ajax({
+            url: `${baseURl}/notifications/read-all`,
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': csrfToken },
+        })
+            .done(() => {
+                loadNotifications();
+                if (window.Swal) {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'Все уведомления отмечены как прочитанные',
+                        showConfirmButton: false,
+                        timer: 1500,
+                        timerProgressBar: true,
+                    });
+                }
+            })
+            .fail(() => {
+                if (window.Swal) {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'error',
+                        title: 'Не удалось отметить уведомления',
+                        showConfirmButton: false,
+                        timer: 2000,
+                        timerProgressBar: true,
+                    });
+                } else {
+                    console.error('Failed to mark all as read');
+                }
+            })
+            .always(() => {
+                $btn.prop('disabled', false).removeClass('disabled');
+            });
     });
 
     $(document).ready(function () {
