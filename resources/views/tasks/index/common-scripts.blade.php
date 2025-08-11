@@ -214,7 +214,7 @@
                                         </div>
                                         <div class="subtask-comment-form d-none">
                                             <div class="form-group position-relative">
-                                                <textarea class="form-control subtask-comment-input" rows="2" 
+                                                <textarea class="form-control subtask-comment-input tinymce2" id="subtask-comment-input-${subtask.id}" rows="3" 
                                                     placeholder="Введите ваш комментарий"></textarea>
                                                 <button type="button" class="btn btn-link position-absolute" style="right: 5px; top: 5px;" 
                                                     onclick="$('#subtask-comment-attachment-${subtask.id}').click()">

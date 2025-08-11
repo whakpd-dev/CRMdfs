@@ -258,6 +258,41 @@
             if (taskId) {
                 loadTaskComments(taskId);
             }
+
+            // Initialize TinyMCE for task comment input
+            if (typeof tinymce !== 'undefined') {
+                const el = document.getElementById('task-comment-input');
+                if (el && !tinymce.get('task-comment-input')) {
+                    tinymce.init({
+                        target: el,
+                        height: 400,
+                        theme: 'silver',
+                        language: 'ru',
+                        plugins: [
+                            'lists advlist',
+                        ],
+                        menubar: false,
+                        statusbar: false,
+                        branding: false,
+                        block_formats: 'Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3',
+                        forced_root_block: 'p',
+                        toolbar: 'undo redo | formatselect | bold italic forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent',
+                        setup: function(editor) {
+                            editor.on('keydown', function(e) {
+                                if (e.key === 'Tab' || e.keyCode === 9) {
+                                    if (e.shiftKey) {
+                                        editor.execCommand('Outdent');
+                                    } else {
+                                        editor.execCommand('Indent');
+                                    }
+                                    e.preventDefault();
+                                }
+                            });
+                        },
+                        content_css: []
+                    });
+                }
+            }
         });
 
         // Event listener for task comment attachment button
@@ -323,7 +358,17 @@
         // Event listener for task comment submit button
         $(document).on('click', '#task-comment-submit', function() {
             const taskId = $('#task-title').data('task-id');
-            const content = $('#task-comment-input').val().trim();
+            let content = '';
+            if (typeof tinymce !== 'undefined') {
+                const ed = tinymce.get('task-comment-input');
+                if (ed) {
+                    content = ed.getContent().trim();
+                } else {
+                    content = $('#task-comment-input').val().trim();
+                }
+            } else {
+                content = $('#task-comment-input').val().trim();
+            }
             const fileInput = document.getElementById('task-comment-attachment');
 
             if (!content) {
@@ -352,8 +397,12 @@
                     contentType: false,
                     success: function(response) {
                         if (response.success) {
-                            // Clear the input field and attachment
-                            $('#task-comment-input').val('');
+                            // Clear the input field/editor and attachment
+                            if (typeof tinymce !== 'undefined' && tinymce.get('task-comment-input')) {
+                                tinymce.get('task-comment-input').setContent('');
+                            } else {
+                                $('#task-comment-input').val('');
+                            }
                             $('#task-comment-attachment').val('');
                             $('#task-attachment-preview').addClass('d-none').html('');
 
@@ -376,6 +425,44 @@
 
             // Toggle the visibility of the comment form
             commentForm.toggleClass('d-none');
+
+            // Initialize TinyMCE for this subtask comment input when shown
+            if (!commentForm.hasClass('d-none')) {
+                if (typeof tinymce !== 'undefined') {
+                    const textareaId = `subtask-comment-input-${subtaskId}`;
+                    const el = document.getElementById(textareaId);
+                    if (el && !tinymce.get(textareaId)) {
+                        tinymce.init({
+                            target: el,
+                            height: 400,
+                            theme: 'silver',
+                            language: 'ru',
+                            plugins: [
+                                'lists advlist',
+                            ],
+                            menubar: false,
+                            statusbar: false,
+                            branding: false,
+                            block_formats: 'Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3',
+                            forced_root_block: 'p',
+                            toolbar: 'undo redo | formatselect | bold italic forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent',
+                            setup: function(editor) {
+                                editor.on('keydown', function(e) {
+                                    if (e.key === 'Tab' || e.keyCode === 9) {
+                                        if (e.shiftKey) {
+                                            editor.execCommand('Outdent');
+                                        } else {
+                                            editor.execCommand('Indent');
+                                        }
+                                        e.preventDefault();
+                                    }
+                                });
+                            },
+                            content_css: []
+                        });
+                    }
+                }
+            }
 
             // Change the icon based on the form visibility
             const icon = $(this).find('i');
@@ -453,7 +540,17 @@
             const subtaskId = $(this).data('subtask-id');
             const commentSection = $(`#subtask-comments-${subtaskId}`);
             const inputField = commentSection.find('.subtask-comment-input');
-            const content = inputField.val().trim();
+            let content = '';
+            if (typeof tinymce !== 'undefined') {
+                const ed = tinymce.get(`subtask-comment-input-${subtaskId}`);
+                if (ed) {
+                    content = ed.getContent().trim();
+                } else {
+                    content = inputField.val().trim();
+                }
+            } else {
+                content = inputField.val().trim();
+            }
             const fileInput = $(`#subtask-comment-attachment-${subtaskId}`)[0];
 
             if (!content) {
@@ -484,12 +581,20 @@
                     contentType: false,
                     success: function(response) {
                         if (response.success) {
-                            // Clear the input field and attachment
-                            inputField.val('');
+                            // Clear the input field/editor and attachment
+                            if (typeof tinymce !== 'undefined') {
+                                const ed = tinymce.get(`subtask-comment-input-${subtaskId}`);
+                                if (ed) {
+                                    ed.setContent('');
+                                } else {
+                                    inputField.val('');
+                                }
+                            } else {
+                                inputField.val('');
+                            }
                             if (fileInput) {
                                 fileInput.value = '';
-                                $(`#subtask-attachment-preview-${subtaskId}`).addClass(
-                                    'd-none').html('');
+                                $(`#subtask-attachment-preview-${subtaskId}`).addClass('d-none').html('');
                             }
 
                             // Reload comments to show the new one

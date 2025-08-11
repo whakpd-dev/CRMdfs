@@ -135,7 +135,8 @@
                                     <!-- Task comments will be loaded here -->
                                 </div>
                                 <div class="form-group position-relative">
-                                    <textarea class="form-control" id="task-comment-input" rows="3" placeholder="Введите ваш комментарий"></textarea>
+                                    <textarea class="form-control tinymce2" id="task-comment-input" rows="3"
+                                        placeholder="Введите ваш комментарий"></textarea>
                                     <button type="button" class="btn btn-link position-absolute"
                                         style="right: 5px; top: 5px;" id="task-comment-attachment-btn">
                                         <i data-feather="paperclip" class="icon-sm text-muted"></i>
