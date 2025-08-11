@@ -52,7 +52,7 @@
                                     'label' => 'Описание',
                                     'required' => false,
                                     'inputId' => 'description',
-                                    'classes' => '',
+                                    'classes' => 'tinymce2',
                                 ])
 
                                 @include('form-inputs.images', [
@@ -105,7 +105,10 @@
                                 @include('form-inputs.datetime-select', [
                                     'inputName' => 'completion_date',
                                     'attrName' => 'completion_date',
-                                    'attrValue' => isset($task) && $task->completion_date ? $task->completion_date->format('d-m-Y H:i') : now()->setTime(18, 0)->format('d-m-Y H:i'),
+                                    'attrValue' =>
+                                        isset($task) && $task->completion_date
+                                            ? $task->completion_date->format('d-m-Y H:i')
+                                            : now()->setTime(18, 0)->format('d-m-Y H:i'),
                                     'label' => 'Плановая дата и время завершения',
                                     'required' => true,
                                     'inputId' => 'completion_date',
@@ -203,6 +206,37 @@
 @push('js')
     <script>
         $(document).ready(function() {
+            // Initialize TinyMCE for any .tinymce textareas (Описание)
+            if ($('.tinymce2').length) {
+                tinymce.init({
+                    selector: '.tinymce2',
+                    height: 400,
+                    theme: 'silver',
+                    language: 'ru',
+                    plugins: [
+                        'lists advlist',
+                    ],
+                    menubar: false,
+                    statusbar: false,
+                    branding: false,
+                    block_formats: 'Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3',
+                    forced_root_block: 'p',
+                    toolbar: 'undo redo | formatselect | bold italic forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent',
+                    setup: function(editor) {
+                        editor.on('keydown', function(e) {
+                            if (e.key === 'Tab' || e.keyCode === 9) {
+                                if (e.shiftKey) {
+                                    editor.execCommand('Outdent');
+                                } else {
+                                    editor.execCommand('Indent');
+                                }
+                                e.preventDefault();
+                            }
+                        });
+                    },
+                    content_css: []
+                });
+            }
             // Initialize Select2 for all dropdowns
             $('#responsible_id, #executor_id, #status, #departments, .select2').select2();
 

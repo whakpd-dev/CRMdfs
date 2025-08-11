@@ -85,21 +85,26 @@
                         theme: 'silver',
                         language: 'ru',
                         plugins: [
-                            'advlist autolink lists link image charmap print preview hr anchor pagebreak',
-                            'searchreplace wordcount visualblocks visualchars code fullscreen',
+                            'lists advlist',
                         ],
-                        toolbar1: 'undo redo | insert | styleselect | bold italic | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | link image',
-                        toolbar2: 'print preview media | forecolor backcolor emoticons | codesample help',
-                        image_advtab: true,
-                        templates: [{
-                                title: 'Test template 1',
-                                content: 'Test 1'
-                            },
-                            {
-                                title: 'Test template 2',
-                                content: 'Test 2'
-                            }
-                        ],
+                        menubar: false,
+                        statusbar: false,
+                        branding: false,
+                        block_formats: 'Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3',
+                        forced_root_block: 'p',
+                        toolbar: 'undo redo | formatselect | bold italic forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent',
+                        setup: function (editor) {
+                            editor.on('keydown', function (e) {
+                                if (e.key === 'Tab' || e.keyCode === 9) {
+                                    if (e.shiftKey) {
+                                        editor.execCommand('Outdent');
+                                    } else {
+                                        editor.execCommand('Indent');
+                                    }
+                                    e.preventDefault();
+                                }
+                            });
+                        },
                         content_css: []
                     });
                 }
