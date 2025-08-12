@@ -371,7 +371,7 @@
                                         <div class="mt-1">
                                             <a href="${media.url}" target="_blank" class="d-flex align-items-center text-decoration-none">
                                                 <i data-feather="file" class="icon-sm mr-2"></i>
-                                                <span>${media.file_name} (${formatFileSize(media.size)})</span>
+                                                <span>${media.file_name} </span>
                                             </a>
                                         </div>`;
                                 }
