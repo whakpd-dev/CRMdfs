@@ -265,7 +265,7 @@
                 if (el && !tinymce.get('task-comment-input')) {
                     tinymce.init({
                         target: el,
-                        height: 400,
+                        height: 200,
                         theme: 'silver',
                         language: 'ru',
                         plugins: [
@@ -434,7 +434,7 @@
                     if (el && !tinymce.get(textareaId)) {
                         tinymce.init({
                             target: el,
-                            height: 400,
+                            height: 200,
                             theme: 'silver',
                             language: 'ru',
                             plugins: [

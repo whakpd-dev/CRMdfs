@@ -9,7 +9,11 @@
         <div class="row mb-3">
             <div class="col-md-4">
                 {{-- Month range picker --}}
-                <input type="text" id="period-range" class="form-control" placeholder="Выберите период" readonly>
+                <div class="period-range-wrapper">
+                    <input type="text" id="period-range" class="form-control" placeholder="Выберите период" readonly>
+                    <button type="button" id="period-clear" class="period-clear-btn" title="Очистить период"
+                        aria-label="Очистить период">×</button>
+                </div>
                 <input type="hidden" id="from-date">
                 <input type="hidden" id="to-date">
             </div>
@@ -54,6 +58,38 @@
             font-size: 22px;
             top: 2px;
             color: #666c8a;
+        }
+
+        .period-range-wrapper {
+            position: relative;
+        }
+
+        .period-range-wrapper .form-control {
+            padding-right: 2rem;
+        }
+
+        .period-clear-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            line-height: 16px;
+            cursor: pointer;
+            display: none;
+            font-weight: bold;
+            font-size: 22px;
+            color: #666c8a;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .period-clear-btn:hover {
+            color: #343a40;
+        }
+
+        .period-clear-btn:focus {
+            outline: none;
         }
     </style>
 @endpush

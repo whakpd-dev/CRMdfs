@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const employeeSelect = document.getElementById('employee-filter');
     const departmentSelect = document.getElementById('department-filter');
     const wrapper = document.getElementById('analytics-table-wrapper');
+    const clearBtn = document.getElementById('period-clear');
 
     // --- persistent filter storage ---
     const LS_KEY = 'tasker.analytics.filters';
@@ -38,6 +39,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // restore saved filter values before plugin initialisation
     restoreFilters();
+
+    // show/hide clear button depending on current values
+    const updateClearBtn = () => {
+        const hasValue = (periodInput && periodInput.value && periodInput.value.trim() !== '') || (fromInput.value || toInput.value);
+        if (clearBtn) {
+            clearBtn.style.display = hasValue ? 'inline-block' : 'none';
+        }
+    };
+    updateClearBtn();
 
 
 
@@ -112,6 +122,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 saveFilters();
                 loadAnalytics();
+                updateClearBtn();
             },
         });
     }
@@ -131,6 +142,22 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     });
+
+    // Clear period button
+    if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+            if (periodInput && periodInput._flatpickr && typeof periodInput._flatpickr.clear === 'function') {
+                periodInput._flatpickr.clear();
+            }
+            periodInput.value = '';
+            fromInput.value = '';
+            toInput.value = '';
+
+            saveFilters();
+            loadAnalytics();
+            updateClearBtn();
+        });
+    }
 
     // initial load
     loadAnalytics();
