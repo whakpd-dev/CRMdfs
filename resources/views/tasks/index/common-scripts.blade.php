@@ -216,7 +216,7 @@
                                             <div class="form-group position-relative">
                                                 <textarea class="form-control subtask-comment-input tinymce2" id="subtask-comment-input-${subtask.id}" rows="3" 
                                                     placeholder="Введите ваш комментарий"></textarea>
-                                                <button type="button" class="btn btn-link position-absolute" style="right: 5px; top: 5px;" 
+                                                <button type="button" class="btn btn-link position-absolute" style="right: 5px; top: 5px; z-index: 112312;" 
                                                     onclick="$('#subtask-comment-attachment-${subtask.id}').click()">
                                                     <i data-feather="paperclip" class="icon-sm text-muted"></i>
                                                 </button>
