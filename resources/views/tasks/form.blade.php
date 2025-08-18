@@ -206,7 +206,7 @@
 @push('js')
     <script>
         $(document).ready(function() {
-            // Initialize TinyMCE for any .tinymce textareas (Описание)
+            // Initialize TinyMCE for any .tinymce2 textareas (Описание)
             if ($('.tinymce2').length) {
                 tinymce.init({
                     selector: '.tinymce2',
@@ -214,7 +214,7 @@
                     theme: 'silver',
                     language: 'ru',
                     plugins: [
-                        'lists advlist',
+                        'lists advlist image paste link',
                     ],
                     menubar: false,
                     statusbar: false,
@@ -222,7 +222,78 @@
                     block_formats: 'Paragraph=p; Heading 1=h1; Heading 2=h2; Heading 3=h3',
                     forced_root_block: 'p',
                     toolbar: 'undo redo | formatselect | bold italic forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent',
+                    paste_data_images: true,
+                    automatic_uploads: true,
+                    images_upload_handler: function(blobInfo, success, failure, progress) {
+                        var xhr = new XMLHttpRequest();
+                        xhr.open('POST', '{{ route('editor.images.upload') }}');
+                        xhr.setRequestHeader('X-CSRF-TOKEN', '{{ csrf_token() }}');
+                        xhr.upload.onprogress = function(e) {
+                            if (e.lengthComputable && progress) {
+                                progress(e.loaded / e.total * 100);
+                            }
+                        };
+                        xhr.onload = function() {
+                            if (xhr.status < 200 || xhr.status >= 300) {
+                                failure('HTTP Error: ' + xhr.status);
+                                return;
+                            }
+                            try {
+                                var json = JSON.parse(xhr.responseText);
+                                if (!json || typeof json.location !== 'string') {
+                                    failure('Invalid JSON: ' + xhr.responseText);
+                                    return;
+                                }
+                                success(json.location);
+                                // Wrap inserted images shortly after insertion
+                                setTimeout(function() {
+                                    if (window.__wrapEditorImages) {
+                                        window.__wrapEditorImages(tinymce.activeEditor);
+                                    }
+                                }, 100);
+                            } catch (err) {
+                                failure('Parse Error: ' + err.message);
+                            }
+                        };
+                        xhr.onerror = function() {
+                            failure('Image upload failed due to a XHR Transport error.');
+                        };
+                        var formData = new FormData();
+                        formData.append('file', blobInfo.blob(), blobInfo.filename());
+                        xhr.send(formData);
+                    },
+                    content_style: 'img{max-width:100%;max-height:200px;width:auto;height:auto;cursor:zoom-in;} a{word-break:break-word;}',
                     setup: function(editor) {
+                        function wrapImagesInLinks(ed) {
+                            try {
+                                var body = ed.getBody();
+                                if (!body) return;
+                                var imgs = body.querySelectorAll('img');
+                                imgs.forEach(function(img) {
+                                    // Add inline styling to persist in saved content
+                                    img.style.maxWidth = '100%';
+                                    img.style.maxHeight = '200px';
+                                    img.style.width = 'auto';
+                                    img.style.height = 'auto';
+                                    img.style.cursor = 'zoom-in';
+
+                                    if (!img.closest('a') && img.src && !img.src.startsWith(
+                                            'blob:')) {
+                                        var a = ed.getDoc().createElement('a');
+                                        a.href = img.src;
+                                        a.target = '_blank';
+                                        a.rel = 'noopener';
+                                        img.parentNode.insertBefore(a, img);
+                                        a.appendChild(img);
+                                    }
+                                });
+                            } catch (e) {
+                                /* noop */ }
+                        }
+
+                        // Expose a helper for upload handler
+                        window.__wrapEditorImages = wrapImagesInLinks;
+
                         editor.on('keydown', function(e) {
                             if (e.key === 'Tab' || e.keyCode === 9) {
                                 if (e.shiftKey) {
@@ -232,6 +303,16 @@
                                 }
                                 e.preventDefault();
                             }
+                        });
+
+                        editor.on('PastePostProcess', function() {
+                            wrapImagesInLinks(editor);
+                        });
+                        editor.on('SetContent', function() {
+                            wrapImagesInLinks(editor);
+                        });
+                        editor.on('init', function() {
+                            wrapImagesInLinks(editor);
                         });
                     },
                     content_css: []

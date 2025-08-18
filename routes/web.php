@@ -11,6 +11,7 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\NotificationSettingsController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\EditorImageUploadController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -77,6 +78,9 @@ Route::middleware(['auth'])
         Route::delete('tasks/schedule/{scheduleId}', [TaskController::class, 'deleteSchedule'])->name('tasks.schedule.delete');
         Route::get('tasks/{task}/files', [TaskController::class, 'getTaskFiles'])->name('tasks.files');
         Route::resource('tasks', TaskController::class);
+
+        // TinyMCE Editor uploads
+        Route::post('editor/images/upload', [EditorImageUploadController::class, 'store'])->name('editor.images.upload');
 
         // subtasks
         Route::patch('subtasks/{subtask}', [\App\Http\Controllers\SubtaskController::class, 'update'])->name('subtasks.update');
