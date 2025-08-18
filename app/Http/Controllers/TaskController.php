@@ -174,7 +174,7 @@ class TaskController extends Controller
         try {
             $request->validate([
                 'task_id' => 'required|exists:tasks,id',
-                'status' => 'required|in:created,in_progress,testing,completed,rejected'
+                'status' => 'required|in:created,in_progress,testing,waiting_after_resolution,completed,rejected'
             ]);
 
             // Check if the user has permission to complete tasks when status is 'completed'
@@ -250,6 +250,10 @@ class TaskController extends Controller
 
             if (isset($taskData['rejected_at'])) {
                 $taskData['rejected_at'] = $task->rejected_at ? $task->rejected_at->format('Y-m-d H:i:s') : null;
+            }
+
+            if (isset($taskData['waiting_after_resolution_at'])) {
+                $taskData['waiting_after_resolution_at'] = $task->waiting_after_resolution_at ? $task->waiting_after_resolution_at->format('Y-m-d H:i:s') : null;
             }
 
 

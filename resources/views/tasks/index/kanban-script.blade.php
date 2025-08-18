@@ -225,6 +225,9 @@
                                     case 'testing':
                                         columnId = 'testing-tasks';
                                         break;
+                                    case 'waiting_after_resolution':
+                                        columnId = 'waiting-after-resolution-tasks';
+                                        break;
                                     case 'rejected':
                                         columnId = 'rejected-tasks';
                                         break;
@@ -298,7 +301,7 @@
                     // Restore original header texts
                     const header = wrapper.querySelector('.kanban-column-header h5');
                     if (header) {
-                        const headerTexts = ['Создано', 'В работе', 'Проверка', 'Отклонено'];
+                        const headerTexts = ['Создано', 'В работе', 'Проверка', 'Ожидание после решения', 'Отклонено'];
                         if (index < headerTexts.length) {
                             header.textContent = headerTexts[index];
                         }

@@ -30,6 +30,16 @@
             </div>
         </div>
 
+        <!-- Waiting After Resolution Tasks Column -->
+        <div class="kanban-column-wrapper">
+            <div class="kanban-column-header mb-3">
+                <h5 class="text-primary mb-0">Ожидание после решения</h5>
+            </div>
+            <div class="kanban-column" id="waiting-after-resolution-tasks" data-status="waiting_after_resolution">
+                <!-- Tasks will be loaded here dynamically -->
+            </div>
+        </div>
+
         <!-- Rejected Tasks Column -->
         <div class="kanban-column-wrapper">
             <div class="kanban-column-header mb-3">

@@ -355,14 +355,19 @@ class EloquentTaskRepository implements TaskRepository
             ]);
 
             // Clear finished_at only when the previous status was not "testing"
-            // and the new status is not "completed"
-            if ($previousStatus !== 'testing' && $status !== 'completed') {
+            // and the new status is not "completed" and not "waiting_after_resolution"
+            if ($previousStatus !== 'testing' && $status !== 'completed' && $status !== 'waiting_after_resolution') {
                 $task->update(['finished_at' => null]);
             }
 
             // If leaving the 'rejected' status, clear rejected_at
             if ($previousStatus === 'rejected' && $status !== 'completed') {
                 $task->update(['rejected_at' => null]);
+            }
+
+            // If leaving the 'waiting_after_resolution' status, clear waiting_after_resolution_at
+            if ($previousStatus === 'waiting_after_resolution' && $status !== 'completed') {
+                $task->update(['waiting_after_resolution_at' => null]);
             }
 
 
@@ -422,6 +427,15 @@ class EloquentTaskRepository implements TaskRepository
                         ]);
                     }
 
+                    $task->update($updateData);
+                    break;
+
+                case 'waiting_after_resolution':
+                    // When moved to waiting_after_resolution, only set its timestamp
+                    // Do not touch completion/review fields
+                    $updateData = [
+                        'waiting_after_resolution_at' => now(),
+                    ];
                     $task->update($updateData);
                     break;
             }

@@ -17,6 +17,7 @@ class Task extends Model implements HasMedia
         'created' => 'создано',
         'in_progress' => 'в работе',
         'testing' => 'проверка',
+        'waiting_after_resolution' => 'ожидание после решения',
         'completed' => 'готово',
         'rejected' => 'отклонено'
     ];
@@ -47,6 +48,7 @@ class Task extends Model implements HasMedia
         'completed_at', //when status is completed
         'finished_at', //when status is testing
         'rejected_at', //when status is rejected
+        'waiting_after_resolution_at', //when status is waiting_after_resolution
     ];
 
 
@@ -58,6 +60,7 @@ class Task extends Model implements HasMedia
         'review_date' => 'datetime',
         'reminded_at' => 'datetime',
         'rejected_at' => 'datetime',
+        'waiting_after_resolution_at' => 'datetime',
     ];
 
     public function user()
