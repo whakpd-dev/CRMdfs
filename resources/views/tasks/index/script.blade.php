@@ -556,7 +556,7 @@
                                                 window.__wrapEditorImages(
                                                     tinymce.activeEditor);
                                             }
-                                        }, 0);
+                                        }, 100);
                                     } catch (err) {
                                         failure('Parse Error: ' + err.message);
                                     }
@@ -578,6 +578,13 @@
                                         if (!body) return;
                                         var imgs = body.querySelectorAll('img');
                                         imgs.forEach(function(img) {
+                                            // Add inline styling to persist in saved content
+                                            img.style.maxWidth = '100%';
+                                            img.style.maxHeight = '200px';
+                                            img.style.width = 'auto';
+                                            img.style.height = 'auto';
+                                            img.style.cursor = 'zoom-in';
+                                            
                                             if (!img.closest('a') && img.src && !img.src.startsWith('blob:')) {
                                                 var a = ed.getDoc().createElement(
                                                     'a');
