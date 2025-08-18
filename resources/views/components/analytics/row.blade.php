@@ -1,5 +1,5 @@
 @props([
-    'row', // associative array with keys: assignee, total, on_time_qty, on_time_pct, overdue1_qty, overdue1_pct, overdue_gt1_qty, overdue_gt1_pct, open_ok_qty, open_ok_pct, open_overdue_qty, open_overdue_pct
+    'row', // keys: assignee, total, on_time_qty/pct, overdue1_qty/pct, overdue_gt1_qty/pct, open_ok_qty/pct, open_overdue_qty/pct, rejected_qty/pct, waiting_after_resolution_qty/pct
 ])
 <tr>
     <td>{{ $row['assignee'] }}</td>
@@ -14,4 +14,8 @@
     <td class="text-center bg-primary-subtle">{{ $row['open_ok_pct'] }}%</td>
     <td class="text-center bg-danger-subtle">{{ $row['open_overdue_qty'] }}</td>
     <td class="text-center bg-danger-subtle">{{ $row['open_overdue_pct'] }}%</td>
+    <td class="text-center bg-danger-subtle">{{ $row['rejected_qty'] }}</td>
+    <td class="text-center bg-danger-subtle">{{ $row['rejected_pct'] }}%</td>
+    <td class="text-center bg-warning-subtle">{{ $row['waiting_after_resolution_qty'] }}</td>
+    <td class="text-center bg-warning-subtle">{{ $row['waiting_after_resolution_pct'] }}%</td>
 </tr>

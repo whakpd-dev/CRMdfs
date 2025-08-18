@@ -52,6 +52,14 @@ class AnalyticsService
             $now = Carbon::now();
             $status = $task->status;
 
+            // Additional categorical counters
+            if ($status === 'rejected') {
+                $row['rejected_qty']++;
+            }
+            if ($status === 'waiting_after_resolution') {
+                $row['waiting_after_resolution_qty']++;
+            }
+
             // Completed block – only archived tasks (status completed)
             if ($status === 'completed') {
                 $diffSeconds = $completedAt?->diffInSeconds($completionDate, false) ?? 0;
@@ -85,6 +93,8 @@ class AnalyticsService
         $row['overdue_gt1_pct'] = round($row['overdue_gt1_qty'] / $total * 100);
         $row['open_ok_pct'] = round($row['open_ok_qty'] / $total * 100);
         $row['open_overdue_pct'] = round($row['open_overdue_qty'] / $total * 100);
+        $row['rejected_pct'] = round($row['rejected_qty'] / $total * 100);
+        $row['waiting_after_resolution_pct'] = round($row['waiting_after_resolution_qty'] / $total * 100);
     }
 
     private function accumulateTotals(array &$totals, array $row): void
@@ -114,6 +124,10 @@ class AnalyticsService
             'open_ok_pct' => 0,
             'open_overdue_qty' => 0,
             'open_overdue_pct' => 0,
+            'rejected_qty' => 0,
+            'rejected_pct' => 0,
+            'waiting_after_resolution_qty' => 0,
+            'waiting_after_resolution_pct' => 0,
         ];
     }
 }
