@@ -29,6 +29,16 @@
                 <!-- Tasks will be loaded here dynamically -->
             </div>
         </div>
+
+        <!-- Rejected Tasks Column -->
+        <div class="kanban-column-wrapper">
+            <div class="kanban-column-header mb-3">
+                <h5 class="text-danger mb-0">Отклонено</h5>
+            </div>
+            <div class="kanban-column" id="rejected-tasks" data-status="rejected">
+                <!-- Tasks will be loaded here dynamically -->
+            </div>
+        </div>
     </div>
 </div>
 

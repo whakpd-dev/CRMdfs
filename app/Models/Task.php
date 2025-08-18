@@ -17,7 +17,8 @@ class Task extends Model implements HasMedia
         'created' => 'создано',
         'in_progress' => 'в работе',
         'testing' => 'проверка',
-        'completed' => 'готово'
+        'completed' => 'готово',
+        'rejected' => 'отклонено'
     ];
 
     const PRIORITIES = [
@@ -45,6 +46,7 @@ class Task extends Model implements HasMedia
         'reminded_at',
         'completed_at', //when status is completed
         'finished_at', //when status is testing
+        'rejected_at', //when status is rejected
     ];
 
 
@@ -55,6 +57,7 @@ class Task extends Model implements HasMedia
         'estimated_time' => 'integer',
         'review_date' => 'datetime',
         'reminded_at' => 'datetime',
+        'rejected_at' => 'datetime',
     ];
 
     public function user()

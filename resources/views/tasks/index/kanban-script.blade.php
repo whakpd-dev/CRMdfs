@@ -225,6 +225,9 @@
                                     case 'testing':
                                         columnId = 'testing-tasks';
                                         break;
+                                    case 'rejected':
+                                        columnId = 'rejected-tasks';
+                                        break;
                                     case 'completed':
                                         // Skip completed tasks in kanban view
                                         return;
@@ -295,7 +298,7 @@
                     // Restore original header texts
                     const header = wrapper.querySelector('.kanban-column-header h5');
                     if (header) {
-                        const headerTexts = ['Создано', 'В работе', 'Проверка'];
+                        const headerTexts = ['Создано', 'В работе', 'Проверка', 'Отклонено'];
                         if (index < headerTexts.length) {
                             header.textContent = headerTexts[index];
                         }

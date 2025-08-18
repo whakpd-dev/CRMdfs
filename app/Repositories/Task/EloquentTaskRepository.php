@@ -360,6 +360,11 @@ class EloquentTaskRepository implements TaskRepository
                 $task->update(['finished_at' => null]);
             }
 
+            // If leaving the 'rejected' status, clear rejected_at
+            if ($previousStatus === 'rejected' && $status !== 'completed') {
+                $task->update(['rejected_at' => null]);
+            }
+
 
             // Handle status transitions
             switch ($status) {
@@ -389,6 +394,25 @@ class EloquentTaskRepository implements TaskRepository
                     if ($previousStatus !== 'testing') {
                         $updateData['finished_at'] = $updateData['completed_at'];
                     }
+
+                    if (!$task->is_reviewed) {
+                        $updateData = array_merge($updateData, [
+                            'reviewer_id' => auth()->id(),
+                            'review_date' => now(),
+                            'is_reviewed' => true
+                        ]);
+                    }
+
+                    $task->update($updateData);
+                    break;
+
+                case 'rejected':
+                    // When moved to rejected, clear completion timestamps and mark as reviewed
+                    $updateData = [
+                        'completed_at' => null,
+                        'finished_at' => null,
+                        'rejected_at' => now()
+                    ];
 
                     if (!$task->is_reviewed) {
                         $updateData = array_merge($updateData, [

@@ -122,6 +122,11 @@
                                     <p id="task-completed-at" class="mb-0"></p>
                                 </div>
 
+                                <div class="mb-3 task-modal-list-item d-none" id="task-rejected-at-wrapper">
+                                    <p class="text-muted mb-0">Дата отклонения:</p>
+                                    <p id="task-rejected-at" class="mb-0"></p>
+                                </div>
+
                                 <div class="mb-3 ">
                                     <p id="task-needs-review" class="mb-0 text-danger"></p>
                                 </div>

@@ -17,9 +17,9 @@
     }
 
     .kanban-column-wrapper {
-        flex: 0 0 300px;
-        /* Fixed width columns */
-        margin-right: 20px;
+        flex: 0 0 280px;
+        /* Fixed width columns - reduced to fit 4 columns */
+        margin-right: 15px;
         height: 100%;
         background-color: #FFFFFF;
         border-radius: 20px;

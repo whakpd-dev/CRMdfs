@@ -146,6 +146,22 @@
                     $('#task-finished-at').closest('.task-modal-list-item').addClass('d-none');
                 }
 
+                // Rejected at
+                if (response.rejected_at) {
+                    const date = new Date(response.rejected_at);
+                    $('#task-rejected-at-wrapper').removeClass('d-none');
+                    $('#task-rejected-at').text(date.toLocaleString('ru-RU', {
+                        day: '2-digit',
+                        month: '2-digit',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }));
+                } else {
+                    $('#task-rejected-at-wrapper').addClass('d-none');
+                    $('#task-rejected-at').text('');
+                }
+
                 // Estimated time if the element exists
                 if ($('#task-estimated-time').length) {
                     $('#task-estimated-time').text(response.estimated_time ? response
