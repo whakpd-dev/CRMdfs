@@ -37,7 +37,7 @@
             </div>
         </div>
 
-        <div id="analytics-table-wrapper">
+        <div class="table-responsive" id="analytics-table-wrapper">
             {{-- Table will be injected here via AJAX --}}
         </div>
 

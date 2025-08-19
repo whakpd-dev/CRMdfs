@@ -2,7 +2,7 @@
     'rows' => [], // array of row associative arrays
     'totals' => null, // associative array same structure as row
 ])
-<table class="table table-bordered table-responsive">
+<table class="table table-bordered ">
     <thead>
         <tr>
             <th rowspan="2">Исполнитель</th>
