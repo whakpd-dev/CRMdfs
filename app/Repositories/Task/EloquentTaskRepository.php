@@ -9,12 +9,14 @@ use App\Models\Schedule;
 use App\Models\Subtask;
 use App\Models\Task;
 use App\Models\User;
+use App\Services\ScheduleConfigValidator;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class EloquentTaskRepository implements TaskRepository
 {
@@ -76,8 +78,15 @@ class EloquentTaskRepository implements TaskRepository
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
 
-        $cycle = $data['cycle'] ?? null;
-        unset($data['cycle']);
+        // Extract scheduling fields from data and remove from Task mass-assignment
+        $scheduleInput = [
+            'mode' => $data['mode'] ?? null,
+            'cycle' => $data['cycle'] ?? null,
+            'time' => $data['time'] ?? null,
+            'month_days' => $data['month_days'] ?? null,
+            'dates' => $data['dates'] ?? null,
+        ];
+        unset($data['mode'], $data['cycle'], $data['time'], $data['month_days'], $data['dates'], $data['month_days_text']);
 
         $task = Task::create($data);
 
@@ -91,14 +100,30 @@ class EloquentTaskRepository implements TaskRepository
             $task->departments()->attach($departments);
         }
         if (!empty($subtasks)) {
-
             foreach ($subtasks as $subtask) {
                 $task->subtasks()->create($subtask);
             }
         }
 
-        if ($cycle) {
-            $schedule = $task->schedule()->create(['cycle' => $cycle]);
+        // Create schedule if provided
+        $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
+        if ($normalized['mode']) {
+            $schedule = $task->schedule()->create([
+                'mode' => $normalized['mode'],
+                'cycle' => $normalized['cycle'],
+                'month_days' => $normalized['month_days'],
+                'time' => $normalized['time'],
+            ]);
+            if ($normalized['mode'] === 'on_specific_dates' && !empty($normalized['dates'])) {
+                $rows = [];
+                foreach ($normalized['dates'] as $d) {
+                    $rows[] = [
+                        'run_at' => $d['run_at_utc'],
+                        'selected' => $d['selected'],
+                    ];
+                }
+                $schedule->scheduleDates()->createMany($rows);
+            }
         }
 
         return $task;
@@ -128,9 +153,8 @@ class EloquentTaskRepository implements TaskRepository
         if (!empty($data['completion_date'])) {
             $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
         }
-        $task->update($data);
 
-
+        // Extract non-task fields before updating the task
         $files = $data['files'] ?? [];
         unset($data['files']);
 
@@ -140,8 +164,18 @@ class EloquentTaskRepository implements TaskRepository
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
 
-        $cycle = $data['cycle'] ?? null;
-        unset($data['cycle']);
+        // Extract scheduling fields and remove from Task mass-assignment
+        $scheduleInput = [
+            'mode' => $data['mode'] ?? null,
+            'cycle' => $data['cycle'] ?? null,
+            'time' => $data['time'] ?? null,
+            'month_days' => $data['month_days'] ?? null,
+            'dates' => $data['dates'] ?? null,
+        ];
+        unset($data['mode'], $data['cycle'], $data['time'], $data['month_days'], $data['dates'], $data['month_days_text']);
+
+        // Now update the task with cleaned data
+        $task->update($data);
 
         if (!empty($files)) {
             foreach ($files as $file) {
@@ -162,8 +196,31 @@ class EloquentTaskRepository implements TaskRepository
             }
         }
 
-        if ($cycle) {
-            $schedule = $task->schedule()->updateOrCreate(['task_id' => $task->id], ['cycle' => $cycle]);
+        // Upsert schedule
+        $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
+        if ($normalized['mode']) {
+            $schedule = $task->schedule()->updateOrCreate(
+                ['task_id' => $task->id],
+                [
+                    'mode' => $normalized['mode'],
+                    'cycle' => $normalized['cycle'],
+                    'month_days' => $normalized['month_days'],
+                    'time' => $normalized['time'],
+                ]
+            );
+
+            // Replace schedule dates when in on_specific_dates mode; clear otherwise
+            $schedule->scheduleDates()->delete();
+            if ($normalized['mode'] === 'on_specific_dates' && !empty($normalized['dates'])) {
+                $rows = [];
+                foreach ($normalized['dates'] as $d) {
+                    $rows[] = [
+                        'run_at' => $d['run_at_utc'],
+                        'selected' => $d['selected'],
+                    ];
+                }
+                $schedule->scheduleDates()->createMany($rows);
+            }
         }
 
         return $task;
@@ -463,9 +520,36 @@ class EloquentTaskRepository implements TaskRepository
             // Get tasks that have schedules (original cycling tasks)
             $tasks = Task::query()
                 ->whereHas('schedule')
-                ->with(['schedule', 'responsible', 'executor'])
+                ->with([
+                    'schedule',
+                    // Load only selected specific dates, ordered by run_at
+                    'schedule.scheduleDates' => function ($q) {
+                        $q->where('selected', true)->orderBy('run_at');
+                    },
+                    'responsible',
+                    'executor'
+                ])
                 ->latest()
                 ->get();
+
+            // Backend timezone conversion: attach run_at_omsk to each schedule date
+            $tz = config('app.timezone', 'Asia/Omsk');
+            foreach ($tasks as $task) {
+                $schedule = $task->schedule;
+                if ($schedule && $schedule->relationLoaded('scheduleDates')) {
+                    $dates = $schedule->getRelation('scheduleDates');
+                    $dates->transform(function ($row) use ($tz) {
+                        $raw = $row->getRawOriginal('run_at'); // treat as UTC from DB
+                        if ($raw) {
+                            $row->setAttribute('run_at_omsk', Carbon::parse($raw, 'UTC')->setTimezone($tz)->format('d.m.Y, H:i'));
+                        } else {
+                            $row->setAttribute('run_at_omsk', null);
+                        }
+                        return $row;
+                    });
+                    $schedule->setRelation('scheduleDates', $dates);
+                }
+            }
 
             return [
                 'success' => true,
@@ -488,15 +572,19 @@ class EloquentTaskRepository implements TaskRepository
         try {
             $schedule = Schedule::findOrFail($scheduleId);
 
-            // Delete all tasks generated from this schedule
-            $schedule->scheduledTasks()->delete();
+            // Count generated tasks before deletion
+            $generatedCount = $schedule->scheduledTasks()->count();
 
-            // Delete the schedule itself
-            $schedule->delete();
+            DB::transaction(function () use ($schedule) {
+                // Delete all tasks generated from this schedule
+                $schedule->scheduledTasks()->delete();
+                // Delete the schedule itself (cascade removes schedule_dates)
+                $schedule->delete();
+            });
 
             return [
                 'success' => true,
-                'message' => 'Циклическая задача и все связанные с ней задачи удалены'
+                'message' => 'Удалено ' . $generatedCount . ' сгенерированных задач; расписание удалено'
             ];
         } catch (Exception $e) {
             return [

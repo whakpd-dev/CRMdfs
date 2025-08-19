@@ -10,6 +10,15 @@ class Schedule extends Model
     protected $fillable = [
         'cycle',
         'task_id',
+        'mode',
+        'month_days',
+        'time',
+        'timezone',
+    ];
+
+    protected $casts = [
+        'month_days' => 'array',
+        'cycle' => 'integer',
     ];
 
     public function task()
@@ -20,5 +29,10 @@ class Schedule extends Model
     public function scheduledTasks()
     {
         return $this->hasMany(Task::class, 'schedule_id');
+    }
+
+    public function scheduleDates()
+    {
+        return $this->hasMany(ScheduleDate::class);
     }
 }

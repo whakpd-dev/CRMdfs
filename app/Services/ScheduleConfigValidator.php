@@ -1,0 +1,162 @@
+<?php
+
+namespace App\Services;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class ScheduleConfigValidator
+{
+    /**
+     * Validate and normalize schedule configuration from request data.
+     * Returns normalized array: [mode, timezone, cycle, month_days, time, dates]
+     * - dates: array of ['run_at_utc' => CarbonImmutable, 'selected' => bool]
+     * Note: timezone is not user-configurable. We always use Asia/Omsk (or app.timezone).
+     *
+     * @throws ValidationException
+     */
+    public function validateAndNormalize(array $data): array
+    {
+        $errors = [];
+
+        $mode = $data['mode'] ?? null;
+        $cycle = $data['cycle'] ?? null;
+        $monthDays = $data['month_days'] ?? null;
+        $time = $data['time'] ?? null;
+        $dates = $data['dates'] ?? null;
+        // Timezone is fixed to app timezone (Asia/Omsk per project decision)
+        $timezone = config('app.timezone', 'Asia/Omsk');
+
+        // Default mode if legacy input with only cycle is provided
+        if (!$mode && $cycle !== null) {
+            $mode = 'every_n_days';
+        }
+
+        // No timezone validation needed; it's fixed
+
+        if (!$mode) {
+            // No scheduling requested
+            if (!empty($errors)) {
+                throw ValidationException::withMessages($errors);
+            }
+            return [
+                'mode' => null,
+                'timezone' => $timezone,
+                'cycle' => null,
+                'month_days' => [],
+                'time' => null,
+                'dates' => [],
+            ];
+        }
+
+        if (!in_array($mode, ['every_n_days', 'on_specific_dates', 'on_month_days'])) {
+            $errors['mode'][] = 'Mode must be one of: every_n_days, on_specific_dates, on_month_days.';
+        }
+
+        $normalizedDates = [];
+        $nowTz = CarbonImmutable::now($timezone);
+
+        if ($mode === 'every_n_days') {
+            if (!is_numeric($cycle)) {
+                $errors['cycle'][] = 'Cycle must be an integer (days).';
+            } else {
+                $cycle = (int) $cycle;
+                if ($cycle < 1) {
+                    $errors['cycle'][] = 'Cycle must be >= 1.';
+                }
+            }
+        } elseif ($mode === 'on_specific_dates') {
+            if (!is_array($dates)) {
+                $errors['dates'][] = 'Dates must be an array of objects.';
+            } else {
+                $defaultTime = $time ?: config('scheduling.default_time', '14:00');
+                if (!$this->isValidTime($defaultTime)) {
+                    $errors['time'][] = 'Invalid time format. Expected HH:MM (24-hour).';
+                }
+
+                $seen = [];
+                foreach ($dates as $i => $item) {
+                    $d = Arr::get($item, 'date');
+                    $t = Arr::get($item, 'time', $defaultTime);
+                    $sel = (bool) Arr::get($item, 'selected', true);
+
+                    if (!$this->isValidDate($d)) {
+                        $errors["dates.$i.date"][] = 'Invalid date format. Expected YYYY-MM-DD.';
+                        continue;
+                    }
+                    if (!$this->isValidTime($t)) {
+                        $errors["dates.$i.time"][] = 'Invalid time format. Expected HH:MM (24-hour).';
+                        continue;
+                    }
+
+                    $runAt = CarbonImmutable::parse($d . ' ' . $t, $timezone);
+                    if ($runAt->lessThanOrEqualTo($nowTz)) {
+                        $errors["dates.$i"][] = 'Date/time must be in the future.';
+                        continue;
+                    }
+                    $runAtUtc = $runAt->setTimezone('UTC');
+                    $key = $runAtUtc->toIso8601String();
+                    if (isset($seen[$key])) {
+                        // exact duplicate datetime
+                        continue;
+                    }
+                    $seen[$key] = true;
+                    $normalizedDates[] = [
+                        'run_at_utc' => $runAtUtc,
+                        'selected' => $sel,
+                    ];
+                }
+
+                // Sort by ascending run_at
+                usort($normalizedDates, fn($a, $b) => $a['run_at_utc']->getTimestamp() <=> $b['run_at_utc']->getTimestamp());
+            }
+        } elseif ($mode === 'on_month_days') {
+            if (!is_array($monthDays)) {
+                $errors['month_days'][] = 'month_days must be an array of integers.';
+            } else {
+                $monthDays = array_values(array_unique(array_map('intval', $monthDays)));
+                sort($monthDays);
+                foreach ($monthDays as $i => $day) {
+                    if ($day < 1 || $day > 31) {
+                        $errors['month_days'][] = 'Each day must be between 1 and 31.';
+                        break;
+                    }
+                }
+            }
+            // time optional; default to configured default
+            $time = $time ?: config('scheduling.default_time', '14:00');
+            if (!$this->isValidTime($time)) {
+                $errors['time'][] = 'Invalid time format. Expected HH:MM (24-hour).';
+            }
+        }
+
+        if (!empty($errors)) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        return [
+            'mode' => $mode,
+            'timezone' => $timezone,
+            'cycle' => $mode === 'every_n_days' ? $cycle : null,
+            'month_days' => $mode === 'on_month_days' ? $monthDays : [],
+            'time' => $mode === 'on_specific_dates'
+                ? ($time ?: config('scheduling.default_time', '14:00'))
+                : ($mode === 'on_month_days' ? $time : null),
+            'dates' => $mode === 'on_specific_dates' ? $normalizedDates : [],
+        ];
+    }
+
+    private function isValidDate(?string $date): bool
+    {
+        if (!$date) return false;
+        return preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1;
+    }
+
+    private function isValidTime(?string $time): bool
+    {
+        if (!$time) return false;
+        return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time) === 1;
+    }
+}

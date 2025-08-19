@@ -1,5 +1,30 @@
 <script>
     $(function() {
+        function buildScheduleSummary(schedule) {
+            if (!schedule) return '';
+            const mode = schedule.mode;
+            if (mode === 'every_n_days') {
+                let s = `Каждые ${schedule.cycle ?? ''} дн.`;
+                if (schedule.time) s += `, в ${schedule.time}`;
+                return s;
+            }
+            if (mode === 'on_month_days') {
+                const days = Array.isArray(schedule.month_days) ? schedule.month_days.join(', ') : '';
+                let s = `Дни месяца: ${days}`;
+                if (schedule.time) s += `, в ${schedule.time}`;
+                return s;
+            }
+            if (mode === 'on_specific_dates') {
+                const dates = (schedule.schedule_dates || []).map(function(row){
+                    return row.run_at_omsk;
+                }).filter(Boolean);
+                if (!dates.length) return 'Конкретные даты: —';
+                // Show as a multiline list
+                return 'Конкретные даты:\n' + dates.map(d => `• ${d}`).join('\n');
+            }
+            return '';
+        }
+
         const dataTable = $('#cyclingTasksTable').DataTable({
             "language": {
                 "paginate": {
@@ -33,9 +58,11 @@
                                 'high': '<span class="badge badge-danger">Высокий</span>'
                             };
 
+                            const scheduleSummary = buildScheduleSummary(task.schedule);
+
                             return {
                                 title: task.title,
-                                cycle: task.schedule ? task.schedule.cycle : '',
+                                schedule_summary: scheduleSummary,
                                 responsible: task.responsible ? task.responsible.name : '',
                                 executor: task.executor ? task.executor.name : '',
                                 priority: priority[task.priority] || '',
@@ -62,7 +89,14 @@
                     data: 'title'
                 },
                 {
-                    data: 'cycle'
+                    data: 'schedule_summary',
+                    render: function(data, type, row) {
+                        if (type === 'display') {
+                            // Replace newlines with <br> for multiline specific dates
+                            return String(data || '').replace(/\n/g, '<br>');
+                        }
+                        return data;
+                    }
                 },
                 {
                     data: 'responsible'

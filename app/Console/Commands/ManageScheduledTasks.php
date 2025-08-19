@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Schedule;
+use App\Services\RecurrenceService;
 use Illuminate\Console\Command;
 
 class ManageScheduledTasks extends Command
@@ -12,51 +13,43 @@ class ManageScheduledTasks extends Command
      *
      * @var string
      */
-    protected $signature = 'manage:scheduled-tasks {--force}';
+    protected $signature = 'manage:scheduled-tasks {--force} {--latest-only}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Command description';
+    protected $description = 'Generate scheduled task occurrences according to recurrence modes';
 
     /**
      * Execute the console command.
      */
     public function handle()
     {
-        $schedules = Schedule::all();
+        $service = app(RecurrenceService::class);
+        $schedules = Schedule::with('task')->get();
+
+        $cap = config('scheduling.max_catchup_per_schedule', 100) ?? 100;
+        $latestOnly = (bool) $this->option('latest-only');
+
         foreach ($schedules as $schedule) {
-            $schedulingTask = $schedule->task;
-            $latestScheduledTask = $schedule->scheduledTasks()->latest()->first();
+            try {
+                $occurrences = $service->computeDueOccurrences($schedule, $latestOnly, $cap);
+                if (empty($occurrences)) {
+                    $this->info("Schedule #{$schedule->id}: no due occurrences");
+                    continue;
+                }
 
-            echo $schedulingTask->created_at->diffInDays(now()->addDay()) . PHP_EOL;
+                $created = $service->generateTasksFor($schedule, $occurrences);
+                $count = count($occurrences);
+                $this->info("Schedule #{$schedule->id}: due={$count}, created={$created}");
 
-            if ($latestScheduledTask && $latestScheduledTask?->created_at?->isToday() && !$this->option('force')) {
-                continue;
-            }
-
-            if ($schedulingTask?->created_at?->isToday() && !$this->option('force')) {
-                continue;
-            }
-
-            if ($latestScheduledTask && $latestScheduledTask?->created_at?->diffInDays(now()) > $schedule->cycle && !$this->option('force')) {
-                continue;
-            }
-
-            $newTask = $schedulingTask->replicate();
-            $newTask->status = 'created';
-            $newTask->schedule_id = $schedule->id;
-            $newTask->is_reviewed = false;
-            $newTask->reviewer_id = null;
-            $newTask->save();
-            $newTask->departments()->sync($schedulingTask->departments()->get());
-            $tasks = $schedulingTask->subtasks()->get();
-            foreach ($tasks as $task) {
-                $newTask->subtasks()->create([
-                    'title' => $task->title
-                ]);
+                if ($count >= $cap && !$latestOnly) {
+                    $this->warn("Schedule #{$schedule->id}: safety cap ({$cap}) reached; additional occurrences were not generated this run");
+                }
+            } catch (\Throwable $e) {
+                $this->error("Schedule #{$schedule->id}: error - " . $e->getMessage());
             }
         }
     }

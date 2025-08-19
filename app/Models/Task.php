@@ -43,6 +43,7 @@ class Task extends Model implements HasMedia
         'is_reviewed',
         'reviewer_id',
         'schedule_id',
+        'scheduled_for',
         'review_date',
         'reminded_at',
         'completed_at', //when status is completed
@@ -54,6 +55,7 @@ class Task extends Model implements HasMedia
 
     protected $casts = [
         'completion_date' => 'datetime',
+        'scheduled_for' => 'datetime',
         'completed_at' => 'datetime',
         'finished_at' => 'datetime',
         'estimated_time' => 'integer',

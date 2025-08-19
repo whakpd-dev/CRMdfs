@@ -171,15 +171,84 @@
 
 
 
-                                @include('form-inputs.input', [
-                                    'inputName' => 'cycle',
-                                    'attrName' => 'cycle',
-                                    'attrValue' => isset($task) ? $task->schedule?->cycle : null,
-                                    'label' => 'Цикл (в днях)',
-                                    'required' => false,
-                                    'type' => 'number',
-                                    'inputId' => 'cycle',
-                                ])
+                                <div id="schedule-section" class="mt-3">
+                                    @include('form-inputs.select', [
+                                        'inputName' => 'mode',
+                                        'attrName' => 'mode',
+                                        'attrValue' => isset($task) ? $task->schedule?->mode : request('mode'),
+                                        'label' => 'Режим повторения',
+                                        'required' => false,
+                                        'options' => [
+                                            '' => 'Без расписания',
+                                            'every_n_days' => 'Каждые N дней',
+                                            'on_specific_dates' => 'В конкретные даты',
+                                            'on_month_days' => 'В дни месяца',
+                                        ],
+                                        'inputId' => 'schedule_mode',
+                                        'class' => 'select2',
+                                    ])
+
+                                    <div id="section-every" class="schedule-mode-section" style="display:none">
+                                        @include('form-inputs.input', [
+                                            'inputName' => 'cycle',
+                                            'attrName' => 'cycle',
+                                            'attrValue' => isset($task) ? $task->schedule?->cycle : null,
+                                            'label' => 'Цикл (в днях)',
+                                            'required' => false,
+                                            'type' => 'number',
+                                            'inputId' => 'cycle',
+                                        ])
+                                    </div>
+
+                                    <div id="section-monthdays" class="schedule-mode-section" style="display:none">
+                                        @include('form-inputs.input', [
+                                            'inputName' => 'month_days_text',
+                                            'attrName' => 'month_days_text',
+                                            'attrValue' =>
+                                                isset($task) && $task->schedule?->month_days
+                                                    ? implode(', ', $task->schedule->month_days)
+                                                    : null,
+                                            'label' => 'Дни месяца (через запятую)',
+                                            'required' => false,
+                                            'type' => 'text',
+                                            'inputId' => 'month_days_text',
+                                            'placeholder' => 'например: 1, 15, 31',
+                                        ])
+
+                                        @include('form-inputs.input', [
+                                            'inputName' => 'time',
+                                            'attrName' => 'time',
+                                            'attrValue' => isset($task)
+                                                ? $task->schedule?->time
+                                                : request('time') ?? '14:00',
+                                            'label' => 'Время (чч:мм)',
+                                            'required' => false,
+                                            'type' => 'time',
+                                            'inputId' => 'month_time',
+                                        ])
+                                    </div>
+
+                                    <div id="section-dates" class="schedule-mode-section" style="display:none">
+                                        <div class="mb-2 d-flex justify-content-between align-items-center">
+                                            <label class="form-label mb-0">Даты выполнения</label>
+                                            <button type="button" class="btn btn-sm btn-outline-primary"
+                                                id="add-date-btn">Добавить дату</button>
+                                        </div>
+                                        <div id="dates-rows"></div>
+
+                                        <div class="d-none">
+                                            @include('form-inputs.input', [
+                                                'inputName' => 'time',
+                                                'attrName' => 'time',
+                                                'attrValue' => request('time') ?? '14:00',
+                                                'label' => 'Время по умолчанию (чч:мм) для дат без времени',
+                                                'required' => false,
+                                                'type' => 'time',
+                                                'inputId' => 'default_specific_time',
+                                            ])
+                                        </div>
+                                    </div>
+                                </div>
 
                             </div>
 
@@ -204,6 +273,7 @@
 @endsection
 
 @push('js')
+    <script src="{{ customAsset('js/schedule-form.js') }}"></script>
     <script>
         $(document).ready(function() {
             // Initialize TinyMCE for any .tinymce2 textareas (Описание)
@@ -288,7 +358,8 @@
                                     }
                                 });
                             } catch (e) {
-                                /* noop */ }
+                                /* noop */
+                            }
                         }
 
                         // Expose a helper for upload handler
@@ -320,6 +391,11 @@
             }
             // Initialize Select2 for all dropdowns
             $('#responsible_id, #executor_id, #status, #departments, .select2').select2();
+
+            // Ensure schedule sections visibility matches current Select2 value
+            if (window.__updateScheduleSections) {
+                window.__updateScheduleSections();
+            }
 
             // Function to update user selects based on selected departments
             function updateUserSelects() {

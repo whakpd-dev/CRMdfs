@@ -34,6 +34,24 @@ class TaskRequest extends FormRequest
             $this->merge(['user_id' => auth()->id()]);
             $this->merge(['status' => 'created']);
         }
+
+        // Parse comma-separated month days into array of integers
+        if ($this->filled('month_days_text')) {
+            $raw = $this->input('month_days_text');
+            $parts = array_filter(array_map('trim', preg_split('/[\s,;]+/', $raw)));
+            $days = [];
+            foreach ($parts as $p) {
+                if (is_numeric($p)) {
+                    $v = (int) $p;
+                    if ($v >= 1 && $v <= 31) {
+                        $days[] = $v;
+                    }
+                }
+            }
+            $days = array_values(array_unique($days));
+            sort($days);
+            $this->merge(['month_days' => $days]);
+        }
     }
 
     /**
@@ -60,7 +78,17 @@ class TaskRequest extends FormRequest
             'files.*' => 'nullable|file',
             'subtasks' => 'nullable|array',
             'subtasks.*.title' => 'nullable|string',
+            // Scheduling fields
+            'mode' => 'nullable|in:every_n_days,on_specific_dates,on_month_days',
             'cycle' => 'nullable|integer',
+            'time' => 'nullable|date_format:H:i',
+            'month_days_text' => 'nullable|string',
+            'month_days' => 'nullable|array',
+            'month_days.*' => 'integer|min:1|max:31',
+            'dates' => 'nullable|array',
+            'dates.*.date' => 'nullable|date_format:Y-m-d',
+            'dates.*.time' => 'nullable|date_format:H:i',
+            'dates.*.selected' => 'nullable|boolean',
             'user_id' => 'nullable|exists:users,id',
         ];
     }
