@@ -32,6 +32,26 @@
                     dateFormat: 'd-m-Y H:i',
                     defaultHour: 18,
                     defaultMinute: 0,
+                    locale: {
+                        weekdays: {
+                            shorthand: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+                            longhand: ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота']
+                        },
+                        months: {
+                            shorthand: ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'],
+                            longhand: ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
+                        },
+                        firstDayOfWeek: 1,
+                        rangeSeparator: ' до ',
+                        weekAbbreviation: 'Нед',
+                        scrollTitle: 'Прокрутите для увеличения',
+                        toggleTitle: 'Нажмите для переключения',
+                        amPM: ['ДП', 'ПП'],
+                        yearAriaLabel: 'Год',
+                        monthAriaLabel: 'Месяц',
+                        hourAriaLabel: 'Час',
+                        minuteAriaLabel: 'Минута'
+                    }
                 });
             }
         });
