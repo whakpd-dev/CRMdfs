@@ -316,8 +316,41 @@ class EloquentTaskRepository implements TaskRepository
 
             // Get the filtered tasks with proper ordering
             if ($showCompleted) {
-                // For completed tasks, order by completed_at DESC to show latest completed first
-                $tasks = $query->orderBy('completed_at', 'desc')->get();
+                // Check if sorting by analytics status is requested
+                $sortColumn = $request->get('sort_column');
+                $sortDirection = $request->get('sort_direction', 'asc');
+                
+                if ($sortColumn === 'analytics_status') {
+                    // Get all tasks first, then sort by analytics status
+                    $tasks = $query->get();
+                    
+                    // Define analytics status sort order
+                    $statusOrder = [
+                        'В срок' => 1,
+                        'Отклонено' => 2,
+                        'Просроч. до 1 дня' => 3,
+                        'Просроч. > 1 дня' => 4,
+                        'N/A' => 5
+                    ];
+                    
+                    // Sort tasks by analytics status
+                    $tasks = $tasks->sort(function ($a, $b) use ($statusOrder, $sortDirection) {
+                        // Calculate analytics status for both tasks
+                        $statusA = $this->getAnalyticsStatus($a);
+                        $statusB = $this->getAnalyticsStatus($b);
+                        
+                        $orderA = $statusOrder[$statusA] ?? 999;
+                        $orderB = $statusOrder[$statusB] ?? 999;
+                        
+                        if ($sortDirection === 'desc') {
+                            return $orderB <=> $orderA;
+                        }
+                        return $orderA <=> $orderB;
+                    })->values();
+                } else {
+                    // For completed tasks, order by completed_at DESC to show latest completed first
+                    $tasks = $query->orderBy('completed_at', 'desc')->get();
+                }
             } else {
                 // For regular tasks, use default latest() ordering
                 $tasks = $query->latest()->get();
@@ -599,5 +632,28 @@ class EloquentTaskRepository implements TaskRepository
                 'error' => $e->getMessage()
             ];
         }
+    }
+
+    /**
+     * Calculate analytics status for a task based on AnalyticsService logic
+     */
+    private function getAnalyticsStatus(Task $task): string
+    {
+        if ($task->status === 'rejected') {
+            return 'Отклонено';
+        }
+        
+        if ($task->status === 'completed' && $task->completion_date && $task->completed_at) {
+            $diffSeconds = $task->completed_at->diffInSeconds($task->completion_date, false);
+            if ($diffSeconds >= 0) {
+                return 'В срок';
+            } elseif ($diffSeconds > -86400) { // less than 1 day overdue
+                return 'Просроч. до 1 дня';
+            } else {
+                return 'Просроч. > 1 дня';
+            }
+        }
+        
+        return 'N/A';
     }
 }

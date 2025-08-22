@@ -161,17 +161,73 @@
             }
         }
 
+        // Global variables for sorting - default to completed_at DESC
+        let currentSortColumn = 'completed_at';
+        let currentSortDirection = 'desc';
+
+        // Function to update sort icons
+        function updateSortIcons(activeColumn, direction) {
+            // Reset all icons to default state
+            $('.sort-icon').each(function() {
+                $(this).removeClass('text-primary').addClass('text-muted');
+                // Reset to default sort icon (rotated code icon with enhanced styling)
+                $(this).html(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(90)" style="opacity: 0.8; margin-left: 5px;"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>'
+                );
+            });
+
+            // Update active column icon
+            if (activeColumn) {
+                const activeIcon = $(`th[data-sort="${activeColumn}"] .sort-icon`);
+                activeIcon.removeClass('text-muted').addClass('text-primary');
+                if (direction === 'asc') {
+                    // Chevron up
+                    activeIcon.html(
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18,15 12,9 6,15"></polyline></svg>'
+                    );
+                } else {
+                    // Chevron down
+                    activeIcon.html(
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,9 12,15 18,9"></polyline></svg>'
+                    );
+                }
+            }
+        }
+
+        // Handle column sorting
+        $(document).on('click', '.sortable', function() {
+            const column = $(this).data('sort');
+
+            // Toggle direction if same column, otherwise start with asc
+            if (currentSortColumn === column) {
+                currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSortColumn = column;
+                currentSortDirection = 'asc';
+            }
+
+            // Update visual indicators
+            updateSortIcons(currentSortColumn, currentSortDirection);
+
+            // Reload tasks with new sorting
+            loadTasks();
+        });
+
         // Initialize - check URL parameters and load tasks
         checkUrlForCompleted();
+        // Set initial sort icons for default sorting
+        updateSortIcons(currentSortColumn, currentSortDirection);
         loadTasks();
+
         // Function to load tasks
         function loadTasks() {
-            // Collect filter values
             const filterData = {
                 department_id: $('#department_id').val(),
                 responsible_id: $('#responsible_id').val(),
                 user_id: $('#user_id').val(),
-                showCompleted: $('#show_completed').is(':checked')
+                showCompleted: $('#show_completed').is(':checked'),
+                sort_column: currentSortColumn,
+                sort_direction: currentSortDirection
             };
 
             // Adjust view based on show_completed
@@ -301,7 +357,9 @@
                     // Restore original header texts
                     const header = wrapper.querySelector('.kanban-column-header h5');
                     if (header) {
-                        const headerTexts = ['Создано', 'В работе', 'Проверка', 'Ожидание после решения', 'Отклонено'];
+                        const headerTexts = ['Создано', 'В работе', 'Проверка',
+                            'Ожидание после решения', 'Отклонено'
+                        ];
                         if (index < headerTexts.length) {
                             header.textContent = headerTexts[index];
                         }
