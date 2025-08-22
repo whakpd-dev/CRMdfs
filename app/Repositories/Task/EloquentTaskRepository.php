@@ -314,8 +314,14 @@ class EloquentTaskRepository implements TaskRepository
             }
             // For admins, no department filtering (they see all tasks)
 
-            // Get the filtered tasks
-            $tasks = $query->latest()->get();
+            // Get the filtered tasks with proper ordering
+            if ($showCompleted) {
+                // For completed tasks, order by completed_at DESC to show latest completed first
+                $tasks = $query->orderBy('completed_at', 'desc')->get();
+            } else {
+                // For regular tasks, use default latest() ordering
+                $tasks = $query->latest()->get();
+            }
 
             // Check if user has permission to complete tasks
             $accessSettingService = app(\App\Services\AccessSettingService::class);
