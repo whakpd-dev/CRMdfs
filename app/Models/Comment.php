@@ -17,7 +17,12 @@ class Comment extends Model implements HasMedia
         'content',
         'user_id',
         'commentable_id',
-        'commentable_type'
+        'commentable_type',
+        'edited_at'
+    ];
+
+    protected $casts = [
+        'edited_at' => 'datetime',
     ];
 
     /**

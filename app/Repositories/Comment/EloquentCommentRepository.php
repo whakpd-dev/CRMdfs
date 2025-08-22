@@ -53,6 +53,26 @@ class EloquentCommentRepository implements CommentRepository
     }
 
     /**
+     * Update a comment
+     */
+    public function update($id, $content)
+    {
+        $comment = Comment::findOrFail($id);
+
+        // Check if the user is authorized to edit this comment
+        if (Auth::id() !== $comment->user_id) {
+            return false;
+        }
+
+        $comment->update([
+            'content' => $content,
+            'edited_at' => now()
+        ]);
+
+        return $comment->fresh(['user']);
+    }
+
+    /**
      * Delete a comment
      */
     public function destroy($id)

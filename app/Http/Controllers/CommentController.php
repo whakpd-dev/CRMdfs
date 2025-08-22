@@ -79,6 +79,44 @@ class CommentController extends Controller
     }
 
     /**
+     * Update the specified comment in storage.
+     */
+    public function update(Request $request, $id)
+    {
+        $request->validate([
+            'content' => 'required|string'
+        ]);
+
+        $comment = $this->commentRepository->update($id, $request->content);
+
+        if ($comment) {
+            // Load media for the updated comment
+            $media = $comment->getMedia('comment_attachments')->map(function ($item) {
+                return [
+                    'id' => $item->id,
+                    'file_name' => $item->file_name,
+                    'mime_type' => $item->mime_type,
+                    'size' => $item->size,
+                    'url' => $item->getUrl(),
+                    'is_image' => str_starts_with($item->mime_type, 'image/')
+                ];
+            });
+
+            return response()->json([
+                'success' => true,
+                'comment' => $comment,
+                'media' => $media,
+                'message' => 'Комментарий успешно обновлен'
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Не удалось обновить комментарий'
+        ], 403);
+    }
+
+    /**
      * Remove the specified comment from storage.
      */
     public function destroy($id)

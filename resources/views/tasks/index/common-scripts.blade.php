@@ -411,13 +411,40 @@
                             mediaHtml += '</div>';
                         }
 
+                        // Check if comment was edited
+                        let editedLabel = '';
+                        if (comment.edited_at) {
+                            editedLabel = `<small class="text-muted ms-2">(изменено ${new Date(comment.edited_at).toLocaleString()})</small>`;
+                        }
+
+                        // Show edit button only for comment author
+                        let editButton = '';
+                        if (comment.user.id === currentUserId) {
+                            editButton = `<button class="btn btn-sm btn-link text-muted p-0 ms-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
+                        }
+
                         return `
-                            <div class="comment-item mb-2 p-2" style="background-color: #f8f9fa; border-radius: 8px;">
-                                <div class="d-flex justify-content-between">
-                                    <strong>${comment.user.name}</strong>
-                                    <small class="text-muted">${new Date(comment.created_at).toLocaleString()}</small>
+                            <div class="comment-item mb-2 p-2" style="background-color: #f8f9fa; border-radius: 8px;" data-comment-id="${comment.id}">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="d-flex align-items-center">
+                                        <strong>${comment.user.name}</strong>
+                                        ${editButton}
+                                    </div>
+                                    <div class="d-flex flex-column align-items-end">
+                                        <small class="text-muted">${new Date(comment.created_at).toLocaleString()}</small>
+                                        ${editedLabel}
+                                    </div>
                                 </div>
-                                <p class="mb-0 mt-1">${comment.content}</p>
+                                <div class="comment-content mt-1">
+                                    <div class="comment-text">${comment.content}</div>
+                                    <div class="comment-edit-form d-none">
+                                        <textarea class="form-control mb-2 tinymce2 comment-edit-textarea" id="subtask-comment-edit-${comment.id}">${comment.content}</textarea>
+                                        <div class="d-flex">
+                                            <button class="btn btn-sm btn-primary save-comment-btn mr-2">Сохранить</button>
+                                            <button class="btn btn-sm btn-secondary cancel-edit-btn">Отмена</button>
+                                        </div>
+                                    </div>
+                                </div>
                                 ${mediaHtml}
                             </div>`;
                     }).join('');
