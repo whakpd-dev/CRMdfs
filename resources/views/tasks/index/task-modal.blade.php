@@ -103,7 +103,7 @@
                                 </div>
 
                                 <div class="mb-3 task-modal-list-item">
-                                    <p class="text-muted mb-0">Соисполнитель:</p>
+                                    <p class="text-muted mb-0">Наблюдатели:</p>
                                     <p id="task-executor" class="mb-0"></p>
                                 </div>
 
@@ -122,7 +122,8 @@
                                     <p id="task-completed-at" class="mb-0"></p>
                                 </div>
 
-                                <div class="mb-3 task-modal-list-item d-none" id="task-waiting-after-resolution-at-wrapper">
+                                <div class="mb-3 task-modal-list-item d-none"
+                                    id="task-waiting-after-resolution-at-wrapper">
                                     <p class="text-muted mb-0">Отправлено в ожидание:</p>
                                     <p id="task-waiting-after-resolution-at" class="mb-0"></p>
                                 </div>

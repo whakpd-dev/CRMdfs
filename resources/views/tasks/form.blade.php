@@ -91,7 +91,7 @@
                                 @include('form-inputs.user-select', [
                                     'users' => $users,
                                     'inputId' => 'executor_id',
-                                    'label' => 'Соисполнитель',
+                                    'label' => 'Наблюдатели',
                                     'attrName' => 'executor_id',
                                     'attrValue' => isset($task)
                                         ? $task->executor_id
