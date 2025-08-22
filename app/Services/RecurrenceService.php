@@ -29,17 +29,20 @@ class RecurrenceService
 
         switch ($mode) {
             case 'on_specific_dates':
-                // schedule_dates.run_at stored in UTC; compare to now in UTC
-                $nowUtc = CarbonImmutable::now('UTC');
+                // schedule_dates.run_at stored in UTC, but we need to respect schedule timezone for comparison
                 $dates = $schedule->scheduleDates()->where('selected', true)->orderBy('run_at')->get();
                 foreach ($dates as $date) {
+                    // Convert stored UTC time to schedule timezone for comparison
                     if ($date->run_at instanceof Carbon) {
-                        $runAtUtc = $date->run_at->copy()->setTimezone('UTC');
+                        $runAtTz = $date->run_at->copy()->setTimezone($tz);
                     } else {
-                        $runAtUtc = CarbonImmutable::parse($date->run_at, 'UTC');
+                        $runAtTz = CarbonImmutable::parse($date->run_at, 'UTC')->setTimezone($tz);
                     }
-                    if ($runAtUtc->lessThanOrEqualTo($nowUtc)) {
-                        $occurrences[] = Carbon::parse($runAtUtc)->utc();
+                    
+                    // Compare in schedule timezone
+                    if ($runAtTz->lessThanOrEqualTo($nowTz)) {
+                        // Store as UTC for consistency
+                        $occurrences[] = Carbon::parse($runAtTz)->utc();
                         if ($latestOnly) {
                             // continue collecting to get the last; will slice later
                         }
@@ -83,14 +86,17 @@ class RecurrenceService
                     return [];
                 }
 
+                // Use schedule.time if available, otherwise default time
+                $time = $schedule->time ?: config('scheduling.default_time', '09:00');
+                $hour = (int) substr($time, 0, 2);
+                $minute = (int) substr($time, 3, 2);
+
                 // Baseline: last scheduled_for (in tz) or template created_at (in tz)
                 $last = $this->latestScheduledFor($schedule);
                 $baseline = $last ? CarbonImmutable::parse($last)->setTimezone($tz) : $schedule->task->created_at->copy()->setTimezone($tz);
 
-                // Keep the original time-of-day from baseline
-                $timeOfDay = [$baseline->hour, $baseline->minute, $baseline->second];
-
-                $next = $baseline->addDays($cycle)->setTime($timeOfDay[0], $timeOfDay[1], $timeOfDay[2]);
+                // Start from the day after baseline, with the scheduled time in the schedule's timezone
+                $next = $baseline->addDays($cycle)->setTime($hour, $minute, 0);
                 while ($next->lessThanOrEqualTo($nowTz)) {
                     $occurrences[] = Carbon::parse($next)->utc();
                     if ($latestOnly) {
