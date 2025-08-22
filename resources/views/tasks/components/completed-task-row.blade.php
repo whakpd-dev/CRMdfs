@@ -1,3 +1,30 @@
+@php
+    // Calculate Analytics Status based on AnalyticsService logic
+    $analyticsStatus = 'N/A';
+    $analyticsClass = 'text-secondary';
+
+    if ($task->status === 'rejected') {
+        $analyticsStatus = 'Отклонено';
+        $analyticsClass = 'text-danger';
+    } elseif ($task->status === 'completed' && $task->completion_date && $task->completed_at) {
+        $diffSeconds = $task->completed_at->diffInSeconds($task->completion_date, false);
+        if ($diffSeconds >= 0) {
+            $analyticsStatus = 'В срок';
+            $analyticsClass = 'text-success';
+        } elseif ($diffSeconds > -86400) {
+            // less than 1 day overdue
+            $analyticsStatus = 'Просроч. до 1 дня';
+            $analyticsClass = 'text-warning';
+        } else {
+            $analyticsStatus = 'Просроч. > 1 дня';
+            $analyticsClass = 'text-danger';
+        }
+    }
+
+    // Format dates in Omsk timezone (Asia/Omsk is UTC+6)
+    $omskTimezone = 'Asia/Omsk';
+@endphp
+
 <tr class="completed-task-row" data-id="{{ $task->id }}" data-status="{{ $task->status }}">
     <td>
         <div class="d-flex align-items-center">
@@ -10,6 +37,12 @@
         </div>
     </td>
     <td>
+        {{ $task->completion_date ? $task->completion_date->setTimezone($omskTimezone)->format('d.m.Y H:i') : 'N/A' }}
+    </td>
+    <td>
+        {{ $task->completed_at ? $task->completed_at->setTimezone($omskTimezone)->format('d.m.Y H:i') : 'N/A' }}
+    </td>
+    <td>
         @if ($task->departments->count() > 0)
             @foreach ($task->departments as $department)
                 <span class="badge badge-light mr-1">{{ $department->name }}</span>
@@ -18,7 +51,10 @@
             -
         @endif
     </td>
-    <td>{{ $task->completed_at ? $task->completed_at->format('d.m.Y') : '-' }}</td>
+    <td>
+        <span class="{{ $analyticsClass }}">{{ $analyticsStatus }}</span>
+    </td>
+    <td>{{ $task->completed_at ? $task->completed_at->setTimezone($omskTimezone)->format('d.m.Y') : '-' }}</td>
     <td>{{ $task->responsible ? $task->responsible->name . ' ' . $task->responsible->surname . ' ' . $task->responsible->position : '-' }}
     </td>
     <td>{{ $task->user ? $task->user->name . ' ' . $task->user->surname . ' ' . $task->user->position : '-' }}</td>
