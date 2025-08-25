@@ -212,8 +212,11 @@
                 }
 
                 // Description
-                $('#task-description').html(response.description ? response
-                    .description : '<em>Описание отсутствует</em>');
+                let description = response.description ? response.description : '<em>Описание отсутствует</em>';
+                if (response.description) {
+                    description = description.replace(/\.\.\/storage/g, 'storage');
+                }
+                $('#task-description').html(description);
 
                 // Load task files
                 loadTaskFiles(taskId);
