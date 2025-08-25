@@ -14,8 +14,8 @@
     <td class="text-center bg-primary-subtle">{{ $row['open_ok_pct'] }}%</td>
     <td class="text-center bg-danger-subtle">{{ $row['open_overdue_qty'] }}</td>
     <td class="text-center bg-danger-subtle">{{ $row['open_overdue_pct'] }}%</td>
-    <td class="text-center bg-danger-subtle">{{ $row['rejected_qty'] }}</td>
-    <td class="text-center bg-danger-subtle">{{ $row['rejected_pct'] }}%</td>
+    <td class="text-center bg-danger-2-subtle">{{ $row['rejected_qty'] }}</td>
+    <td class="text-center bg-danger-2-subtle">{{ $row['rejected_pct'] }}%</td>
     <td class="text-center bg-warning-subtle">{{ $row['waiting_after_resolution_qty'] }}</td>
     <td class="text-center bg-warning-subtle">{{ $row['waiting_after_resolution_pct'] }}%</td>
 </tr>

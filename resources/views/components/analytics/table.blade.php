@@ -10,7 +10,7 @@
             <th colspan="6" class="text-center">Выполнено задач</th>
             <th rowspan="2" colspan="2" class="text-center bg-primary-subtle">Открытые без проср.</th>
             <th rowspan="2" colspan="2" class="text-center bg-danger-subtle">Открытые с проср.</th>
-            <th rowspan="2" colspan="2" class="text-center bg-danger-subtle">Отклонено</th>
+            <th rowspan="2" colspan="2" class="text-center bg-danger-2-subtle">Отклонено</th>
             <th rowspan="2" colspan="2" class="text-center bg-warning-subtle">Ожидание после решения</th>
         </tr>
         <tr>

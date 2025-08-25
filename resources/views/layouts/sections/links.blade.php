@@ -49,4 +49,8 @@
     .bg-danger-subtle {
         background: #dc35451a;
     }
+
+    .bg-danger-2-subtle {
+        background: #fd7e141a;
+    }
 </style>
