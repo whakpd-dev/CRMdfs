@@ -10,6 +10,7 @@ use App\Models\Subtask;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\ScheduleConfigValidator;
+use App\Services\HtmlStorageUrlNormalizer;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
@@ -68,6 +69,12 @@ class EloquentTaskRepository implements TaskRepository
             $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
         }
 
+        // Normalize HTML content for description and subtasks' titles
+        $normalizer = app(HtmlStorageUrlNormalizer::class);
+        if (!empty($data['description'])) {
+            $data['description'] = $normalizer->normalize($data['description']);
+        }
+
         // Remove files from $data before creating the Task, as they are not fillable
         $files = $data['files'] ?? [];
         unset($data['files']);
@@ -77,6 +84,14 @@ class EloquentTaskRepository implements TaskRepository
 
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
+
+        if (!empty($subtasks)) {
+            foreach ($subtasks as $i => $subtask) {
+                if (isset($subtask['title']) && is_string($subtask['title']) && $subtask['title'] !== '') {
+                    $subtasks[$i]['title'] = $normalizer->normalize($subtask['title']);
+                }
+            }
+        }
 
         // Extract scheduling fields from data and remove from Task mass-assignment
         $scheduleInput = [
@@ -154,6 +169,12 @@ class EloquentTaskRepository implements TaskRepository
             $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
         }
 
+        // Normalize HTML content for description and subtasks' titles
+        $normalizer = app(HtmlStorageUrlNormalizer::class);
+        if (!empty($data['description'])) {
+            $data['description'] = $normalizer->normalize($data['description']);
+        }
+
         // Extract non-task fields before updating the task
         $files = $data['files'] ?? [];
         unset($data['files']);
@@ -163,6 +184,14 @@ class EloquentTaskRepository implements TaskRepository
 
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
+
+        if (!empty($subtasks)) {
+            foreach ($subtasks as $i => $subtask) {
+                if (isset($subtask['title']) && is_string($subtask['title']) && $subtask['title'] !== '') {
+                    $subtasks[$i]['title'] = $normalizer->normalize($subtask['title']);
+                }
+            }
+        }
 
         // Extract scheduling fields and remove from Task mass-assignment
         $scheduleInput = [
