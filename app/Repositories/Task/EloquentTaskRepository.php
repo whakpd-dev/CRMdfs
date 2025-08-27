@@ -668,7 +668,7 @@ class EloquentTaskRepository implements TaskRepository
      */
     private function getAnalyticsStatus(Task $task): string
     {
-        if ($task->status === 'rejected') {
+        if ($task->status === 'rejected' || ($task->status === 'completed' && $task->rejected_at)) {
             return 'Отклонено';
         }
         

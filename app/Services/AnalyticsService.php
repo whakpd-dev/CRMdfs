@@ -51,6 +51,13 @@ class AnalyticsService
             $completedAt = $task->completed_at;
             $now = Carbon::now();
             $status = $task->status;
+            $wasRejected = (bool) $task->rejected_at;
+
+            // Completed tasks that were previously rejected count as 'rejected' only
+            if ($status === 'completed' && $wasRejected) {
+                $row['rejected_qty']++;
+                continue;
+            }
 
             // Additional categorical counters
             if ($status === 'rejected') {
