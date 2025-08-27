@@ -3,7 +3,7 @@
     $analyticsStatus = 'N/A';
     $analyticsClass = 'text-secondary';
 
-    if ($task->status === 'rejected') {
+    if ($task->status === 'rejected' || ($task->status === 'completed' && $task->rejected_at)) {
         $analyticsStatus = 'Отклонено';
         $analyticsClass = 'text-danger';
     } elseif ($task->status === 'completed' && $task->completion_date && $task->completed_at) {
