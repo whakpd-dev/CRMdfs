@@ -214,7 +214,7 @@ class TaskController extends Controller
     {
         try {
             // Return task with relationships loaded
-            $task->load(['responsible', 'executor', 'departments', 'subtasks', 'user']);
+            $task->load(['responsible', 'observers', 'departments', 'subtasks', 'user']);
 
             $currentUser = User::find(auth()->id());
             $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
@@ -333,6 +333,96 @@ class TaskController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Ошибка при загрузке файлов: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Get users from the same department as the current responsible user
+     */
+    public function getDepartmentUsers(Task $task)
+    {
+        try {
+            $responsible = $task->responsible;
+            if (!$responsible) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'У задачи нет ответственного'
+                ], 400);
+            }
+
+            // Get users from the same departments as the responsible user
+            $users = User::whereHas('departments', function ($query) use ($responsible) {
+                $query->whereIn('department_id', $responsible->departments->pluck('id'));
+            })->where('id', '!=', $responsible->id)->get(['id', 'name']);
+
+            return response()->json([
+                'success' => true,
+                'users' => $users
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при загрузке пользователей: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Delegate task to a new responsible user
+     */
+    public function delegate(Request $request, Task $task)
+    {
+        try {
+            $request->validate([
+                'new_responsible_id' => 'required|exists:users,id'
+            ]);
+
+            $newResponsible = User::find($request->new_responsible_id);
+            $currentResponsible = $task->responsible;
+
+            if (!$currentResponsible) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'У задачи нет текущего ответственного'
+                ], 400);
+            }
+
+            // Check if new responsible is from the same department
+            $currentDepartmentIds = $currentResponsible->departments->pluck('id');
+            $newDepartmentIds = $newResponsible->departments->pluck('id');
+            
+            if ($currentDepartmentIds->intersect($newDepartmentIds)->isEmpty()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'User must belong to the same department.'
+                ], 400);
+            }
+
+            // Update responsible
+            $task->responsible_id = $newResponsible->id;
+            $task->save();
+
+            // Add current responsible to observers if not already there
+            if (!$task->observers()->where('user_id', $currentResponsible->id)->exists()) {
+                $task->observers()->attach($currentResponsible->id);
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Задача успешно делегирована',
+                'new_responsible' => $newResponsible->name
+            ]);
+        } catch (ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка валидации',
+                'errors' => $e->errors()
+            ], 422);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при делегировании задачи: ' . $e->getMessage()
             ], 500);
         }
     }

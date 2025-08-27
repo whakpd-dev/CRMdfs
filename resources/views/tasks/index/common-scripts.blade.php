@@ -189,10 +189,14 @@
                     .responsible.surname + ' ' + (response.responsible.position ?? '')) : 'Не назначен';
                 $('#task-responsible').text(responsible);
 
-                // Executor
-                let executor = response.executor ? (response.executor.name + ' ' + response
-                    .executor.surname + ' ' + (response.executor.position ?? '')) : 'Не назначен';
-                $('#task-executor').text(executor);
+                // Observers (replacing executor)
+                let observers = 'Не назначены';
+                if (response.observers && response.observers.length > 0) {
+                    observers = response.observers.map(observer => 
+                        observer.name + ' ' + observer.surname + ' ' + (observer.position ?? '')
+                    ).join(', ');
+                }
+                $('#task-executor').text(observers);
 
                 // Creator
                 let creator = response.user ? (response.user.name + ' ' + response.user.surname + ' ' +
@@ -500,4 +504,117 @@
             }
         });
     }
+
+    // Task delegation functionality
+    $(document).on('click', '#change-responsible-btn', function() {
+        const taskId = $('#task-title').data('task-id');
+        
+        // Load department users for delegation
+        $.ajax({
+            url: "{{ route('tasks.department-users', ':id') }}".replace(':id', taskId),
+            method: 'GET',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    const select = $('#new-responsible-select');
+                    
+                    // Destroy existing Select2 if it exists
+                    if (select.hasClass('select2-hidden-accessible')) {
+                        select.select2('destroy');
+                    }
+                    
+                    select.empty();
+                    select.append('<option value="">Выберите пользователя...</option>');
+                    
+                    response.users.forEach(user => {
+                        select.append(`<option value="${user.id}">${user.name}</option>`);
+                    });
+                    
+                    // Initialize Select2
+                    select.select2({
+                        dropdownParent: $('#taskDelegationModal'),
+                        placeholder: 'Выберите пользователя...',
+                        allowClear: true,
+                        width: '100%'
+                    });
+                    
+                    $('#delegation-error').addClass('d-none');
+                    $('#taskDelegationModal').modal('show');
+                } else {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'error',
+                        title: response.message,
+                        showConfirmButton: false,
+                        timer: 3000
+                    });
+                }
+            },
+            error: function(error) {
+                console.error('Error loading department users:', error);
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'error',
+                    title: 'Ошибка при загрузке пользователей',
+                    showConfirmButton: false,
+                    timer: 3000
+                });
+            }
+        });
+    });
+
+    // Confirm delegation
+    $(document).on('click', '#confirm-delegation-btn', function() {
+        const taskId = $('#task-title').data('task-id');
+        const newResponsibleId = $('#new-responsible-select').val();
+        
+        if (!newResponsibleId) {
+            $('#delegation-error').removeClass('d-none').text('Пожалуйста, выберите пользователя');
+            return;
+        }
+        
+        $.ajax({
+            url: "{{ route('tasks.delegate', ':id') }}".replace(':id', taskId),
+            method: 'POST',
+            data: {
+                _token: '{{ csrf_token() }}',
+                new_responsible_id: newResponsibleId
+            },
+            success: function(response) {
+                if (response.success) {
+                    $('#taskDelegationModal').modal('hide');
+                    
+                    // Update the responsible field in the modal
+                    $('#task-responsible').text(response.new_responsible);
+                    
+                    // Refresh the task modal to show updated observers
+                    openAndPopulateTaskModal(taskId);
+                    
+                    // Show success message
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: response.message,
+                        showConfirmButton: false,
+                        timer: 3000
+                    });
+                } else {
+                    $('#delegation-error').removeClass('d-none').text(response.message);
+                }
+            },
+            error: function(error) {
+                console.error('Error delegating task:', error);
+                let errorMessage = 'Ошибка при делегировании задачи';
+                if (error.responseJSON && error.responseJSON.message) {
+                    errorMessage = error.responseJSON.message;
+                }
+                $('#delegation-error').removeClass('d-none').text(errorMessage);
+            }
+        });
+    });
 </script>

@@ -75,9 +75,17 @@ class Task extends Model implements HasMedia
         return $this->belongsTo(User::class, 'responsible_id');
     }
 
+    /**
+     * @deprecated Use observers() relationship instead
+     */
     public function executor()
     {
         return $this->belongsTo(User::class, 'executor_id');
+    }
+
+    public function observers()
+    {
+        return $this->belongsToMany(User::class, 'task_observers', 'task_id', 'user_id')->withTimestamps();
     }
 
     public function subtasks()

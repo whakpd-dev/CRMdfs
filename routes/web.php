@@ -77,6 +77,8 @@ Route::middleware(['auth'])
         Route::get('tasks/get-cycling-tasks', [TaskController::class, 'getCyclingTasks'])->name('tasks.get-cycling-tasks');
         Route::delete('tasks/schedule/{scheduleId}', [TaskController::class, 'deleteSchedule'])->name('tasks.schedule.delete');
         Route::get('tasks/{task}/files', [TaskController::class, 'getTaskFiles'])->name('tasks.files');
+        Route::get('tasks/{task}/department-users', [TaskController::class, 'getDepartmentUsers'])->name('tasks.department-users');
+        Route::post('tasks/{task}/delegate', [TaskController::class, 'delegate'])->name('tasks.delegate');
         Route::resource('tasks', TaskController::class);
 
         // TinyMCE Editor uploads

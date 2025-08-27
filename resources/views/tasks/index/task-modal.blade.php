@@ -98,8 +98,16 @@
                                 </div>
 
                                 <div class="mb-3 task-modal-list-item">
-                                    <p class="text-muted mb-0">Ответственный:</p>
-                                    <p id="task-responsible" class="mb-0"></p>
+                                    <div class="d-flex justify-content-between align-items-center flex-grow-1">
+                                        <div>
+                                            <p class="text-muted mb-0">Ответственный:</p>
+                                            <p id="task-responsible" class="mb-0"></p>
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                            id="change-responsible-btn">
+                                            Изменить
+                                        </button>
+                                    </div>
                                 </div>
 
                                 <div class="mb-3 task-modal-list-item">
@@ -162,6 +170,37 @@
                         </div>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Task Delegation Modal -->
+<div class="modal fade" id="taskDelegationModal" tabindex="-1" role="dialog"
+    aria-labelledby="taskDelegationModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content" style="border-radius: 20px">
+            <div class="modal-header">
+                <h5 class="modal-title" id="taskDelegationModalLabel">Делегировать задачу</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="new-responsible-select">Выберите нового ответственного:</label>
+                    <select class="form-control select2" id="new-responsible-select" style="width: 100%;">
+                        <option value="">Загрузка...</option>
+                    </select>
+                </div>
+                <div class="alert alert-info">
+                    <small>Текущий ответственный будет автоматически добавлен в наблюдатели.</small>
+                </div>
+                <div id="delegation-error" class="alert alert-danger d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="confirm-delegation-btn">Делегировать</button>
             </div>
         </div>
     </div>

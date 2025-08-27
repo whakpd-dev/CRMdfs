@@ -15,10 +15,10 @@
             const commentText = commentItem.find('.comment-text');
             const editForm = commentItem.find('.comment-edit-form');
             const textarea = editForm.find('.comment-edit-textarea');
-            
+
             commentText.addClass('d-none');
             editForm.removeClass('d-none');
-            
+
             // Initialize TinyMCE for the edit textarea
             if (typeof tinymce !== 'undefined') {
                 tinymce.init({
@@ -32,10 +32,18 @@
                     plugins: 'lists link image paste code table colorpicker textcolor contextmenu',
                     toolbar: 'bold italic | formatselect | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | undo redo | forecolor backcolor',
                     formats: {
-                        h1: { block: 'h1' },
-                        h2: { block: 'h2' },
-                        h3: { block: 'h3' },
-                        p: { block: 'p' }
+                        h1: {
+                            block: 'h1'
+                        },
+                        h2: {
+                            block: 'h2'
+                        },
+                        h3: {
+                            block: 'h3'
+                        },
+                        p: {
+                            block: 'p'
+                        }
                     },
                     format_tags: 'Paragraph=p;Header 1=h1;Header 2=h2;Header 3=h3',
                     paste_data_images: true,
@@ -63,7 +71,8 @@
                                 success(json.location);
                                 setTimeout(function() {
                                     if (window.__wrapEditorImages) {
-                                        window.__wrapEditorImages(tinymce.get(textarea.attr('id')));
+                                        window.__wrapEditorImages(tinymce.get(
+                                            textarea.attr('id')));
                                     }
                                 }, 100);
                             } catch (err) {
@@ -91,8 +100,9 @@
                                     img.style.width = 'auto';
                                     img.style.height = 'auto';
                                     img.style.cursor = 'zoom-in';
-                                    
-                                    if (!img.closest('a') && img.src && !img.src.startsWith('blob:')) {
+
+                                    if (!img.closest('a') && img.src && !img.src
+                                        .startsWith('blob:')) {
                                         var a = ed.getDoc().createElement('a');
                                         a.href = img.src;
                                         a.target = '_blank';
@@ -102,11 +112,12 @@
                                     }
                                 });
                             } catch (e) {
-                                /* noop */ }
+                                /* noop */
+                            }
                         }
 
                         window.__wrapEditorImages = wrapImagesInLinks;
-                        
+
                         editor.on('keydown', function(e) {
                             if (e.keyCode == 9) { // tab pressed
                                 if (e.shiftKey) {
@@ -118,12 +129,12 @@
                                 return false;
                             }
                         });
-                        
+
                         // Apply image wrapping when content is loaded
                         editor.on('init', function() {
                             wrapImagesInLinks(editor);
                         });
-                        
+
                         // Apply image wrapping when content changes
                         editor.on('NodeChange', function() {
                             wrapImagesInLinks(editor);
@@ -138,7 +149,7 @@
             const commentText = commentItem.find('.comment-text');
             const editForm = commentItem.find('.comment-edit-form');
             const textarea = editForm.find('.comment-edit-textarea');
-            
+
             // Destroy TinyMCE instance if it exists
             if (typeof tinymce !== 'undefined') {
                 const editorId = textarea.attr('id');
@@ -147,7 +158,7 @@
                     editor.destroy();
                 }
             }
-            
+
             editForm.addClass('d-none');
             commentText.removeClass('d-none');
         });
@@ -157,7 +168,7 @@
             const commentId = commentItem.data('comment-id');
             const textarea = commentItem.find('.comment-edit-textarea');
             const editorId = textarea.attr('id');
-            
+
             // Get content from TinyMCE editor or fallback to textarea
             let newContent = '';
             if (typeof tinymce !== 'undefined') {
@@ -170,7 +181,7 @@
             } else {
                 newContent = textarea.val().trim();
             }
-            
+
             if (!newContent) {
                 alert('Комментарий не может быть пустым');
                 return;
@@ -190,16 +201,20 @@
                     if (response.success) {
                         // Update the comment text
                         commentItem.find('.comment-text').html(response.comment.content);
-                        
+
                         // Update or add edited label
-                        const editedLabel = `<small class="text-muted ml-2">(изменено ${new Date(response.comment.edited_at).toLocaleString()})</small>`;
-                        const existingLabel = commentItem.find('.d-flex.flex-column.align-items-end small:contains("изменено")');
+                        const editedLabel =
+                            `<small class="text-muted ml-2">(изменено ${new Date(response.comment.edited_at).toLocaleString()})</small>`;
+                        const existingLabel = commentItem.find(
+                            '.d-flex.flex-column.align-items-end small:contains("изменено")'
+                        );
                         if (existingLabel.length) {
                             existingLabel.replaceWith(editedLabel);
                         } else {
-                            commentItem.find('.d-flex.flex-column.align-items-end').append(editedLabel);
+                            commentItem.find('.d-flex.flex-column.align-items-end').append(
+                                editedLabel);
                         }
-                        
+
                         // Destroy TinyMCE instance
                         const textarea = commentItem.find('.comment-edit-textarea');
                         const editorId = textarea.attr('id');
@@ -209,11 +224,11 @@
                                 editor.destroy();
                             }
                         }
-                        
+
                         // Hide edit form and show comment text
                         commentItem.find('.comment-edit-form').addClass('d-none');
                         commentItem.find('.comment-text').removeClass('d-none');
-                        
+
                         // Show success message
                         Swal.fire({
                             icon: 'success',
@@ -237,7 +252,8 @@
                 },
                 complete: function() {
                     // Reset button state
-                    commentItem.find('.save-comment-btn').prop('disabled', false).text('Сохранить');
+                    commentItem.find('.save-comment-btn').prop('disabled', false).text(
+                        'Сохранить');
                 }
             });
         });
@@ -410,13 +426,15 @@
                             // Check if comment was edited
                             let editedLabel = '';
                             if (comment.edited_at) {
-                                editedLabel = `<small class="text-muted ms-2">(изменено ${new Date(comment.edited_at).toLocaleString()})</small>`;
+                                editedLabel =
+                                    `<small class="text-muted ms-2">(изменено ${new Date(comment.edited_at).toLocaleString()})</small>`;
                             }
 
                             // Show edit button only for comment author
                             let editButton = '';
                             if (comment.user.id === currentUserId) {
-                                editButton = `<button class="btn btn-sm btn-link text-muted p-0 ms-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
+                                editButton =
+                                    `<button class="btn btn-sm btn-link text-muted p-0 ms-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
                             }
 
                             return `
@@ -562,7 +580,8 @@
                                     success(json.location);
                                     setTimeout(function() {
                                         if (window.__wrapEditorImages) {
-                                            window.__wrapEditorImages(tinymce.activeEditor);
+                                            window.__wrapEditorImages(tinymce
+                                                .activeEditor);
                                         }
                                     }, 100);
                                 } catch (err) {
@@ -571,7 +590,8 @@
                             };
                             xhr.onerror = function() {
                                 failure(
-                                    'Image upload failed due to a XHR Transport error.');
+                                    'Image upload failed due to a XHR Transport error.'
+                                );
                             };
                             var formData = new FormData();
                             formData.append('file', blobInfo.blob(), blobInfo.filename());
@@ -591,8 +611,9 @@
                                         img.style.width = 'auto';
                                         img.style.height = 'auto';
                                         img.style.cursor = 'zoom-in';
-                                        
-                                        if (!img.closest('a') && img.src && !img.src.startsWith('blob:')) {
+
+                                        if (!img.closest('a') && img.src && !img.src
+                                            .startsWith('blob:')) {
                                             var a = ed.getDoc().createElement('a');
                                             a.href = img.src;
                                             a.target = '_blank';
@@ -602,7 +623,8 @@
                                         }
                                     });
                                 } catch (e) {
-                                    /* noop */ }
+                                    /* noop */
+                                }
                             }
 
                             window.__wrapEditorImages = wrapImagesInLinks;
@@ -791,7 +813,7 @@
                                 var xhr = new XMLHttpRequest();
                                 xhr.open('POST', '{{ route('editor.images.upload') }}');
                                 xhr.setRequestHeader('X-CSRF-TOKEN',
-                                '{{ csrf_token() }}');
+                                    '{{ csrf_token() }}');
                                 xhr.upload.onprogress = function(e) {
                                     if (e.lengthComputable && progress) {
                                         progress(e.loaded / e.total * 100);
@@ -807,7 +829,7 @@
                                         if (!json || typeof json.location !==
                                             'string') {
                                             failure('Invalid JSON: ' + xhr
-                                            .responseText);
+                                                .responseText);
                                             return;
                                         }
                                         success(json.location);
@@ -823,11 +845,12 @@
                                 };
                                 xhr.onerror = function() {
                                     failure(
-                                        'Image upload failed due to a XHR Transport error.');
+                                        'Image upload failed due to a XHR Transport error.'
+                                    );
                                 };
                                 var formData = new FormData();
                                 formData.append('file', blobInfo.blob(), blobInfo
-                                .filename());
+                                    .filename());
                                 xhr.send(formData);
                             },
                             content_style: 'img{max-width:100%;max-height:200px;width:auto;height:auto;cursor:zoom-in;} a{word-break:break-word;}',
@@ -844,8 +867,9 @@
                                             img.style.width = 'auto';
                                             img.style.height = 'auto';
                                             img.style.cursor = 'zoom-in';
-                                            
-                                            if (!img.closest('a') && img.src && !img.src.startsWith('blob:')) {
+
+                                            if (!img.closest('a') && img.src && !img
+                                                .src.startsWith('blob:')) {
                                                 var a = ed.getDoc().createElement(
                                                     'a');
                                                 a.href = img.src;
@@ -856,7 +880,8 @@
                                             }
                                         });
                                     } catch (e) {
-                                        /* noop */ }
+                                        /* noop */
+                                    }
                                 }
                                 window.__wrapEditorImages = wrapImagesInLinks;
                                 editor.on('keydown', function(e) {
@@ -1005,7 +1030,7 @@
                             // Clear the input field/editor and attachment
                             if (typeof tinymce !== 'undefined') {
                                 const ed = tinymce.get(
-                                `subtask-comment-input-${subtaskId}`);
+                                    `subtask-comment-input-${subtaskId}`);
                                 if (ed) {
                                     ed.setContent('');
                                 } else {
