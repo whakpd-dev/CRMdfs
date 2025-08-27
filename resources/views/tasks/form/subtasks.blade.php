@@ -1,5 +1,23 @@
 @php
+    $appUrl = rtrim(config('app.url'), '/');
+    $normalizeStorageUrls = function ($html) use ($appUrl) {
+        if (!is_string($html) || $html === '') {
+            return $html;
+        }
+        // Convert src/href that start with /storage or storage to absolute using APP URL
+        $html = preg_replace('/\b(src|href)\s*=\s*"(?:\/)?storage\/([^"]*)"/i', '$1="' . $appUrl . '/storage/$2"', $html);
+        $html = preg_replace("/\b(src|href)\s*=\s*'(?:\/)?storage\/([^']*)'/i", '$1=\'' . $appUrl . '/storage/$2\'', $html);
+        return $html;
+    };
+
     $subtasks = old('subtasks', isset($task) ? $task->subtasks->map(fn($s) => ['title' => $s->title])->toArray() : []);
+    if (is_array($subtasks)) {
+        foreach ($subtasks as $k => $s) {
+            if (is_array($s) && array_key_exists('title', $s)) {
+                $subtasks[$k]['title'] = $normalizeStorageUrls($s['title']);
+            }
+        }
+    }
 @endphp
 
 <style>
