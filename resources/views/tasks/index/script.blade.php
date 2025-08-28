@@ -16,8 +16,10 @@
             const editForm = commentItem.find('.comment-edit-form');
             const textarea = editForm.find('.comment-edit-textarea');
 
+
             commentText.addClass('d-none');
             editForm.removeClass('d-none');
+
 
             // Initialize TinyMCE for the edit textarea
             if (typeof tinymce !== 'undefined') {
@@ -32,6 +34,18 @@
                     plugins: 'lists link image paste code table colorpicker textcolor contextmenu',
                     toolbar: 'bold italic | formatselect | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | undo redo | forecolor backcolor',
                     formats: {
+                        h1: {
+                            block: 'h1'
+                        },
+                        h2: {
+                            block: 'h2'
+                        },
+                        h3: {
+                            block: 'h3'
+                        },
+                        p: {
+                            block: 'p'
+                        }
                         h1: {
                             block: 'h1'
                         },
@@ -73,6 +87,8 @@
                                     if (window.__wrapEditorImages) {
                                         window.__wrapEditorImages(tinymce.get(
                                             textarea.attr('id')));
+                                        window.__wrapEditorImages(tinymce.get(
+                                            textarea.attr('id')));
                                     }
                                 }, 100);
                             } catch (err) {
@@ -103,6 +119,9 @@
 
                                     if (!img.closest('a') && img.src && !img.src
                                         .startsWith('blob:')) {
+
+                                    if (!img.closest('a') && img.src && !img.src
+                                        .startsWith('blob:')) {
                                         var a = ed.getDoc().createElement('a');
                                         a.href = img.src;
                                         a.target = '_blank';
@@ -114,9 +133,12 @@
                             } catch (e) {
                                 /* noop */
                             }
+                                /* noop */
+                            }
                         }
 
                         window.__wrapEditorImages = wrapImagesInLinks;
+
 
                         editor.on('keydown', function(e) {
                             if (e.keyCode == 9) { // tab pressed
@@ -207,7 +229,7 @@
                             `<small class="text-muted ml-2">(изменено ${new Date(response.comment.edited_at).toLocaleString()})</small>`;
                         const existingLabel = commentItem.find(
                             '.d-flex.flex-column.align-items-end small:contains("изменено")'
-                            );
+                        );
                         if (existingLabel.length) {
                             existingLabel.replaceWith(editedLabel);
                         } else {
@@ -652,7 +674,7 @@
                             xhr.onerror = function() {
                                 failure(
                                     'Image upload failed due to a XHR Transport error.'
-                                    );
+                                );
                             };
                             var formData = new FormData();
                             formData.append('file', blobInfo.blob(), blobInfo.filename());
@@ -907,7 +929,7 @@
                                 xhr.onerror = function() {
                                     failure(
                                         'Image upload failed due to a XHR Transport error.'
-                                        );
+                                    );
                                 };
                                 var formData = new FormData();
                                 formData.append('file', blobInfo.blob(), blobInfo
