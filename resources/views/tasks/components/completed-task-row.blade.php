@@ -1,23 +1,43 @@
 @php
-    // Calculate Analytics Status based on AnalyticsService logic
+    // Calculate Analytics Status based on AnalyticsService logic with completion_status priority
     $analyticsStatus = 'N/A';
     $analyticsClass = 'text-secondary';
 
     if ($task->status === 'rejected' || ($task->status === 'completed' && $task->rejected_at)) {
         $analyticsStatus = 'Отклонено';
         $analyticsClass = 'text-danger';
-    } elseif ($task->status === 'completed' && $task->completion_date && $task->completed_at) {
-        $diffSeconds = $task->completed_at->diffInSeconds($task->completion_date, false);
-        if ($diffSeconds >= 0) {
-            $analyticsStatus = 'В срок';
-            $analyticsClass = 'text-success';
-        } elseif ($diffSeconds > -86400) {
-            // less than 1 day overdue
-            $analyticsStatus = 'Просроч. до 1 дня';
-            $analyticsClass = 'text-warning';
-        } else {
-            $analyticsStatus = 'Просроч. > 1 дня';
-            $analyticsClass = 'text-danger';
+    } elseif ($task->status === 'completed') {
+        // Priority 1: Use completion_status if available (user-selected)
+        if ($task->completion_status) {
+            $analyticsStatus = $task->completion_status;
+            // Set appropriate class based on completion_status
+            switch ($task->completion_status) {
+                case 'В срок':
+                    $analyticsClass = 'text-success';
+                    break;
+                case 'Просроч. до 1 дня':
+                    $analyticsClass = 'text-warning';
+                    break;
+                case 'Просроч. > 1 дня':
+                    $analyticsClass = 'text-danger';
+                    break;
+                default:
+                    $analyticsClass = 'text-secondary';
+            }
+        } elseif ($task->completion_date && $task->completed_at) {
+            // Priority 2: Fallback to computed status
+            $diffSeconds = $task->completed_at->diffInSeconds($task->completion_date, false);
+            if ($diffSeconds >= 0) {
+                $analyticsStatus = 'В срок';
+                $analyticsClass = 'text-success';
+            } elseif ($diffSeconds > -86400) {
+                // less than 1 day overdue
+                $analyticsStatus = 'Просроч. до 1 дня';
+                $analyticsClass = 'text-warning';
+            } else {
+                $analyticsStatus = 'Просроч. > 1 дня';
+                $analyticsClass = 'text-danger';
+            }
         }
     }
 

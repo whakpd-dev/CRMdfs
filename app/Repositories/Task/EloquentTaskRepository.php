@@ -440,7 +440,7 @@ class EloquentTaskRepository implements TaskRepository
     /**
      * Update task status via AJAX
      */
-    public function updateStatus($taskId, $status)
+    public function updateStatus($taskId, $status, $completionStatus = null)
     {
         try {
             $task = Task::findOrFail($taskId);
@@ -495,6 +495,11 @@ class EloquentTaskRepository implements TaskRepository
                 $task->update(['waiting_after_resolution_at' => null]);
             }
 
+            // If leaving the 'completed' status, clear completion_status
+            if ($previousStatus === 'completed' && $status !== 'completed') {
+                $task->update(['completion_status' => null]);
+            }
+
 
             // Handle status transitions
             switch ($status) {
@@ -523,6 +528,11 @@ class EloquentTaskRepository implements TaskRepository
                     // If coming from a status other than "testing", set finished_at equal to completed_at
                     if ($previousStatus !== 'testing') {
                         $updateData['finished_at'] = $updateData['completed_at'];
+                    }
+
+                    // Set completion_status if provided (from waiting_after_resolution)
+                    if ($completionStatus) {
+                        $updateData['completion_status'] = $completionStatus;
                     }
 
                     if (!$task->is_reviewed) {
@@ -672,14 +682,22 @@ class EloquentTaskRepository implements TaskRepository
             return 'Отклонено';
         }
         
-        if ($task->status === 'completed' && $task->completion_date && $task->completed_at) {
-            $diffSeconds = $task->completed_at->diffInSeconds($task->completion_date, false);
-            if ($diffSeconds >= 0) {
-                return 'В срок';
-            } elseif ($diffSeconds > -86400) { // less than 1 day overdue
-                return 'Просроч. до 1 дня';
-            } else {
-                return 'Просроч. > 1 дня';
+        if ($task->status === 'completed') {
+            // Priority 1: Use completion_status if available (user-selected)
+            if ($task->completion_status) {
+                return $task->completion_status;
+            }
+            
+            // Priority 2: Fallback to computed status
+            if ($task->completion_date && $task->completed_at) {
+                $diffSeconds = $task->completed_at->diffInSeconds($task->completion_date, false);
+                if ($diffSeconds >= 0) {
+                    return 'В срок';
+                } elseif ($diffSeconds > -86400) { // less than 1 day overdue
+                    return 'Просроч. до 1 дня';
+                } else {
+                    return 'Просроч. > 1 дня';
+                }
             }
         }
         

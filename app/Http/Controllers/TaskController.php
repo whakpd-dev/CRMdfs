@@ -174,7 +174,8 @@ class TaskController extends Controller
         try {
             $request->validate([
                 'task_id' => 'required|exists:tasks,id',
-                'status' => 'required|in:created,in_progress,testing,waiting_after_resolution,completed,rejected'
+                'status' => 'required|in:created,in_progress,testing,waiting_after_resolution,completed,rejected',
+                'completion_status' => 'nullable|in:В срок,Просроч. до 1 дня,Просроч. > 1 дня'
             ]);
 
             // Check if the user has permission to complete tasks when status is 'completed'
@@ -190,7 +191,7 @@ class TaskController extends Controller
                 }
             }
 
-            $result = $this->taskRepository->updateStatus($request->task_id, $request->status);
+            $result = $this->taskRepository->updateStatus($request->task_id, $request->status, $request->completion_status);
             return response()->json($result, $result['success'] ? 200 : 422);
         } catch (ValidationException $e) {
             return response()->json([

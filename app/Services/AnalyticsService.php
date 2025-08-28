@@ -69,13 +69,29 @@ class AnalyticsService
 
             // Completed block – only archived tasks (status completed)
             if ($status === 'completed') {
-                $diffSeconds = $completedAt?->diffInSeconds($completionDate, false) ?? 0;
-                if ($diffSeconds >= 0) {
-                    $row['on_time_qty']++;
-                } elseif ($diffSeconds > -86400) { // less than 1 day overdue
-                    $row['overdue1_qty']++;
+                // Priority 1: Use completion_status if available (user-selected)
+                if ($task->completion_status) {
+                    switch ($task->completion_status) {
+                        case 'В срок':
+                            $row['on_time_qty']++;
+                            break;
+                        case 'Просроч. до 1 дня':
+                            $row['overdue1_qty']++;
+                            break;
+                        case 'Просроч. > 1 дня':
+                            $row['overdue_gt1_qty']++;
+                            break;
+                    }
                 } else {
-                    $row['overdue_gt1_qty']++;
+                    // Priority 2: Fallback to computed status
+                    $diffSeconds = $completedAt?->diffInSeconds($completionDate, false) ?? 0;
+                    if ($diffSeconds >= 0) {
+                        $row['on_time_qty']++;
+                    } elseif ($diffSeconds > -86400) { // less than 1 day overdue
+                        $row['overdue1_qty']++;
+                    } else {
+                        $row['overdue_gt1_qty']++;
+                    }
                 }
             } else { // Open tasks
                 $targetTime = $completedAt ?? $now;

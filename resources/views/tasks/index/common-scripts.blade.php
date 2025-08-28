@@ -42,7 +42,8 @@
                 $('#task-title').text(response.title).data('task-id', response.id)
                     .attr('data-needs-review', response.needs_review)
                     .attr('data-is-admin', response.is_admin ? 'true' : 'false')
-                    .attr('data-user-id', response.user_id);
+                    .attr('data-user-id', response.user_id)
+                    .attr('data-status', response.status);
 
                 // Show or hide edit button based on can_edit flag
                 if (response.can_edit) {
@@ -469,16 +470,23 @@
             }
         });
     }
-    // Global function to update task status
-    function updateTaskStatus(taskId, status, successCallback, errorCallback) {
+    // Global function to update task status (with optional completion status)
+    function updateTaskStatus(taskId, status, successCallback, errorCallback, completionStatus = null) {
+        const data = {
+            _token: "{{ csrf_token() }}",
+            task_id: taskId,
+            status: status
+        };
+        
+        // Add completion_status if provided
+        if (completionStatus) {
+            data.completion_status = completionStatus;
+        }
+        
         $.ajax({
             url: "{{ route('tasks.update-status') }}",
             method: 'POST',
-            data: {
-                _token: "{{ csrf_token() }}",
-                task_id: taskId,
-                status: status
-            },
+            data: data,
             success: function(response) {
                 if (response.success) {
                     // Call the provided success callback
@@ -499,5 +507,10 @@
                 }
             }
         });
+    }
+
+    // Alias for backward compatibility and clearer intent
+    function updateTaskStatusWithCompletion(taskId, status, completionStatus, successCallback, errorCallback) {
+        updateTaskStatus(taskId, status, successCallback, errorCallback, completionStatus);
     }
 </script>
