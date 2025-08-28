@@ -46,18 +46,6 @@
                         p: {
                             block: 'p'
                         }
-                        h1: {
-                            block: 'h1'
-                        },
-                        h2: {
-                            block: 'h2'
-                        },
-                        h3: {
-                            block: 'h3'
-                        },
-                        p: {
-                            block: 'p'
-                        }
                     },
                     format_tags: 'Paragraph=p;Header 1=h1;Header 2=h2;Header 3=h3',
                     paste_data_images: true,
@@ -85,8 +73,6 @@
                                 success(json.location);
                                 setTimeout(function() {
                                     if (window.__wrapEditorImages) {
-                                        window.__wrapEditorImages(tinymce.get(
-                                            textarea.attr('id')));
                                         window.__wrapEditorImages(tinymce.get(
                                             textarea.attr('id')));
                                     }
@@ -117,8 +103,6 @@
                                     img.style.height = 'auto';
                                     img.style.cursor = 'zoom-in';
 
-                                    if (!img.closest('a') && img.src && !img.src
-                                        .startsWith('blob:')) {
 
                                     if (!img.closest('a') && img.src && !img.src
                                         .startsWith('blob:')) {
@@ -133,8 +117,7 @@
                             } catch (e) {
                                 /* noop */
                             }
-                                /* noop */
-                            }
+
                         }
 
                         window.__wrapEditorImages = wrapImagesInLinks;
