@@ -10,6 +10,7 @@ use App\Models\Subtask;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\ScheduleConfigValidator;
+use App\Services\HtmlStorageUrlNormalizer;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
@@ -68,6 +69,12 @@ class EloquentTaskRepository implements TaskRepository
             $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
         }
 
+        // Normalize HTML content for description and subtasks' titles
+        $normalizer = app(HtmlStorageUrlNormalizer::class);
+        if (!empty($data['description'])) {
+            $data['description'] = $normalizer->normalize($data['description']);
+        }
+
         // Remove files from $data before creating the Task, as they are not fillable
         $files = $data['files'] ?? [];
         unset($data['files']);
@@ -77,6 +84,14 @@ class EloquentTaskRepository implements TaskRepository
 
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
+
+        if (!empty($subtasks)) {
+            foreach ($subtasks as $i => $subtask) {
+                if (isset($subtask['title']) && is_string($subtask['title']) && $subtask['title'] !== '') {
+                    $subtasks[$i]['title'] = $normalizer->normalize($subtask['title']);
+                }
+            }
+        }
 
         // Extract scheduling fields from data and remove from Task mass-assignment
         $scheduleInput = [
@@ -154,6 +169,12 @@ class EloquentTaskRepository implements TaskRepository
             $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
         }
 
+        // Normalize HTML content for description and subtasks' titles
+        $normalizer = app(HtmlStorageUrlNormalizer::class);
+        if (!empty($data['description'])) {
+            $data['description'] = $normalizer->normalize($data['description']);
+        }
+
         // Extract non-task fields before updating the task
         $files = $data['files'] ?? [];
         unset($data['files']);
@@ -163,6 +184,14 @@ class EloquentTaskRepository implements TaskRepository
 
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
+
+        if (!empty($subtasks)) {
+            foreach ($subtasks as $i => $subtask) {
+                if (isset($subtask['title']) && is_string($subtask['title']) && $subtask['title'] !== '') {
+                    $subtasks[$i]['title'] = $normalizer->normalize($subtask['title']);
+                }
+            }
+        }
 
         // Extract scheduling fields and remove from Task mass-assignment
         $scheduleInput = [
@@ -411,7 +440,7 @@ class EloquentTaskRepository implements TaskRepository
     /**
      * Update task status via AJAX
      */
-    public function updateStatus($taskId, $status)
+    public function updateStatus($taskId, $status, $completionStatus = null)
     {
         try {
             $task = Task::findOrFail($taskId);
@@ -466,6 +495,11 @@ class EloquentTaskRepository implements TaskRepository
                 $task->update(['waiting_after_resolution_at' => null]);
             }
 
+            // If leaving the 'completed' status, clear completion_status
+            if ($previousStatus === 'completed' && $status !== 'completed') {
+                $task->update(['completion_status' => null]);
+            }
+
 
             // Handle status transitions
             switch ($status) {
@@ -494,6 +528,11 @@ class EloquentTaskRepository implements TaskRepository
                     // If coming from a status other than "testing", set finished_at equal to completed_at
                     if ($previousStatus !== 'testing') {
                         $updateData['finished_at'] = $updateData['completed_at'];
+                    }
+
+                    // Set completion_status if provided (from waiting_after_resolution)
+                    if ($completionStatus) {
+                        $updateData['completion_status'] = $completionStatus;
                     }
 
                     if (!$task->is_reviewed) {
@@ -639,18 +678,26 @@ class EloquentTaskRepository implements TaskRepository
      */
     private function getAnalyticsStatus(Task $task): string
     {
-        if ($task->status === 'rejected') {
+        if ($task->status === 'rejected' || ($task->status === 'completed' && $task->rejected_at)) {
             return 'Отклонено';
         }
         
-        if ($task->status === 'completed' && $task->completion_date && $task->completed_at) {
-            $diffSeconds = $task->completed_at->diffInSeconds($task->completion_date, false);
-            if ($diffSeconds >= 0) {
-                return 'В срок';
-            } elseif ($diffSeconds > -86400) { // less than 1 day overdue
-                return 'Просроч. до 1 дня';
-            } else {
-                return 'Просроч. > 1 дня';
+        if ($task->status === 'completed') {
+            // Priority 1: Use completion_status if available (user-selected)
+            if ($task->completion_status) {
+                return $task->completion_status;
+            }
+            
+            // Priority 2: Fallback to computed status
+            if ($task->completion_date && $task->completed_at) {
+                $diffSeconds = $task->completed_at->diffInSeconds($task->completion_date, false);
+                if ($diffSeconds >= 0) {
+                    return 'В срок';
+                } elseif ($diffSeconds > -86400) { // less than 1 day overdue
+                    return 'Просроч. до 1 дня';
+                } else {
+                    return 'Просроч. > 1 дня';
+                }
             }
         }
         

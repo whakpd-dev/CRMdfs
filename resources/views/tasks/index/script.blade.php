@@ -16,8 +16,10 @@
             const editForm = commentItem.find('.comment-edit-form');
             const textarea = editForm.find('.comment-edit-textarea');
 
+
             commentText.addClass('d-none');
             editForm.removeClass('d-none');
+
 
             // Initialize TinyMCE for the edit textarea
             if (typeof tinymce !== 'undefined') {
@@ -32,6 +34,18 @@
                     plugins: 'lists link image paste code table colorpicker textcolor contextmenu',
                     toolbar: 'bold italic | formatselect | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | undo redo | forecolor backcolor',
                     formats: {
+                        h1: {
+                            block: 'h1'
+                        },
+                        h2: {
+                            block: 'h2'
+                        },
+                        h3: {
+                            block: 'h3'
+                        },
+                        p: {
+                            block: 'p'
+                        }
                         h1: {
                             block: 'h1'
                         },
@@ -73,6 +87,8 @@
                                     if (window.__wrapEditorImages) {
                                         window.__wrapEditorImages(tinymce.get(
                                             textarea.attr('id')));
+                                        window.__wrapEditorImages(tinymce.get(
+                                            textarea.attr('id')));
                                     }
                                 }, 100);
                             } catch (err) {
@@ -103,6 +119,9 @@
 
                                     if (!img.closest('a') && img.src && !img.src
                                         .startsWith('blob:')) {
+
+                                    if (!img.closest('a') && img.src && !img.src
+                                        .startsWith('blob:')) {
                                         var a = ed.getDoc().createElement('a');
                                         a.href = img.src;
                                         a.target = '_blank';
@@ -114,9 +133,12 @@
                             } catch (e) {
                                 /* noop */
                             }
+                                /* noop */
+                            }
                         }
 
                         window.__wrapEditorImages = wrapImagesInLinks;
+
 
                         editor.on('keydown', function(e) {
                             if (e.keyCode == 9) { // tab pressed
@@ -334,34 +356,95 @@
                     // If user clicked "Нет" or closed the modal, do nothing
                 });
             } else {
-                // Standard completion flow for tasks that don't need review
-                // or for the task assigner marking a task as completed
-                Swal.fire({
-                    title: 'Вы уверены?',
-                    text: 'Вы хотите отметить эту задачу как выполненную?',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonText: 'Да',
-                    cancelButtonText: 'Нет'
-                }).then((result) => {
-                    if (result.value) {
-                        updateTaskStatus(
-                            taskId,
-                            'completed',
-                            function(response) {
-                                Swal.fire('Успешно!',
-                                    'Задача отмечена как выполненная.',
-                                    'success');
-                                location.reload();
-                            },
-                            function(error) {
-                                Swal.fire('Ошибка!',
-                                    'Не удалось обновить статус задачи.',
-                                    'error');
+                // Get current task status
+                let currentStatus;
+                if ($(this).closest('.task-card').length) {
+                    currentStatus = $(this).closest('.task-card').data('status');
+                } else if ($(this).attr('id') === 'modal-status-circle') {
+                    // For modal, we need to get status from the task data
+                    // We'll add this to the modal population
+                    currentStatus = $('#task-title').attr('data-status');
+                }
+
+                // Special flow for tasks in waiting_after_resolution status
+                if (currentStatus === 'waiting_after_resolution') {
+                    Swal.fire({
+                        title: 'Выберите статус выполнения',
+                        html: `
+                            <div class="form-group">
+                                <label for="completion-status-select">Как была выполнена задача?</label>
+                                <select id="completion-status-select" class="form-control">
+                                    <option value="">-- Выберите статус --</option>
+                                    <option value="В срок">В срок</option>
+                                    <option value="Просроч. до 1 дня">Просроч. до 1 дня</option>
+                                    <option value="Просроч. > 1 дня">Просроч. > 1 дня</option>
+                                </select>
+                            </div>
+                        `,
+                        icon: 'question',
+                        showCancelButton: true,
+                        confirmButtonText: 'Завершить задачу',
+                        cancelButtonText: 'Отмена',
+                        preConfirm: () => {
+                            const completionStatus = document.getElementById(
+                                'completion-status-select').value;
+                            if (!completionStatus) {
+                                Swal.showValidationMessage(
+                                    'Пожалуйста, выберите статус выполнения');
+                                return false;
                             }
-                        );
-                    }
-                });
+                            return completionStatus;
+                        }
+                    }).then((result) => {
+                        if (result.value) {
+                            updateTaskStatusWithCompletion(
+                                taskId,
+                                'completed',
+                                result.value,
+                                function(response) {
+                                    Swal.fire('Успешно!',
+                                        'Задача отмечена как выполненная.',
+                                        'success');
+                                    location.reload();
+                                },
+                                function(error) {
+                                    Swal.fire('Ошибка!',
+                                        'Не удалось обновить статус задачи.',
+                                        'error');
+                                }
+                            );
+                        }
+                    });
+                } else {
+                    // Standard completion flow for tasks that don't need review
+                    // or for the task assigner marking a task as completed
+                    Swal.fire({
+                        title: 'Вы уверены?',
+                        text: 'Вы хотите отметить эту задачу как выполненную?',
+                        icon: 'warning',
+                        showCancelButton: true,
+                        confirmButtonText: 'Да',
+                        cancelButtonText: 'Нет'
+                    }).then((result) => {
+                        if (result.value) {
+                            updateTaskStatus(
+                                taskId,
+                                'completed',
+                                function(response) {
+                                    Swal.fire('Успешно!',
+                                        'Задача отмечена как выполненная.',
+                                        'success');
+                                    location.reload();
+                                },
+                                function(error) {
+                                    Swal.fire('Ошибка!',
+                                        'Не удалось обновить статус задачи.',
+                                        'error');
+                                }
+                            );
+                        }
+                    });
+                }
             }
         });
 

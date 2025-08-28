@@ -42,7 +42,8 @@
                 $('#task-title').text(response.title).data('task-id', response.id)
                     .attr('data-needs-review', response.needs_review)
                     .attr('data-is-admin', response.is_admin ? 'true' : 'false')
-                    .attr('data-user-id', response.user_id);
+                    .attr('data-user-id', response.user_id)
+                    .attr('data-status', response.status);
 
                 // Show or hide edit button based on can_edit flag
                 if (response.can_edit) {
@@ -192,7 +193,7 @@
                 // Observers (replacing executor)
                 let observers = 'Не назначены';
                 if (response.observers && response.observers.length > 0) {
-                    observers = response.observers.map(observer => 
+                    observers = response.observers.map(observer =>
                         observer.name + ' ' + observer.surname + ' ' + (observer.position ?? '')
                     ).join(', ');
                 }
@@ -216,7 +217,8 @@
                 }
 
                 // Description
-                let description = response.description ? response.description : '<em>Описание отсутствует</em>';
+                let description = response.description ? response.description :
+                    '<em>Описание отсутствует</em>';
                 if (response.description) {
                     description = description.replace(/\.\.\/storage/g, 'storage');
                 }
@@ -421,13 +423,15 @@
                         // Check if comment was edited
                         let editedLabel = '';
                         if (comment.edited_at) {
-                            editedLabel = `<small class="text-muted ms-2">(изменено ${new Date(comment.edited_at).toLocaleString()})</small>`;
+                            editedLabel =
+                                `<small class="text-muted ms-2">(изменено ${new Date(comment.edited_at).toLocaleString()})</small>`;
                         }
 
                         // Show edit button only for comment author
                         let editButton = '';
                         if (comment.user.id === currentUserId) {
-                            editButton = `<button class="btn btn-sm btn-link text-muted p-0 ms-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
+                            editButton =
+                                `<button class="btn btn-sm btn-link text-muted p-0 ms-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
                         }
 
                         return `
@@ -473,16 +477,23 @@
             }
         });
     }
-    // Global function to update task status
-    function updateTaskStatus(taskId, status, successCallback, errorCallback) {
+    // Global function to update task status (with optional completion status)
+    function updateTaskStatus(taskId, status, successCallback, errorCallback, completionStatus = null) {
+        const data = {
+            _token: "{{ csrf_token() }}",
+            task_id: taskId,
+            status: status
+        };
+
+        // Add completion_status if provided
+        if (completionStatus) {
+            data.completion_status = completionStatus;
+        }
+
         $.ajax({
             url: "{{ route('tasks.update-status') }}",
             method: 'POST',
-            data: {
-                _token: "{{ csrf_token() }}",
-                task_id: taskId,
-                status: status
-            },
+            data: data,
             success: function(response) {
                 if (response.success) {
                     // Call the provided success callback
@@ -508,7 +519,7 @@
     // Task delegation functionality
     $(document).on('click', '#change-responsible-btn', function() {
         const taskId = $('#task-title').data('task-id');
-        
+
         // Load department users for delegation
         $.ajax({
             url: "{{ route('tasks.department-users', ':id') }}".replace(':id', taskId),
@@ -519,19 +530,19 @@
             success: function(response) {
                 if (response.success) {
                     const select = $('#new-responsible-select');
-                    
+
                     // Destroy existing Select2 if it exists
                     if (select.hasClass('select2-hidden-accessible')) {
                         select.select2('destroy');
                     }
-                    
+
                     select.empty();
                     select.append('<option value="">Выберите пользователя...</option>');
-                    
+
                     response.users.forEach(user => {
                         select.append(`<option value="${user.id}">${user.name}</option>`);
                     });
-                    
+
                     // Initialize Select2
                     select.select2({
                         dropdownParent: $('#taskDelegationModal'),
@@ -539,7 +550,7 @@
                         allowClear: true,
                         width: '100%'
                     });
-                    
+
                     $('#delegation-error').addClass('d-none');
                     $('#taskDelegationModal').modal('show');
                 } else {
@@ -571,12 +582,12 @@
     $(document).on('click', '#confirm-delegation-btn', function() {
         const taskId = $('#task-title').data('task-id');
         const newResponsibleId = $('#new-responsible-select').val();
-        
+
         if (!newResponsibleId) {
             $('#delegation-error').removeClass('d-none').text('Пожалуйста, выберите пользователя');
             return;
         }
-        
+
         $.ajax({
             url: "{{ route('tasks.delegate', ':id') }}".replace(':id', taskId),
             method: 'POST',
@@ -587,13 +598,13 @@
             success: function(response) {
                 if (response.success) {
                     $('#taskDelegationModal').modal('hide');
-                    
+
                     // Update the responsible field in the modal
                     $('#task-responsible').text(response.new_responsible);
-                    
+
                     // Refresh the task modal to show updated observers
                     openAndPopulateTaskModal(taskId);
-                    
+
                     // Show success message
                     Swal.fire({
                         toast: true,
@@ -617,4 +628,9 @@
             }
         });
     });
+
+    // Alias for backward compatibility and clearer intent
+    function updateTaskStatusWithCompletion(taskId, status, completionStatus, successCallback, errorCallback) {
+        updateTaskStatus(taskId, status, successCallback, errorCallback, completionStatus);
+    }
 </script>

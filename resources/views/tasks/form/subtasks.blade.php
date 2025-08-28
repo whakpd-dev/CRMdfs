@@ -1,5 +1,32 @@
 @php
+    $appUrl = rtrim(config('app.url'), '/');
+    $normalizeStorageUrls = function ($html) use ($appUrl) {
+        if (!is_string($html) || $html === '') {
+            return $html;
+        }
+        // Convert src/href and TinyMCE data-mce-* starting with ./, ../, or / before storage to absolute using APP URL
+        // Matches: storage/... | /storage/... | ./storage/... | ../storage/... | ../../storage/...
+        $html = preg_replace(
+            '/\b(src|href|data-mce-src|data-mce-href)\s*=\s*"(?:(?:\.{1,2}\/|\/)*?)storage\/([^"]*)"/i',
+            '$1="' . $appUrl . '/storage/$2"',
+            $html,
+        );
+        $html = preg_replace(
+            "/\b(src|href|data-mce-src|data-mce-href)\s*=\s*'(?:\.{1,2}\/|\/)*?storage\/([^']*)'/i",
+            '$1=\'' . $appUrl . '/storage/$2\'',
+            $html,
+        );
+        return $html;
+    };
+
     $subtasks = old('subtasks', isset($task) ? $task->subtasks->map(fn($s) => ['title' => $s->title])->toArray() : []);
+    if (is_array($subtasks)) {
+        foreach ($subtasks as $k => $s) {
+            if (is_array($s) && array_key_exists('title', $s)) {
+                $subtasks[$k]['title'] = $normalizeStorageUrls($s['title']);
+            }
+        }
+    }
 @endphp
 
 <style>
@@ -87,16 +114,16 @@
                         toolbar: 'undo redo | formatselect | bold italic forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent',
                         paste_data_images: true,
                         automatic_uploads: true,
-                        images_upload_handler: function (blobInfo, success, failure, progress) {
+                        images_upload_handler: function(blobInfo, success, failure, progress) {
                             var xhr = new XMLHttpRequest();
                             xhr.open('POST', '{{ route('editor.images.upload') }}');
                             xhr.setRequestHeader('X-CSRF-TOKEN', '{{ csrf_token() }}');
-                            xhr.upload.onprogress = function (e) {
+                            xhr.upload.onprogress = function(e) {
                                 if (e.lengthComputable && progress) {
                                     progress(e.loaded / e.total * 100);
                                 }
                             };
-                            xhr.onload = function () {
+                            xhr.onload = function() {
                                 if (xhr.status < 200 || xhr.status >= 300) {
                                     failure('HTTP Error: ' + xhr.status);
                                     return;
@@ -108,34 +135,39 @@
                                         return;
                                     }
                                     success(json.location);
-                                    setTimeout(function(){
-                                        if (window.__wrapEditorImages) { window.__wrapEditorImages(tinymce.activeEditor); }
+                                    setTimeout(function() {
+                                        if (window.__wrapEditorImages) {
+                                            window.__wrapEditorImages(tinymce.activeEditor);
+                                        }
                                     }, 0);
                                 } catch (err) {
                                     failure('Parse Error: ' + err.message);
                                 }
                             };
-                            xhr.onerror = function () { failure('Image upload failed due to a XHR Transport error.'); };
+                            xhr.onerror = function() {
+                                failure('Image upload failed due to a XHR Transport error.');
+                            };
                             var formData = new FormData();
                             formData.append('file', blobInfo.blob(), blobInfo.filename());
                             xhr.send(formData);
                         },
                         content_style: 'img{max-width:100%;max-height:200px;width:auto;height:auto;cursor:zoom-in;} a{word-break:break-word;}',
-                        setup: function (editor) {
+                        setup: function(editor) {
                             function wrapImagesInLinks(ed) {
                                 try {
                                     var body = ed.getBody();
                                     if (!body) return;
                                     var imgs = body.querySelectorAll('img');
-                                    imgs.forEach(function(img){
+                                    imgs.forEach(function(img) {
                                         // Add inline styling to persist in saved content
                                         img.style.maxWidth = '100%';
                                         img.style.maxHeight = '200px';
                                         img.style.width = 'auto';
                                         img.style.height = 'auto';
                                         img.style.cursor = 'zoom-in';
-                                        
-                                        if (!img.closest('a') && img.src && !img.src.startsWith('blob:')) {
+
+                                        if (!img.closest('a') && img.src && !img.src.startsWith(
+                                                'blob:')) {
                                             var a = ed.getDoc().createElement('a');
                                             a.href = img.src;
                                             a.target = '_blank';
@@ -144,12 +176,14 @@
                                             a.appendChild(img);
                                         }
                                     });
-                                } catch(e) { /* noop */ }
+                                } catch (e) {
+                                    /* noop */
+                                }
                             }
 
                             window.__wrapEditorImages = wrapImagesInLinks;
 
-                            editor.on('keydown', function (e) {
+                            editor.on('keydown', function(e) {
                                 if (e.key === 'Tab' || e.keyCode === 9) {
                                     if (e.shiftKey) {
                                         editor.execCommand('Outdent');
@@ -160,9 +194,15 @@
                                 }
                             });
 
-                            editor.on('PastePostProcess', function(){ wrapImagesInLinks(editor); });
-                            editor.on('SetContent', function(){ wrapImagesInLinks(editor); });
-                            editor.on('init', function(){ wrapImagesInLinks(editor); });
+                            editor.on('PastePostProcess', function() {
+                                wrapImagesInLinks(editor);
+                            });
+                            editor.on('SetContent', function() {
+                                wrapImagesInLinks(editor);
+                            });
+                            editor.on('init', function() {
+                                wrapImagesInLinks(editor);
+                            });
                         },
                         content_css: []
                     });
@@ -199,16 +239,16 @@
                             toolbar: 'undo redo | formatselect | bold italic forecolor backcolor | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent',
                             paste_data_images: true,
                             automatic_uploads: true,
-                            images_upload_handler: function (blobInfo, success, failure, progress) {
+                            images_upload_handler: function(blobInfo, success, failure, progress) {
                                 var xhr = new XMLHttpRequest();
                                 xhr.open('POST', '{{ route('editor.images.upload') }}');
                                 xhr.setRequestHeader('X-CSRF-TOKEN', '{{ csrf_token() }}');
-                                xhr.upload.onprogress = function (e) {
+                                xhr.upload.onprogress = function(e) {
                                     if (e.lengthComputable && progress) {
                                         progress(e.loaded / e.total * 100);
                                     }
                                 };
-                                xhr.onload = function () {
+                                xhr.onload = function() {
                                     if (xhr.status < 200 || xhr.status >= 300) {
                                         failure('HTTP Error: ' + xhr.status);
                                         return;
@@ -220,27 +260,44 @@
                                             return;
                                         }
                                         success(json.location);
-                                        setTimeout(function(){
-                                            if (window.__wrapEditorImages) { window.__wrapEditorImages(tinymce.activeEditor); }
+                                        // Wrap inserted images shortly after insertion
+                                        setTimeout(function() {
+                                            if (window.__wrapEditorImages) {
+                                                window.__wrapEditorImages(tinymce
+                                                    .activeEditor);
+                                            }
                                         }, 100);
                                     } catch (err) {
                                         failure('Parse Error: ' + err.message);
                                     }
                                 };
-                                xhr.onerror = function () { failure('Image upload failed due to a XHR Transport error.'); };
+                                xhr.onerror = function() {
+                                    failure(
+                                        'Image upload failed due to a XHR Transport error.'
+                                        );
+                                };
                                 var formData = new FormData();
                                 formData.append('file', blobInfo.blob(), blobInfo.filename());
                                 xhr.send(formData);
                             },
                             content_style: 'img{max-width:100%;max-height:200px;width:auto;height:auto;cursor:zoom-in;} a{word-break:break-word;}',
-                            setup: function (editor) {
+                            setup: function(editor) {
                                 function wrapImagesInLinks(ed) {
                                     try {
                                         var body = ed.getBody();
                                         if (!body) return;
                                         var imgs = body.querySelectorAll('img');
-                                        imgs.forEach(function(img){
-                                            if (!img.closest('a')) {
+                                        imgs.forEach(function(img) {
+                                            // Add inline styling to persist in saved content
+                                            img.style.maxWidth = '100%';
+                                            img.style.maxHeight = '200px';
+                                            img.style.width = 'auto';
+                                            img.style.height = 'auto';
+                                            img.style.cursor = 'zoom-in';
+
+                                            if (!img.closest('a') && img.src && !img.src
+                                                .startsWith(
+                                                    'blob:')) {
                                                 var a = ed.getDoc().createElement('a');
                                                 a.href = img.src;
                                                 a.target = '_blank';
@@ -249,12 +306,15 @@
                                                 a.appendChild(img);
                                             }
                                         });
-                                    } catch(e) { /* noop */ }
+                                    } catch (e) {
+                                        /* noop */
+                                    }
                                 }
 
+                                // Expose a helper for upload handler
                                 window.__wrapEditorImages = wrapImagesInLinks;
 
-                                editor.on('keydown', function (e) {
+                                editor.on('keydown', function(e) {
                                     if (e.key === 'Tab' || e.keyCode === 9) {
                                         if (e.shiftKey) {
                                             editor.execCommand('Outdent');
@@ -265,9 +325,15 @@
                                     }
                                 });
 
-                                editor.on('PastePostProcess', function(){ wrapImagesInLinks(editor); });
-                                editor.on('SetContent', function(){ wrapImagesInLinks(editor); });
-                                editor.on('init', function(){ wrapImagesInLinks(editor); });
+                                editor.on('PastePostProcess', function() {
+                                    wrapImagesInLinks(editor);
+                                });
+                                editor.on('SetContent', function() {
+                                    wrapImagesInLinks(editor);
+                                });
+                                editor.on('init', function() {
+                                    wrapImagesInLinks(editor);
+                                });
                             },
                             content_css: []
                         });

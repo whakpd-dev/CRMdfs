@@ -2,7 +2,28 @@
     'rows' => [], // array of row associative arrays
     'totals' => null, // associative array same structure as row
 ])
-<table class="table table-bordered ">
+<style>
+    .analytics-table col.col-metric { width: 90px; }
+</style>
+<table class="table table-bordered analytics-table">
+    <colgroup>
+        <col>
+        <col>
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+        <col class="col-metric">
+    </colgroup>
     <thead>
         <tr>
             <th rowspan="2">Исполнитель</th>

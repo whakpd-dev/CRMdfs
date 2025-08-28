@@ -50,6 +50,7 @@ class Task extends Model implements HasMedia
         'finished_at', //when status is testing
         'rejected_at', //when status is rejected
         'waiting_after_resolution_at', //when status is waiting_after_resolution
+        'completion_status',
     ];
 
 
@@ -63,6 +64,7 @@ class Task extends Model implements HasMedia
         'reminded_at' => 'datetime',
         'rejected_at' => 'datetime',
         'waiting_after_resolution_at' => 'datetime',
+        'completion_status' => 'string',
     ];
 
     public function user()

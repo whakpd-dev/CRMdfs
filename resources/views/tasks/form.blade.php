@@ -18,7 +18,20 @@
     ])
 
     @include('partials.messages')
-
+    
+    @php
+        $appUrl = rtrim(config('app.url'), '/');
+        $normalizeStorageUrls = function ($html) use ($appUrl) {
+            if (!is_string($html) || $html === '') {
+                return $html;
+            }
+            // Convert src/href and TinyMCE data-mce-* starting with ./, ../, or / before storage to absolute using APP URL
+            // Matches: storage/... | /storage/... | ./storage/... | ../storage/... | ../../storage/...
+            $html = preg_replace('/\b(src|href|data-mce-src|data-mce-href)\s*=\s*"(?:(?:\.{1,2}\/|\/)*?)storage\/([^"]*)"/i', '$1="' . $appUrl . '/storage/$2"', $html);
+            $html = preg_replace("/\b(src|href|data-mce-src|data-mce-href)\s*=\s*'(?:\.{1,2}\/|\/)*?storage\/([^']*)'/i", '$1=\'' . $appUrl . '/storage/$2\'', $html);
+            return $html;
+        };
+    @endphp
     <div class="row">
         <div class="col-md-12 grid-margin stretch-card">
             <div class="card">
@@ -48,7 +61,7 @@
                                 @include('form-inputs.textarea', [
                                     'inputName' => 'description',
                                     'attrName' => 'description',
-                                    'attrValue' => isset($task) ? $task->description : null,
+                                    'attrValue' => isset($task) ? $normalizeStorageUrls($task->description) : null,
                                     'label' => 'Описание',
                                     'required' => false,
                                     'inputId' => 'description',
