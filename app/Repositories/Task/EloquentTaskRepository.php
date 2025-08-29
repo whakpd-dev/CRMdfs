@@ -348,11 +348,11 @@ class EloquentTaskRepository implements TaskRepository
                 // Check if sorting by analytics status is requested
                 $sortColumn = $request->get('sort_column');
                 $sortDirection = $request->get('sort_direction', 'asc');
-                
+
                 if ($sortColumn === 'analytics_status') {
                     // Get all tasks first, then sort by analytics status
                     $tasks = $query->get();
-                    
+
                     // Define analytics status sort order
                     $statusOrder = [
                         'В срок' => 1,
@@ -361,16 +361,16 @@ class EloquentTaskRepository implements TaskRepository
                         'Просроч. > 1 дня' => 4,
                         'N/A' => 5
                     ];
-                    
+
                     // Sort tasks by analytics status
                     $tasks = $tasks->sort(function ($a, $b) use ($statusOrder, $sortDirection) {
                         // Calculate analytics status for both tasks
                         $statusA = $this->getAnalyticsStatus($a);
                         $statusB = $this->getAnalyticsStatus($b);
-                        
+
                         $orderA = $statusOrder[$statusA] ?? 999;
                         $orderB = $statusOrder[$statusB] ?? 999;
-                        
+
                         if ($sortDirection === 'desc') {
                             return $orderB <=> $orderA;
                         }
@@ -378,7 +378,7 @@ class EloquentTaskRepository implements TaskRepository
                     })->values();
                 } else {
                     // For completed tasks, order by completed_at DESC to show latest completed first
-                    $tasks = $query->orderBy('completed_at', 'desc')->get();
+                    $tasks = $query->orderBy('completed_at',  $sortDirection)->get();
                 }
             } else {
                 // For regular tasks, use default latest() ordering
@@ -681,13 +681,13 @@ class EloquentTaskRepository implements TaskRepository
         if ($task->status === 'rejected' || ($task->status === 'completed' && $task->rejected_at)) {
             return 'Отклонено';
         }
-        
+
         if ($task->status === 'completed') {
             // Priority 1: Use completion_status if available (user-selected)
             if ($task->completion_status) {
                 return $task->completion_status;
             }
-            
+
             // Priority 2: Fallback to computed status
             if ($task->completion_date && $task->completed_at) {
                 $diffSeconds = $task->completed_at->diffInSeconds($task->completion_date, false);
@@ -700,7 +700,7 @@ class EloquentTaskRepository implements TaskRepository
                 }
             }
         }
-        
+
         return 'N/A';
     }
 }

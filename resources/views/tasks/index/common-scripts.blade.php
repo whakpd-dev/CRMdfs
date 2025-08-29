@@ -431,7 +431,7 @@
                         let editButton = '';
                         if (comment.user.id === currentUserId) {
                             editButton =
-                                `<button class="btn btn-sm btn-link text-muted p-0 ms-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
+                                `<button class="btn btn-sm btn-link text-muted p-0 ml-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
                         }
 
                         return `

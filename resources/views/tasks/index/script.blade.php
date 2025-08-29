@@ -350,17 +350,17 @@
                 }
 
                 // Special flow for tasks in waiting_after_resolution status
+                // <option value="Просроч. до 1 дня">Просроч. до 1 дня</option>
                 if (currentStatus === 'waiting_after_resolution') {
                     Swal.fire({
                         title: 'Выберите статус выполнения',
                         html: `
-                            <div class="form-group">
-                                <label for="completion-status-select">Как была выполнена задача?</label>
-                                <select id="completion-status-select" class="form-control">
-                                    <option value="">-- Выберите статус --</option>
-                                    <option value="В срок">В срок</option>
-                                    <option value="Просроч. до 1 дня">Просроч. до 1 дня</option>
-                                    <option value="Просроч. > 1 дня">Просроч. > 1 дня</option>
+                        <div class="form-group">
+                            <label for="completion-status-select">Как была выполнена задача?</label>
+                            <select id="completion-status-select" class="form-control" style="border: 2px solid black; color: black">
+                                <option value="">-- Выберите статус --</option>
+                                <option value="В срок">В срок</option>
+                                <option value="Просроч. > 1 дня">Просроч. > 1 дня</option>
                                 </select>
                             </div>
                         `,
@@ -500,7 +500,7 @@
                             let editButton = '';
                             if (comment.user.id === currentUserId) {
                                 editButton =
-                                    `<button class="btn btn-sm btn-link text-muted p-0 ms-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
+                                    `<button class="btn btn-sm btn-link text-muted p-0 ml-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
                             }
 
                             return `
