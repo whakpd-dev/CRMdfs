@@ -167,28 +167,22 @@
 
         // Function to update sort icons
         function updateSortIcons(activeColumn, direction) {
-            // Reset all icons to default state
-            $('.sort-icon').each(function() {
-                $(this).removeClass('text-primary').addClass('text-muted');
-                // Reset to default sort icon (rotated code icon with enhanced styling)
-                $(this).html(
-                    '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="rotate(90)" style="opacity: 0.8; margin-left: 5px;"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>'
-                );
-            });
+            // Hide all icons first
+            $('.sort-icon').empty();
 
-            // Update active column icon
+            // Only show icon for the active sorted column
             if (activeColumn) {
                 const activeIcon = $(`th[data-sort="${activeColumn}"] .sort-icon`);
-                activeIcon.removeClass('text-muted').addClass('text-primary');
+                activeIcon.addClass('text-primary');
                 if (direction === 'asc') {
                     // Chevron up
                     activeIcon.html(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18,15 12,9 6,15"></polyline></svg>'
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-left: 4px;"><polyline points="18,15 12,9 6,15"></polyline></svg>'
                     );
                 } else {
                     // Chevron down
                     activeIcon.html(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6,9 12,15 18,9"></polyline></svg>'
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-left: 4px;"><polyline points="6,9 12,15 18,9"></polyline></svg>'
                     );
                 }
             }
