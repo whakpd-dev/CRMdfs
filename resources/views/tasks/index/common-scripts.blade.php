@@ -52,6 +52,13 @@
                     $('#task-edit-icon').addClass('d-none');
                 }
 
+                // Show or hide change responsible button based on can_delegate flag
+                if (response.can_delegate) {
+                    $('#change-responsible-btn').removeClass('d-none');
+                } else {
+                    $('#change-responsible-btn').addClass('d-none');
+                }
+
                 // Show or hide task completion controls based on can_complete flag
                 if (response.can_complete) {
                     $('.status-circle-clickable').removeClass('d-none').addClass('d-flex').css('cursor',

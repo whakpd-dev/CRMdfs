@@ -229,6 +229,10 @@ class TaskController extends Controller
             // User can complete tasks only if they have complete_tasks permission
             $canComplete = $this->accessSettingService->userHasAccess($currentUser, 'complete_tasks') ?? $isAdmin;
 
+            // Determine if user can delegate this task
+            // User can delegate only if they are the current responsible user
+            $canDelegate = $task->responsible_id == $currentUser->id;
+
             // Convert task to array and add permission flags
             $taskData = $task->toArray();
 
@@ -261,6 +265,7 @@ class TaskController extends Controller
             $taskData['can_edit'] = $canEdit;
             $taskData['is_admin'] = $isAdmin;
             $taskData['can_complete'] = $canComplete;
+            $taskData['can_delegate'] = $canDelegate;
             return response()->json($taskData);
         } catch (Exception $e) {
             return response()->json([
@@ -344,6 +349,16 @@ class TaskController extends Controller
     public function getDepartmentUsers(Task $task)
     {
         try {
+            // $currentUser = auth()->user();
+
+            // // Check if current user is the responsible user
+            // if ($task->responsible_id !== $currentUser->id) {
+            //     return response()->json([
+            //         'success' => false,
+            //         'message' => 'Только ответственный может делегировать задачу'
+            //     ], 403);
+            // }
+
             $responsible = $task->responsible;
             if (!$responsible) {
                 return response()->json([
@@ -375,6 +390,16 @@ class TaskController extends Controller
     public function delegate(Request $request, Task $task)
     {
         try {
+            $currentUser = auth()->user();
+
+            // Check if current user is the responsible user
+            if ($task->responsible_id !== $currentUser->id) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Только ответственный может делегировать задачу'
+                ], 403);
+            }
+
             $request->validate([
                 'new_responsible_id' => 'required|exists:users,id'
             ]);
@@ -392,7 +417,7 @@ class TaskController extends Controller
             // Check if new responsible is from the same department
             $currentDepartmentIds = $currentResponsible->departments->pluck('id');
             $newDepartmentIds = $newResponsible->departments->pluck('id');
-            
+
             if ($currentDepartmentIds->intersect($newDepartmentIds)->isEmpty()) {
                 return response()->json([
                     'success' => false,

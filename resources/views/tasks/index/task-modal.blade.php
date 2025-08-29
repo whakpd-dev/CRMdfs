@@ -103,7 +103,7 @@
                                             <p class="text-muted mb-0">Ответственный:</p>
                                             <p id="task-responsible" class="mb-0"></p>
                                         </div>
-                                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                        <button type="button" class="btn btn-sm btn-outline-primary d-none"
                                             id="change-responsible-btn">
                                             Изменить
                                         </button>
