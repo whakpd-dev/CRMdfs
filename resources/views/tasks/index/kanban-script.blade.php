@@ -169,22 +169,30 @@
 
         // Function to update sort icons
         function updateSortIcons(activeColumn, direction) {
-            // Hide all icons first
-            $('.sort-icon').empty();
+            // Remove text-primary class from all sort icons first
+            $('.sort-icon').removeClass('text-primary text-muted');
+            
+            // Set default sort icon for all sortable columns
+            $('.sort-icon').each(function() {
+                $(this).addClass('text-muted').html(
+                    '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 640 640" style="display: inline-block; vertical-align: middle; margin-left: 4px;"><path d="M470.6 566.6L566.6 470.6C575.8 461.4 578.5 447.7 573.5 435.7C568.5 423.7 556.9 416 544 416L480 416L480 96C480 78.3 465.7 64 448 64C430.3 64 416 78.3 416 96L416 416L352 416C339.1 416 327.4 423.8 322.4 435.8C317.4 447.8 320.2 461.5 329.3 470.7L425.3 566.7C437.8 579.2 458.1 579.2 470.6 566.7zM214.6 73.4C202.1 60.9 181.8 60.9 169.3 73.4L73.3 169.4C64.1 178.6 61.4 192.3 66.4 204.3C71.4 216.3 83.1 224 96 224L160 224L160 544C160 561.7 174.3 576 192 576C209.7 576 224 561.7 224 544L224 224L288 224C300.9 224 312.6 216.2 317.6 204.2C322.6 192.2 319.8 178.5 310.7 169.3L214.7 73.3z" fill="currentColor"/></svg>'
+                );
+            });
 
-            // Only show icon for the active sorted column
+            // Set active column icon and styling
             if (activeColumn) {
                 const activeIcon = $(`th[data-sort="${activeColumn}"] .sort-icon`);
-                activeIcon.addClass('text-primary');
+                activeIcon.removeClass('text-muted').addClass('text-primary');
+                
                 if (direction === 'asc') {
-                    // Chevron up
+                    // Ascending sort - up arrow only
                     activeIcon.html(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-left: 4px;"><polyline points="18,15 12,9 6,15"></polyline></svg>'
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 640 640" style="display: inline-block; vertical-align: middle; margin-left: 4px;"><path d="M214.6 73.4C202.1 60.9 181.8 60.9 169.3 73.4L73.3 169.4C64.1 178.6 61.4 192.3 66.4 204.3C71.4 216.3 83.1 224 96 224L160 224L160 544C160 561.7 174.3 576 192 576C209.7 576 224 561.7 224 544L224 224L288 224C300.9 224 312.6 216.2 317.6 204.2C322.6 192.2 319.8 178.5 310.7 169.3L214.7 73.3z" fill="currentColor"/></svg>'
                     );
                 } else {
-                    // Chevron down
+                    // Descending sort - down arrow only
                     activeIcon.html(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle; margin-left: 4px;"><polyline points="6,9 12,15 18,9"></polyline></svg>'
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 640 640" style="display: inline-block; vertical-align: middle; margin-left: 4px;"><path d="M470.6 566.6L566.6 470.6C575.8 461.4 578.5 447.7 573.5 435.7C568.5 423.7 556.9 416 544 416L480 416L480 96C480 78.3 465.7 64 448 64C430.3 64 416 78.3 416 96L416 416L352 416C339.1 416 327.4 423.8 322.4 435.8C317.4 447.8 320.2 461.5 329.3 470.7L425.3 566.7C437.8 579.2 458.1 579.2 470.6 566.7z" fill="currentColor"/></svg>'
                     );
                 }
             }
