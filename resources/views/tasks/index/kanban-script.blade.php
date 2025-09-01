@@ -117,6 +117,8 @@
                         function(response) {
                             // Success callback
                             showNotification('Статус задачи обновлен', 'success');
+                            // Update the task card's data-status attribute in DOM
+                            evt.item.setAttribute('data-status', newStatus);
                         },
                         function(error) {
                             // Error callback
