@@ -547,7 +547,8 @@
                     select.append('<option value="">Выберите пользователя...</option>');
 
                     response.users.forEach(user => {
-                        select.append(`<option value="${user.id}">${user.name}</option>`);
+                        const displayName = `${user.name} ${user.surname || ''} ${user.position || ''}`.trim();
+                        select.append(`<option value="${user.id}">${displayName}</option>`);
                     });
 
                     // Initialize Select2

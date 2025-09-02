@@ -370,7 +370,7 @@ class TaskController extends Controller
             // Get users from the same departments as the responsible user
             $users = User::whereHas('departments', function ($query) use ($responsible) {
                 $query->whereIn('department_id', $responsible->departments->pluck('id'));
-            })->where('id', '!=', $responsible->id)->get(['id', 'name']);
+            })->where('id', '!=', $responsible->id)->get(['id', 'name', 'surname', 'position']);
 
             return response()->json([
                 'success' => true,
