@@ -367,9 +367,10 @@ class TaskController extends Controller
                 ], 400);
             }
 
-            // Get users from the same departments as the responsible user
-            $users = User::whereHas('departments', function ($query) use ($responsible) {
-                $query->whereIn('department_id', $responsible->departments->pluck('id'));
+            // Get users from the same departments as the task
+            $taskDepartmentIds = $task->departments->pluck('id');
+            $users = User::whereHas('departments', function ($query) use ($taskDepartmentIds) {
+                $query->whereIn('department_id', $taskDepartmentIds);
             })->where('id', '!=', $responsible->id)->get(['id', 'name', 'surname', 'position']);
 
             return response()->json([
@@ -414,14 +415,14 @@ class TaskController extends Controller
                 ], 400);
             }
 
-            // Check if new responsible is from the same department
-            $currentDepartmentIds = $currentResponsible->departments->pluck('id');
+            // Check if new responsible belongs to task's departments
+            $taskDepartmentIds = $task->departments->pluck('id');
             $newDepartmentIds = $newResponsible->departments->pluck('id');
 
-            if ($currentDepartmentIds->intersect($newDepartmentIds)->isEmpty()) {
+            if ($taskDepartmentIds->intersect($newDepartmentIds)->isEmpty()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'User must belong to the same department.'
+                    'message' => 'User must belong to the same department as the task.'
                 ], 400);
             }
 

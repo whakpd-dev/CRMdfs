@@ -21,13 +21,15 @@ class SendCommentNotification
         if ($isTask) {
             $typeCode = 'task_comment';
             $task = $commentable;
-            $users->push($task->user, $task->responsible, $task->executor);
+            $users->push($task->user, $task->responsible);
+            $users = $users->merge($task->observers);
         } else {
             // Subtask comment
             $typeCode = 'subtask_comment';
             $task = $commentable->task ?? null;
             if ($task) {
-                $users->push($task->user, $task->responsible, $task->executor);
+                $users->push($task->user, $task->responsible);
+                $users = $users->merge($task->observers);
             }
         }
 

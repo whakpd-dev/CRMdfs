@@ -64,7 +64,7 @@
                                 title: task.title,
                                 schedule_summary: scheduleSummary,
                                 responsible: task.responsible ? task.responsible.name : '',
-                                executor: task.executor ? task.executor.name : '',
+                                observers: task.observers ? task.observers.map(o => o.name).join(', ') : '',
                                 priority: priority[task.priority] || '',
                                 created_at: new Date(task.created_at).toLocaleDateString(
                                     'ru-RU'),
@@ -102,7 +102,7 @@
                     data: 'responsible'
                 },
                 {
-                    data: 'executor'
+                    data: 'observers'
                 },
                 {
                     data: 'priority'

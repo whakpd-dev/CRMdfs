@@ -197,14 +197,14 @@
                     .responsible.surname + ' ' + (response.responsible.position ?? '')) : 'Не назначен';
                 $('#task-responsible').text(responsible);
 
-                // Observers (replacing executor)
+                // Observers (formerly executor)
                 let observers = 'Не назначены';
                 if (response.observers && response.observers.length > 0) {
                     observers = response.observers.map(observer =>
                         observer.name + ' ' + observer.surname + ' ' + (observer.position ?? '')
                     ).join(', ');
                 }
-                $('#task-executor').text(observers);
+                $('#task-observers').text(observers);
 
                 // Creator
                 let creator = response.user ? (response.user.name + ' ' + response.user.surname + ' ' +

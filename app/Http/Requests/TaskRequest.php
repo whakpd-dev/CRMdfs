@@ -64,7 +64,8 @@ class TaskRequest extends FormRequest
         return [
             'title' => 'required|string',
             'responsible_id' => 'nullable|exists:users,id',
-            'executor_id' => 'nullable|exists:users,id',
+            'observers' => 'nullable|array',
+            'observers.*' => 'nullable|exists:users,id',
             'description' => 'nullable|string',
             'departments' => 'nullable|array',
             'departments.*' => 'nullable|exists:departments,id',

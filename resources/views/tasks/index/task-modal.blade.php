@@ -112,7 +112,7 @@
 
                                 <div class="mb-3 task-modal-list-item">
                                     <p class="text-muted mb-0">Наблюдатели:</p>
-                                    <p id="task-executor" class="mb-0"></p>
+                                    <p id="task-observers" class="mb-0"></p>
                                 </div>
 
                                 <div class="mb-3 task-modal-list-item">

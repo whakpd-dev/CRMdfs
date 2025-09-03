@@ -33,7 +33,7 @@
 
 
 
-            <a href="{{ route('tasks.create') }}?executor_id={{ $task->executor_id }}&responsible_id={{ $task->responsible_id }}&title={{ $task->title }}&departments={{ $task->departments->pluck('id')->join(',') }}"
+            <a href="{{ route('tasks.create') }}?observers={{ $task->observers->pluck('id')->join(',') }}&responsible_id={{ $task->responsible_id }}&title={{ $task->title }}&departments={{ $task->departments->pluck('id')->join(',') }}"
                 class="dropdown-item d-flex align-items-center">
                 <i data-feather="copy" class="icon-sm mr-2"></i>
                 <span class="">Копировать</span>

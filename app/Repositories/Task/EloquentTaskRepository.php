@@ -101,6 +101,10 @@ class EloquentTaskRepository implements TaskRepository
             'month_days' => $data['month_days'] ?? null,
             'dates' => $data['dates'] ?? null,
         ];
+        // Extract observers from data before creating the task
+        $observers = $data['observers'] ?? [];
+        unset($data['observers']);
+
         unset($data['mode'], $data['cycle'], $data['time'], $data['month_days'], $data['dates'], $data['month_days_text']);
 
         $task = Task::create($data);
@@ -113,6 +117,9 @@ class EloquentTaskRepository implements TaskRepository
 
         if (!empty($departments)) {
             $task->departments()->attach($departments);
+        }
+        if (!empty($observers)) {
+            $task->observers()->attach($observers);
         }
         if (!empty($subtasks)) {
             foreach ($subtasks as $subtask) {
@@ -201,6 +208,10 @@ class EloquentTaskRepository implements TaskRepository
             'month_days' => $data['month_days'] ?? null,
             'dates' => $data['dates'] ?? null,
         ];
+        // Extract observers from data before updating the task
+        $observers = $data['observers'] ?? [];
+        unset($data['observers']);
+
         unset($data['mode'], $data['cycle'], $data['time'], $data['month_days'], $data['dates'], $data['month_days_text']);
 
         // Now update the task with cleaned data
@@ -215,6 +226,9 @@ class EloquentTaskRepository implements TaskRepository
         if (!empty($departments)) {
             $task->departments()->sync($departments);
         }
+
+        // Sync observers (use sync to replace existing observers)
+        $task->observers()->sync($observers);
 
         if (!empty($subtasks)) {
             $task->subtasks()->delete();
@@ -397,7 +411,7 @@ class EloquentTaskRepository implements TaskRepository
                     $currentUser->hasRole('Super-Admin') ||
                     $currentUser->hasRole('Администратор') ||
                     $currentUser->id === $task->responsible_id ||
-                    $currentUser->id === $task->executor_id ||
+                    $task->observers->contains('id', $currentUser->id) ||
                     $currentUser->id === $task->user_id;
 
                 $data = [
@@ -453,7 +467,7 @@ class EloquentTaskRepository implements TaskRepository
                 $currentUser->hasRole('Super-Admin') ||
                 $currentUser->hasRole('Администратор') ||
                 $currentUser->id === $task->responsible_id ||
-                $currentUser->id === $task->executor_id ||
+                $task->observers->contains('id', $currentUser->id) ||
                 $currentUser->id === $task->user_id;
 
             // If user doesn't have permission, return error
@@ -605,13 +619,12 @@ class EloquentTaskRepository implements TaskRepository
                         $q->where('selected', true)->orderBy('run_at');
                     },
                     'responsible',
-                    'executor'
+                    'observers'
                 ])
                 ->latest()
                 ->get();
 
-            // Backend timezone conversion: attach run_at_omsk to each schedule date
-            $tz = config('app.timezone', 'Asia/Omsk');
+            $tz = 'Asia/Omsk';
             foreach ($tasks as $task) {
                 $schedule = $task->schedule;
                 if ($schedule && $schedule->relationLoaded('scheduleDates')) {

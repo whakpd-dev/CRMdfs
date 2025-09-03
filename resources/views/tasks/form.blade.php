@@ -18,7 +18,7 @@
     ])
 
     @include('partials.messages')
-    
+
     @php
         $appUrl = rtrim(config('app.url'), '/');
         $normalizeStorageUrls = function ($html) use ($appUrl) {
@@ -27,8 +27,16 @@
             }
             // Convert src/href and TinyMCE data-mce-* starting with ./, ../, or / before storage to absolute using APP URL
             // Matches: storage/... | /storage/... | ./storage/... | ../storage/... | ../../storage/...
-            $html = preg_replace('/\b(src|href|data-mce-src|data-mce-href)\s*=\s*"(?:(?:\.{1,2}\/|\/)*?)storage\/([^"]*)"/i', '$1="' . $appUrl . '/storage/$2"', $html);
-            $html = preg_replace("/\b(src|href|data-mce-src|data-mce-href)\s*=\s*'(?:\.{1,2}\/|\/)*?storage\/([^']*)'/i", '$1=\'' . $appUrl . '/storage/$2\'', $html);
+            $html = preg_replace(
+                '/\b(src|href|data-mce-src|data-mce-href)\s*=\s*"(?:(?:\.{1,2}\/|\/)*?)storage\/([^"]*)"/i',
+                '$1="' . $appUrl . '/storage/$2"',
+                $html,
+            );
+            $html = preg_replace(
+                "/\b(src|href|data-mce-src|data-mce-href)\s*=\s*'(?:\.{1,2}\/|\/)*?storage\/([^']*)'/i",
+                '$1=\'' . $appUrl . '/storage/$2\'',
+                $html,
+            );
             return $html;
         };
     @endphp
@@ -101,15 +109,15 @@
                                     'required' => true,
                                 ])
 
-                                @include('form-inputs.user-select', [
+                                @include('form-inputs.user-multi-select', [
                                     'users' => $users,
-                                    'inputId' => 'executor_id',
+                                    'inputId' => 'observers',
                                     'label' => 'Наблюдатели',
-                                    'attrName' => 'executor_id',
+                                    'attrName' => 'observers',
                                     'attrValue' => isset($task)
-                                        ? $task->executor_id
-                                        : request('executor_id') ?? null,
-                                    'inputName' => 'executor_id',
+                                        ? $task->observers->pluck('id')->toArray()
+                                        : (request('observers') ? explode(',', request('observers')) : []),
+                                    'inputName' => 'observers[]',
                                     'required' => false,
                                 ])
 
@@ -161,7 +169,7 @@
                                     'class' => 'select2', // for Select2 JS
                                 ])
 
-                                @if (isset($task) && $task->executor_id == auth()->user()->id)
+                                @if (isset($task) && $task->observers->contains('id', auth()->user()->id))
                                     @include('form-inputs.textarea', [
                                         'inputName' => 'result',
                                         'attrName' => 'result',
@@ -403,7 +411,7 @@
                 });
             }
             // Initialize Select2 for all dropdowns
-            $('#responsible_id, #executor_id, #status, #departments, .select2').select2();
+            $('#responsible_id, #observers, #status, #departments, .select2').select2();
 
             // Ensure schedule sections visibility matches current Select2 value
             if (window.__updateScheduleSections) {
@@ -419,7 +427,7 @@
                 }
 
                 // Show loading indicator
-                $('#responsible_id, #executor_id').prop('disabled', true);
+                $('#responsible_id, #observers').prop('disabled', true);
 
                 // Make AJAX request to get users by departments
                 $.ajax({
@@ -431,14 +439,13 @@
                     success: function(response) {
                         // Store currently selected values
                         const responsibleId = $('#responsible_id').val();
-                        const executorId = $('#executor_id').val();
+                        const observersIds = $('#observers').val();
 
                         // Clear and rebuild user selects
-                        $('#responsible_id, #executor_id').empty();
+                        $('#responsible_id, #observers').empty();
 
                         // Add default empty option
                         $('#responsible_id').append('<option value="">Выберите пользователя</option>');
-                        $('#executor_id').append('<option value="">Выберите пользователя</option>');
 
                         // Add users from response
                         if (response.users && response.users.length > 0) {
@@ -456,7 +463,7 @@
 
                                 $('#responsible_id').append('<option value="' + user.id + '">' +
                                     displayName + '</option>');
-                                $('#executor_id').append('<option value="' + user.id + '">' +
+                                $('#observers').append('<option value="' + user.id + '">' +
                                     displayName + '</option>');
                             });
                         }
@@ -465,20 +472,20 @@
                         if (responsibleId) {
                             $('#responsible_id').val(responsibleId);
                         }
-                        if (executorId) {
-                            $('#executor_id').val(executorId);
+                        if (observersIds && observersIds.length > 0) {
+                            $('#observers').val(observersIds);
                         }
 
                         // Refresh Select2
-                        $('#responsible_id, #executor_id').trigger('change.select2');
+                        $('#responsible_id, #observers').trigger('change.select2');
 
                         // Enable selects
-                        $('#responsible_id, #executor_id').prop('disabled', false);
+                        $('#responsible_id, #observers').prop('disabled', false);
                     },
                     error: function(xhr, status, error) {
                         console.error('Error fetching users by departments:', error);
                         // Enable selects
-                        $('#responsible_id, #executor_id').prop('disabled', false);
+                        $('#responsible_id, #observers').prop('disabled', false);
                     }
                 });
             }

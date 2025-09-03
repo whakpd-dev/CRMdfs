@@ -15,8 +15,8 @@ class SendTaskCreatedNotification
         $task = $event->task;
 
         // Use unique() to ensure the same user only appears once in the collection
-        // This prevents duplicate notifications when responsible and executor are the same person
-        $users = collect([$task->responsible, $task->executor])->unique('id')->filter();
+        // This prevents duplicate notifications when responsible and observers overlap
+        $users = collect([$task->responsible])->merge($task->observers)->unique('id')->filter();
         $recipients = $this->service->filterUsers($users, 'task_created');
 
         $priorityText = \App\Models\Task::PRIORITIES[$task->priority] ?? $task->priority;
