@@ -43,7 +43,7 @@
             @endrole
 
             @include('partials.sidebar.navItem', [
-                'name' => 'Отделы',
+                'name' => 'Доски задач',
                 'routeName' => 'departments.index',
                 'icon' => 'server',
             ])

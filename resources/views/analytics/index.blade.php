@@ -29,7 +29,7 @@
             <div class="col-md-3">
                 {{-- Department dropdown --}}
                 <select id="department-filter" class="form-select select2">
-                    <option value="">Все отделы</option>
+                    <option value="">Все доски задач</option>
                     @foreach ($departments as $d)
                         <option value="{{ $d->id }}">{{ $d->name }}</option>
                     @endforeach

@@ -5,7 +5,7 @@
         <div class="col-6 col-md-3 mb-3 mb-md-0">
             <div class="form-group mb-0">
                 <select class="form-control s2" id="department_id" name="department_id">
-                    <option value="">Отдел</option>
+                    <option value="">Доски задач</option>
                     @foreach ($departments as $department)
                         <option value="{{ $department->id }}">{{ $department->name }}</option>
                     @endforeach
@@ -96,7 +96,7 @@
             // Properly bind to Select2 change event
             $('#department_id').select2({
                 allowClear: true,
-                placeholder: 'Отдел',
+                placeholder: 'Доски задач',
             }).on('select2:select select2:unselect', function(e) {
                 // Get the selected department ID
                 const departmentId = $(this).val();

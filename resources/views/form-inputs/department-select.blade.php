@@ -1,5 +1,5 @@
 <div class="pb-2">
-    <label for="departments">Отдел <span class="required">*</span></label>
+    <label for="departments">Доски задач <span class="required">*</span></label>
     <select multiple name="departments[]" id="departments" required
         class="form-control {{ $errors->has('departments') ? 'is-invalid' : '' }}">
         @foreach ($departments as $department)

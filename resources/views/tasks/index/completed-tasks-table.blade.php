@@ -15,7 +15,7 @@
                                 Дата завершения
                                 <span class="sort-icon text-muted"></span>
                             </th>
-                            <th>Отдел</th>
+                            <th>Доски задач</th>
                             <th class="sortable" data-sort="analytics_status"
                                 style="cursor: pointer; white-space: nowrap !important;">
                                 Статус аналитики

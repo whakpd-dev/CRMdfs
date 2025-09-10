@@ -83,7 +83,7 @@
                             <!-- Task Metadata -->
                             <div class="">
                                 <div class="mb-3 task-modal-list-item">
-                                    <p class="text-muted mb-0">Отдел:</p>
+                                    <p class="text-muted mb-0">Доски задач:</p>
                                     <p id="task-departments" class="mb-0"></p>
                                 </div>
 

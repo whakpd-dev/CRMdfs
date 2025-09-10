@@ -43,17 +43,17 @@ class DepartmentController extends Controller
                     $html .= '<span class="closed"></span>';
                 }
             }
-            
+
             if ($canEditDepartments) {
-                $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 add_department_btn" title="Добавить отдел" data-department-id="' . $department->id . '"><img src="' . url('admin/img/folder-plus.svg') . '" alt="add" style="display: block;"></a>';
-                $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 edit_department_btn" title="Редактировать отдел"
+                $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 add_department_btn" title="Добавить доску задач" data-department-id="' . $department->id . '"><img src="' . url('admin/img/folder-plus.svg') . '" alt="add" style="display: block;"></a>';
+                $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 edit_department_btn" title="Редактировать доску задач"
                             data-department-id="' . $department->id . '"
                             data-name="' . $department->name . '">
                             <img src="' . url('admin/img/edit.svg') . '" alt="add" style="display: block;">
                            </a>';
 
                 if (!$department->children()->exists()) {
-                    $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 delete_department_btn" title="Удалить отдел" data-department-id="' . $department->id . '"><img src="' . url('admin/img/trash.svg') . '" alt="add" style="display: block;"></a>';
+                    $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 delete_department_btn" title="Удалить доску задач" data-department-id="' . $department->id . '"><img src="' . url('admin/img/trash.svg') . '" alt="add" style="display: block;"></a>';
                 }
             }
 
@@ -122,6 +122,6 @@ class DepartmentController extends Controller
         $department = Department::find($department);
 
         $department->delete();
-        return redirect()->back()->with('success', 'Отдел успешно удален');
+        return redirect()->back()->with('success', 'Доска задач успешно удалена');
     }
 }

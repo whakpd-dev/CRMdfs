@@ -67,7 +67,7 @@
                                             @foreach ($availableSettings as $settingName)
                                                 @php
                                                     $settingLabels = [
-                                                        'edit_departments' => 'Редактирование отделов',
+                                                        'edit_departments' => 'Редактирование досок задач',
                                                         'edit_tasks' => 'Редактирование задач',
                                                         'complete_tasks' => 'Завершение задач'
                                                     ];

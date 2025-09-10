@@ -16,7 +16,7 @@
     @include('partials.messages')
     <div class="justify-content-between align-items-center flex-wrap">
         <div class="float-left">
-            <h4 class="mb-3 mb-md-0 ">Отделы</h4>
+            <h4 class="mb-3 mb-md-0 ">Доски задач</h4>
         </div>
 
 
@@ -63,7 +63,7 @@
             $('.department-form-input').attr('form', 'department_create_form');
             $('.department-form-input#active').prop('checked', true);
             $('.department-form-input#submit').text("Добавить");
-            $('.modal-title').text("Добавить отдел");
+            $('.modal-title').text("Добавить доску задач");
 
             $('#departments-modal').modal('show');
         });
@@ -79,12 +79,12 @@
             $('.department-form-input').attr('form', 'department_edit_form');
             $('#department_edit_form').attr('action', url);
             $('.department-form-input#submit').text("Изменить");
-            $('.modal-title').text("Изменить отдел" + "#" + departmentId);
+            $('.modal-title').text("Изменить доску задач" + "#" + departmentId);
             $('#departments-modal').modal('show');
         });
 
         $('.delete_department_btn').on('click', function() {
-            if (confirm('Вы уверены, что хотите удалить этот отдел?')) {
+            if (confirm('Вы уверены, что хотите удалить эту доску задач?')) {
                 let departmentId = $(this).data('department-id');
                 let url = "{{ route('departments.destroy', ':id') }}".replace(":id", departmentId);
                 $('#delete-department-form').attr('action', url);
