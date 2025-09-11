@@ -1,6 +1,6 @@
 <div class="filter-controls ">
 
-    <form id="filter-form" class="row">
+    <form id="filter-form" class="row mb-3">
 
         <div class="col-6 col-md-3 mb-3 mb-md-0">
             <div class="form-group mb-0">

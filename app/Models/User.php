@@ -39,7 +39,8 @@ class User extends Authenticatable implements HasMedia
         'birth_date',
         'position',
         'telegram_username',
-        'telegram_id'
+        'telegram_id',
+        'subdivision_id'
     ];
 
     /**
@@ -157,6 +158,14 @@ class User extends Authenticatable implements HasMedia
     public function departments()
     {
         return $this->belongsToMany(Department::class);
+    }
+
+    /**
+     * Get the subdivision that the user belongs to.
+     */
+    public function subdivision(): BelongsTo
+    {
+        return $this->belongsTo(Subdivision::class);
     }
 
     /**

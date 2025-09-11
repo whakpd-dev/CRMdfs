@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UserRequest;
 use App\Models\Dealership;
 use App\Models\Department;
+use App\Models\Subdivision;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\Request;
@@ -19,7 +20,9 @@ class UserController extends Controller
      */
     public function index()
     {
-        return view('users.index');
+        $departments = Department::orderBy('name')->get();
+        $subdivisions = Subdivision::orderBy('name')->get();
+        return view('users.index', compact('departments', 'subdivisions'));
     }
 
     /**
@@ -29,7 +32,8 @@ class UserController extends Controller
     {
         $roles = Role::where('name', '!=', 'Super-Admin')->get();
         $departments = Department::all();
-        return view('users.form', compact('roles', 'departments'));
+        $subdivisions = Subdivision::orderBy('name')->get();
+        return view('users.form', compact('roles', 'departments', 'subdivisions'));
     }
 
     /**
@@ -105,7 +109,8 @@ class UserController extends Controller
     {
         $roles = Role::where('name', '!=', 'Super-Admin')->get();
         $departments = Department::all();
-        return view('users.form', compact('user', 'roles', 'departments'));
+        $subdivisions = Subdivision::orderBy('name')->get();
+        return view('users.form', compact('user', 'roles', 'departments', 'subdivisions'));
     }
 
     /**
@@ -207,6 +212,8 @@ class UserController extends Controller
         $name = $request->get('name', null);
         $surname = $request->get('surname', null);
         $middle_name = $request->get('middle_name', null);
+        $department_id = $request->get('department_id', null);
+        $subdivision_id = $request->get('subdivision_id', null);
         $page = $start / $length + 1;
         $per_page = $length;
 
@@ -226,6 +233,14 @@ class UserController extends Controller
             })
             ->when($middle_name, function ($query) use ($middle_name) {
                 $query->where('middle_name', 'like', '%' . $middle_name . '%');
+            })
+            ->when($department_id, function ($query) use ($department_id) {
+                $query->whereHas('departments', function ($q) use ($department_id) {
+                    $q->where('departments.id', $department_id);
+                });
+            })
+            ->when($subdivision_id, function ($query) use ($subdivision_id) {
+                $query->where('subdivision_id', $subdivision_id);
             })
             ->withTrashed()
             // ->whereHas('roles', function ($q) {

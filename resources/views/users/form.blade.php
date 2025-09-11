@@ -106,6 +106,11 @@
                                     'departments' => $departments,
                                 ])
 
+                                @include('form-inputs.subdivision-select', [
+                                    'attrValue' => isset($user) ? $user->subdivision_id : null,
+                                    'subdivisions' => $subdivisions,
+                                ])
+
 
                                 @include('form-inputs.date-select', [
                                     'inputName' => 'birth_date',
@@ -248,6 +253,6 @@
 
 @push('js')
     <script>
-        $('#roles, #departments, #status').select2();
+        $('#roles, #departments, #status, #subdivision_id').select2();
     </script>
 @endpush

@@ -3,6 +3,7 @@
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DepartmentController;
+use App\Http\Controllers\SubdivisionController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\TelegramBindingController;
 use App\Http\Controllers\TelegramWebhookController;
@@ -66,6 +67,11 @@ Route::middleware(['auth'])
 
         // departments
         Route::resource('departments', DepartmentController::class);
+
+        // subdivisions
+        Route::resource('subdivisions', SubdivisionController::class);
+        Route::get('subdivisions/tree/data', [SubdivisionController::class, 'getTreeData'])->name('subdivisions.tree.data');
+        Route::get('subdivisions/dropdown/data', [SubdivisionController::class, 'getForDropdown'])->name('subdivisions.dropdown.data');
 
         // tasks
         Route::get('tasks/list', [TaskController::class, 'list'])->name('tasks.list');

@@ -105,6 +105,8 @@ class UserRequest extends FormRequest
             'roles' => 'required|array',
             'roles.*' => 'required|integer|exists:roles,id',
 
+            'subdivision_id' => 'nullable|integer|exists:subdivisions,id',
+
             'notifications' => 'nullable|array',
             'notifications.*' => 'integer|exists:notification_types,id',
 

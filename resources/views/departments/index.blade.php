@@ -49,6 +49,7 @@
     </form>
 
     @include('departments.department_modal')
+    @include('departments.modals.details')
 @endsection
 
 
@@ -56,6 +57,10 @@
 @push('js')
     <script src="{{ asset('admin/js/treeview.js') }}"></script>
     <script>
+        // Initialize Feather icons after page load
+        $(document).ready(function() {
+            feather.replace();
+        });
         $('.add_department_btn').on('click', function() {
             let parent = $(this).data('department-id');
             $('#name').val(null).removeClass('is-invalid');
@@ -110,6 +115,110 @@
                 name.removeClass('is-invalid');
             }
             return success;
+        }
+
+        // Department details modal functionality
+        const baseUrl = document.querySelector('meta[name="base-url"]').content;
+
+        $('.view_department_btn').on('click', function() {
+            let departmentId = $(this).data('department-id');
+            openDepartmentDetailsModal(departmentId);
+        });
+
+        function openDepartmentDetailsModal(departmentId) {
+            $('#departmentDetailsModal').modal('show');
+            $('#departmentDetailsLoading').show();
+            $('#departmentDetailsContent').hide();
+            $('#departmentDetailsError').hide();
+
+            // Fetch department details
+            $.ajax({
+                url: `${baseUrl}/departments/${departmentId}`,
+                method: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        displayDepartmentDetails(response.data);
+                    } else {
+                        showDepartmentDetailsError(response.message || 'Ошибка при загрузке данных');
+                    }
+                },
+                error: function(xhr) {
+                    const message = xhr.responseJSON?.message || 'Ошибка при загрузке данных';
+                    showDepartmentDetailsError(message);
+                },
+                complete: function() {
+                    $('#departmentDetailsLoading').hide();
+                }
+            });
+        }
+
+        function displayDepartmentDetails(data) {
+            const department = data.department;
+            const headUser = data.head_user;
+            const users = data.users;
+            const totalCount = data.total_count;
+
+            // Update modal title and basic info
+            $('#departmentDetailsModalLabel').text(`${department.name} - Детали`);
+            $('#departmentNameDisplay').text(department.name);
+            $('#departmentTypeDisplay').text(department.root ? 'Корневая доска' : 'Дочерняя доска');
+
+            // Update head user info
+            if (headUser) {
+                const headUserRole = headUser.roles && headUser.roles.length > 0 ?
+                    headUser.roles.map(role => role.name).join(', ') :
+                    'Руководитель отдела';
+
+                $('#departmentHeadUserInfo').html(`
+                    <div class="d-flex align-items-center">
+                        <div class="mr-3">
+                            <i data-feather="user" class="text-primary"></i>
+                        </div>
+                        <div>
+                            <p class="mb-1"><strong>${headUser.name}</strong></p>
+                            <p class="mb-0 text-muted">${headUser.email}</p>
+                            <small class="text-primary">${headUserRole}</small>
+                        </div>
+                    </div>
+                `);
+            } else {
+                $('#departmentHeadUserInfo').html('<p class="text-muted">Руководитель не назначен</p>');
+            }
+
+            // Update users list
+            if (users && users.length > 0) {
+                let usersHtml =
+                    '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Имя</th><th>Email</th><th>Роль</th></tr></thead><tbody>';
+                users.forEach(user => {
+                    usersHtml += `
+                        <tr>
+                            <td>${user.name}</td>
+                            <td>${user.email}</td>
+                            <td><span class="badge bg-secondary text-white">${user.role}</span></td>
+                        </tr>
+                    `;
+                });
+                usersHtml += '</tbody></table></div>';
+                $('#departmentUsersList').html(usersHtml);
+            } else {
+                $('#departmentUsersList').html('<p class="text-muted">Нет сотрудников</p>');
+            }
+
+            // Update total count
+            $('#departmentTotalUsersCount').text(totalCount);
+
+            // Show content
+            $('#departmentDetailsContent').show();
+            $('#departmentDetailsError').hide();
+
+            // Replace feather icons
+            feather.replace();
+        }
+
+        function showDepartmentDetailsError(message) {
+            $('#departmentErrorMessage').text(message);
+            $('#departmentDetailsError').show();
+            $('#departmentDetailsContent').hide();
         }
     </script>
 @endpush

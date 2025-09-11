@@ -1,5 +1,4 @@
-<div class="modal fade" id="departments-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel"
-    style="background: rgba(0, 0, 0, 0.3);  padding-right: 15px;" aria-modal="true">
+<div class="modal fade" id="departments-modal" tabindex="-1" role="dialog" aria-labelledby="exampleModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">

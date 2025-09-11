@@ -28,11 +28,15 @@
                 data.name = $('#name').val();
                 data.surname = $('#surname').val();
                 data.middle_name = $('#middle_name').val();
+                data.department_id = $('#department_filter').val();
+                data.subdivision_id = $('#subdivision_filter').val();
             },
             stateLoadParams: function(settings, data) {
                 $('#name').val(data.name);
                 $('#surname').val(data.surname);
                 $('#middle_name').val(data.middle_name);
+                $('#department_filter').val(data.department_id);
+                $('#subdivision_filter').val(data.subdivision_id);
             },
             ajax: {
                 url: "{{ route('users.list') }}",
@@ -40,6 +44,8 @@
                     d.name = $('#name').val();
                     d.surname = $('#surname').val();
                     d.middle_name = $('#middle_name').val();
+                    d.department_id = $('#department_filter').val();
+                    d.subdivision_id = $('#subdivision_filter').val();
                     return d;
                 }
             }
@@ -77,6 +83,23 @@
             }, 300);
         });
 
+        // Initialize Select2 for filter selects
+        $('#department_filter').select2({
+            width: '100%',
+            allowClear: true,
+            placeholder: 'Все доски задач'
+        });
+
+        $('#subdivision_filter').select2({
+            width: '100%',
+            allowClear: true,
+            placeholder: 'Все подразделения'
+        });
+
+        // Add change event listeners for select filters
+        $('#department_filter, #subdivision_filter').on('change', function() {
+            dataTable.ajax.reload();
+        });
 
     });
 

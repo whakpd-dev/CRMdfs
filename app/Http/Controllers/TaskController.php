@@ -33,9 +33,9 @@ class TaskController extends Controller
         $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
         // Get all departments if user is admin, otherwise get only user's departments
         if ($isAdmin) {
-            $departments = Department::all();
+            $departments = Department::orderBy('name')->get();
         } else {
-            $departments = $currentUser->departments;
+            $departments = $currentUser->departments()->orderBy('name')->get();
         }
 
         if ($isAdmin) {

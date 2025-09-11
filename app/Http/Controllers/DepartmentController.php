@@ -59,6 +59,9 @@ class DepartmentController extends Controller
 
             $html .= $department->name;
 
+            // Add eye icon for viewing details (always visible) - positioned after the name
+            $html .= ' <a href="javascript:void(0)" class="btn btn-info p-1 view_department_btn ml-2" title="Просмотр деталей" data-department-id="' . $department->id . '"><i data-feather="eye" class="icon-sm text-white"></i></a>';
+
             if ($department->children()->exists()) {
                 $h = '<ul>' . $this->generateHTMLForDepartmentsTreeView($department->children()->orderBy('order')->get(), $ids) . '</ul>';
                 $html .= $h;
@@ -115,6 +118,79 @@ class DepartmentController extends Controller
         $department->update($data);
 
         return redirect()->route('departments.index', ['department_id' => $department->id]);
+    }
+
+    /**
+     * Display the specified department details.
+     */
+    public function show(int $id)
+    {
+        try {
+            $department = Department::with(['users.roles', 'children.users.roles'])->find($id);
+
+            if (!$department) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Доска задач не найдена',
+                ], 404);
+            }
+
+            $allUsers = $department->users;
+
+            // Get users from child departments recursively
+            foreach ($department->children as $child) {
+                $allUsers = $allUsers->merge($this->getAllUsersRecursively($child));
+            }
+
+            $headUser = $allUsers->first(function ($user) {
+                return $user->roles->contains('name', 'Руководитель отдела');
+            });
+
+            $details = [
+                'department' => $department,
+                'head_user' => $headUser ? [
+                    'id' => $headUser->id,
+                    'name' => $headUser->name,
+                    'email' => $headUser->email,
+                    'roles' => $headUser->roles->map(function ($role) {
+                        return ['name' => $role->name];
+                    }),
+                ] : null,
+                'users' => $allUsers->map(function ($user) {
+                    return [
+                        'id' => $user->id,
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'role' => $user->getHighestPriorityRole()?->name ?? 'Без роли',
+                    ];
+                }),
+                'total_count' => $allUsers->count(),
+            ];
+
+            return response()->json([
+                'success' => true,
+                'data' => $details,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при загрузке данных',
+            ], 500);
+        }
+    }
+
+    /**
+     * Get all users from department and its children recursively.
+     */
+    private function getAllUsersRecursively(Department $department)
+    {
+        $users = $department->users;
+
+        foreach ($department->children as $child) {
+            $users = $users->merge($this->getAllUsersRecursively($child));
+        }
+
+        return $users;
     }
 
     public function destroy(string $department)

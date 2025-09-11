@@ -23,12 +23,12 @@ $.fn.extend({
                 if (this === e.target) {
                     var icon = $(this).children('span:first');
                     icon.toggleClass(openedClass + " " + closedClass);
-                    $(this).children().children().toggle();
+                    $(this).children().children().not('.view_department_btn, .view_department_btn *').toggle();
                 }
             });
 
             if ($(this).children('span:first').hasClass(closedClass)) {
-                branch.children().children().toggle();
+                branch.children().children().not('.view_department_btn, .view_department_btn *').toggle();
             }
 
             // branch.children().children().toggle();

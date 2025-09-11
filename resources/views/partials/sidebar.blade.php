@@ -48,6 +48,14 @@
                 'icon' => 'server',
             ])
 
+            @role('Super-Admin|Администратор')
+                @include('partials.sidebar.navItem', [
+                    'name' => 'Подразделения',
+                    'routeName' => 'subdivisions.index',
+                    'icon' => 'git-branch',
+                ])
+            @endrole
+
             @include('partials.sidebar.navItem', [
                 'name' => 'Задачи',
                 'routeName' => 'tasks.index',
