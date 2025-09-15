@@ -55,6 +55,49 @@
                 <label class="custom-control-label" for="show_completed">Архив</label>
             </div>
         </div>
+
+        <!-- Date range filter row - only visible in completed mode -->
+        <div class="col-12" id="date-range-filter-row" style="display: none;">
+            <div class="row">
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <div class="form-group mb-0">
+                        <label for="completed_at_from" class="form-label small text-muted">Дата завершения с:</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="completed_at_from" name="completed_at_from"
+                                placeholder="дд.мм.гггг" readonly>
+                            <div class="input-group-append">
+                                <button class="btn btn-outline-secondary" type="button" id="clear-from-date"
+                                    title="Очистить">
+                                    <i data-feather="x" class="icon-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <div class="form-group mb-0">
+                        <label for="completed_at_to" class="form-label small text-muted">Дата завершения по:</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="completed_at_to" name="completed_at_to"
+                                placeholder="дд.мм.гггг" readonly>
+                            <div class="input-group-append">
+                                <button class="btn btn-outline-secondary" type="button" id="clear-to-date"
+                                    title="Очистить">
+                                    <i data-feather="x" class="icon-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-3 mb-md-0 d-flex align-items-end">
+                    <button class="btn btn-outline-primary" type="button" id="clear-date-range"
+                        title="Очистить диапазон дат">
+                        <i data-feather="calendar" class="icon-sm mr-1"></i>
+                        Очистить даты
+                    </button>
+                </div>
+            </div>
+        </div>
     </form>
 
 
@@ -66,6 +109,7 @@
     <script>
         let initialResponsibleOptions;
         let initialUserOptions;
+        let fromDatePicker, toDatePicker;
 
         $(document).ready(function() {
             // Initialize Select2
@@ -81,6 +125,111 @@
 
             // });
 
+            // Function to trigger task reload with delay
+            function triggerTaskReload() {
+                saveCompletedDateFilters();
+                // Use setTimeout to ensure loadTasks is available
+                setTimeout(function() {
+                    if (typeof loadTasks === 'function') {
+                        loadTasks();
+                    } else if (typeof window.loadTasks === 'function') {
+                        window.loadTasks();
+                    } else {
+                        // Fallback: trigger change on any filter to reload tasks
+                        $('#department_id').trigger('change');
+                    }
+                }, 100);
+            }
+
+            // Initialize Flatpickr for date inputs
+            fromDatePicker = flatpickr("#completed_at_from", {
+                dateFormat: "d.m.Y",
+                allowInput: false,
+                clickOpens: true,
+                onChange: function(selectedDates, dateStr, instance) {
+                    // Update the "to" date picker's minDate
+                    if (selectedDates.length > 0) {
+                        toDatePicker.set('minDate', selectedDates[0]);
+                    }
+                    // Save filters and trigger update
+                    triggerTaskReload();
+                }
+            });
+
+            toDatePicker = flatpickr("#completed_at_to", {
+                dateFormat: "d.m.Y",
+                allowInput: false,
+                clickOpens: true,
+                onChange: function(selectedDates, dateStr, instance) {
+                    // Update the "from" date picker's maxDate
+                    if (selectedDates.length > 0) {
+                        fromDatePicker.set('maxDate', selectedDates[0]);
+                    }
+                    // Save filters and trigger update
+                    triggerTaskReload();
+                }
+            });
+
+            // Clear individual date buttons
+            $('#clear-from-date').on('click', function() {
+                fromDatePicker.clear();
+                toDatePicker.set('minDate', null);
+                saveCompletedDateFilters();
+                if (typeof loadTasks === 'function') {
+                    loadTasks();
+                }
+            });
+
+            $('#clear-to-date').on('click', function() {
+                toDatePicker.clear();
+                fromDatePicker.set('maxDate', null);
+                saveCompletedDateFilters();
+                if (typeof loadTasks === 'function') {
+                    loadTasks();
+                }
+            });
+
+            // Clear both dates button
+            $('#clear-date-range').on('click', function() {
+                fromDatePicker.clear();
+                toDatePicker.clear();
+                fromDatePicker.set('maxDate', null);
+                toDatePicker.set('minDate', null);
+                saveCompletedDateFilters();
+                if (typeof loadTasks === 'function') {
+                    loadTasks();
+                }
+            });
+
+            // Function to handle completed mode toggle
+            function handleCompletedModeToggle() {
+                const isCompleted = $('#show_completed').is(':checked');
+                const dateRangeRow = $('#date-range-filter-row');
+
+                if (isCompleted) {
+                    dateRangeRow.show();
+                    // Load saved date filters for completed mode
+                    loadCompletedDateFilters();
+                } else {
+                    dateRangeRow.hide();
+                    // Clear date filters when switching to kanban mode
+                    if (fromDatePicker && toDatePicker) {
+                        fromDatePicker.clear();
+                        toDatePicker.clear();
+                        fromDatePicker.set('maxDate', null);
+                        toDatePicker.set('minDate', null);
+                    }
+                }
+            }
+
+            // Show/hide date range filter based on completed mode
+            $('#show_completed').on('change', handleCompletedModeToggle);
+
+            // Initialize date range filter visibility on page load - with delay to allow localStorage restoration
+            setTimeout(function() {
+                handleCompletedModeToggle();
+            }, 150);
+
             // Prevent dropdown from opening when clear button is clicked
             ['#user_id', '#responsible_id', '#department_id'].forEach(function(selector) {
                 $(selector).on('select2:clear', function(e) {
@@ -90,6 +239,46 @@
                     });
                 });
             });
+
+            // Functions for localStorage persistence of completed date filters
+            function loadCompletedDateFilters() {
+                try {
+                    const saved = JSON.parse(localStorage.getItem('completedTaskDateFilters') || '{}');
+                    if (saved.completed_at_from) {
+                        fromDatePicker.setDate(saved.completed_at_from, false);
+                    }
+                    if (saved.completed_at_to) {
+                        toDatePicker.setDate(saved.completed_at_to, false);
+                    }
+                    // Set min/max dates based on saved values
+                    if (saved.completed_at_from && saved.completed_at_to) {
+                        const fromDate = new Date(saved.completed_at_from.split('.').reverse().join('-'));
+                        const toDate = new Date(saved.completed_at_to.split('.').reverse().join('-'));
+                        toDatePicker.set('minDate', fromDate);
+                        fromDatePicker.set('maxDate', toDate);
+                    }
+                } catch (e) {
+                    // Ignore parsing errors
+                }
+            }
+
+            function saveCompletedDateFilters() {
+                const filters = {
+                    completed_at_from: $('#completed_at_from').val() || null,
+                    completed_at_to: $('#completed_at_to').val() || null
+                };
+
+                const hasAnyDate = filters.completed_at_from || filters.completed_at_to;
+                if (hasAnyDate) {
+                    localStorage.setItem('completedTaskDateFilters', JSON.stringify(filters));
+                } else {
+                    localStorage.removeItem('completedTaskDateFilters');
+                }
+            }
+
+            // Make functions globally available
+            window.loadCompletedDateFilters = loadCompletedDateFilters;
+            window.saveCompletedDateFilters = saveCompletedDateFilters;
         });
 
         $(document).ready(function() {

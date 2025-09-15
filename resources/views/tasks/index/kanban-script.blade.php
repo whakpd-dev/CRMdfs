@@ -234,8 +234,21 @@
                 sort_direction: currentSortDirection
             };
 
-            // Adjust view based on show_completed
+            // Add date range filters only when in completed mode
             const showCompleted = $('#show_completed').is(':checked');
+            if (showCompleted) {
+                const completedAtFrom = $('#completed_at_from').val();
+                const completedAtTo = $('#completed_at_to').val();
+                
+                if (completedAtFrom) {
+                    filterData.completed_at_from = completedAtFrom;
+                }
+                if (completedAtTo) {
+                    filterData.completed_at_to = completedAtTo;
+                }
+            }
+
+            // Adjust view based on show_completed
             adjustColumnsForCompletedTasks(showCompleted);
 
             $.ajax({

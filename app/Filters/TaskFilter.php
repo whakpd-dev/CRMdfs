@@ -97,4 +97,38 @@ class TaskFilter extends QueryFilter
             $this->builder->where('status', '!=', 'completed');
         }
     }
+
+    public function completedAtFrom($value)
+    {
+        if (!empty($value)) {
+            try {
+                // Parse the date in dd.mm.yyyy format and convert to Asia/Omsk timezone
+                $date = \Carbon\Carbon::createFromFormat('d.m.Y', $value, 'Asia/Omsk');
+                // Set to start of day in Omsk timezone, then convert to UTC for database
+                $startOfDay = $date->startOfDay()->utc();
+                
+                $this->builder->where('completed_at', '>=', $startOfDay);
+            } catch (\Exception $e) {
+                // If date parsing fails, ignore the filter
+                return;
+            }
+        }
+    }
+
+    public function completedAtTo($value)
+    {
+        if (!empty($value)) {
+            try {
+                // Parse the date in dd.mm.yyyy format and convert to Asia/Omsk timezone
+                $date = \Carbon\Carbon::createFromFormat('d.m.Y', $value, 'Asia/Omsk');
+                // Set to end of day in Omsk timezone, then convert to UTC for database
+                $endOfDay = $date->endOfDay()->utc();
+                
+                $this->builder->where('completed_at', '<=', $endOfDay);
+            } catch (\Exception $e) {
+                // If date parsing fails, ignore the filter
+                return;
+            }
+        }
+    }
 }
