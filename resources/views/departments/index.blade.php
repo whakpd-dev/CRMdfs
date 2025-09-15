@@ -50,6 +50,7 @@
 
     @include('departments.department_modal')
     @include('departments.modals.details')
+    @include('departments.modals.move')
 @endsection
 
 
@@ -95,6 +96,111 @@
                 $('#delete-department-form').attr('action', url);
                 $('#delete-department-form').submit();
             }
+        });
+
+        // Move department functionality
+        $('.move_department_btn').on('click', function() {
+            let departmentId = $(this).data('department-id');
+            let departmentName = $(this).data('department-name');
+            
+            $('#department-to-move-name').text(departmentName);
+            $('#move-department-form').attr('action', "{{ route('departments.move', ':id') }}".replace(':id', departmentId));
+            
+            // Reset form
+            $('#new-parent-select').val('').trigger('change');
+            $('#set-as-root').prop('checked', false);
+            
+            // Load departments for dropdown
+            loadDepartmentsForDropdown(departmentId);
+            
+            $('#move-department-modal').modal('show');
+        });
+
+        // Initialize Select2 for department dropdown
+        function initializeDepartmentSelect2() {
+            $('#new-parent-select').select2({
+                placeholder: '-- Выберите отдел --',
+                allowClear: true,
+                dropdownParent: $('#move-department-modal')
+            });
+        }
+
+        // Load departments for dropdown (excluding the department being moved and its descendants)
+        function loadDepartmentsForDropdown(excludeDepartmentId) {
+            $.ajax({
+                url: "{{ route('departments.dropdown.data') }}",
+                type: 'GET',
+                success: function(data) {
+                    let select = $('#new-parent-select');
+                    select.empty();
+                    select.append('<option value="">-- Выберите отдел --</option>');
+                    
+                    // Filter out the department being moved and its descendants
+                    let filteredData = data.filter(function(item) {
+                        return item.id != excludeDepartmentId;
+                    });
+                    
+                    filteredData.forEach(function(item) {
+                        select.append('<option value="' + item.id + '">' + item.text + '</option>');
+                    });
+                    
+                    select.trigger('change');
+                },
+                error: function() {
+                    alert('Ошибка при загрузке списка отделов');
+                }
+            });
+        }
+
+        // Mutual exclusivity between dropdown and checkbox
+        $('#new-parent-select').on('change', function() {
+            if ($(this).val()) {
+                $('#set-as-root').prop('checked', false).prop('disabled', true);
+            } else {
+                $('#set-as-root').prop('disabled', false);
+            }
+        });
+
+        $('#set-as-root').on('change', function() {
+            if ($(this).is(':checked')) {
+                $('#new-parent-select').val('').trigger('change').prop('disabled', true);
+            } else {
+                $('#new-parent-select').prop('disabled', false);
+            }
+        });
+
+        // Handle move form submission
+        $('#move-department-form').on('submit', function(e) {
+            e.preventDefault();
+            
+            let formData = $(this).serialize();
+            let actionUrl = $(this).attr('action');
+            
+            $.ajax({
+                url: actionUrl,
+                type: 'POST',
+                data: formData,
+                success: function(response) {
+                    if (response.success) {
+                        $('#move-department-modal').modal('hide');
+                        location.reload(); // Reload to show updated tree structure
+                    } else {
+                        alert(response.message || 'Произошла ошибка при перемещении отдела');
+                    }
+                },
+                error: function(xhr) {
+                    let errorMessage = 'Произошла ошибка при перемещении отдела';
+                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                        errorMessage = xhr.responseJSON.error;
+                    }
+                    alert(errorMessage);
+                }
+            });
+        });
+
+        // Initialize Select2 when document is ready
+        $(document).ready(function() {
+            initializeDepartmentSelect2();
         });
 
 

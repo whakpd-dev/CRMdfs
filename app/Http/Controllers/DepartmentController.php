@@ -62,6 +62,11 @@ class DepartmentController extends Controller
             // Add eye icon for viewing details (always visible) - positioned after the name
             $html .= ' <a href="javascript:void(0)" class="btn btn-info p-1 view_department_btn ml-2" title="Просмотр деталей" data-department-id="' . $department->id . '"><i data-feather="eye" class="icon-sm text-white"></i></a>';
 
+            // Add move arrow icon (always visible for departments that can be moved)
+            if ($canEditDepartments) {
+                $html .= ' <a href="javascript:void(0)" class="btn btn-warning p-1 move_department_btn ml-1" title="Переместить доску задач" data-department-id="' . $department->id . '" data-department-name="' . htmlspecialchars($department->name) . '"><i data-feather="move" class="icon-sm text-white"></i></a>';
+            }
+
             if ($department->children()->exists()) {
                 $h = '<ul>' . $this->generateHTMLForDepartmentsTreeView($department->children()->orderBy('order')->get(), $ids) . '</ul>';
                 $html .= $h;
@@ -177,6 +182,90 @@ class DepartmentController extends Controller
                 'message' => 'Ошибка при загрузке данных',
             ], 500);
         }
+    }
+
+
+    public function move(Request $request, Department $department)
+    {
+        $request->validate([
+            'new_parent_id' => 'nullable|exists:departments,id',
+            'set_as_root' => 'boolean'
+        ]);
+
+        $newParentId = $request->input('new_parent_id');
+        $setAsRoot = $request->input('set_as_root', false);
+
+        // Prevent moving a department to itself or its descendants
+        if ($newParentId && $this->isDescendant($department->id, $newParentId)) {
+            return response()->json(['error' => 'Нельзя переместить отдел в свой дочерний отдел'], 422);
+        }
+
+        // Update the old parent's leaf status if needed
+        $oldParent = $department->parent;
+
+        if ($setAsRoot) {
+            $department->parent_id = null;
+            $department->root = true;
+        } else {
+            $department->parent_id = $newParentId;
+            $department->root = is_null($newParentId);
+
+            // Update new parent's leaf status
+            if ($newParentId) {
+                Department::find($newParentId)->update(['leaf' => false]);
+            }
+        }
+
+        $department->save();
+
+        // Update old parent's leaf status if it has no more children
+        if ($oldParent && !$oldParent->children()->exists()) {
+            $oldParent->update(['leaf' => true]);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Отдел успешно перемещен']);
+    }
+
+    public function getForDropdown()
+    {
+        $departments = Department::with('parent')->get();
+        $hierarchicalData = $this->buildHierarchicalDropdownData($departments);
+
+        return response()->json($hierarchicalData);
+    }
+
+    private function isDescendant($parentId, $childId)
+    {
+        $child = Department::find($childId);
+
+        while ($child && $child->parent_id) {
+            if ($child->parent_id == $parentId) {
+                return true;
+            }
+            $child = $child->parent;
+        }
+
+        return false;
+    }
+
+    private function buildHierarchicalDropdownData($departments, $parentId = null, $level = 0)
+    {
+        $result = [];
+
+        foreach ($departments as $department) {
+            if ($department->parent_id == $parentId) {
+                $prefix = str_repeat('— ', $level);
+                $result[] = [
+                    'id' => $department->id,
+                    'text' => $prefix . $department->name
+                ];
+
+                $children = $this->buildHierarchicalDropdownData($departments, $department->id, $level + 1);
+                $result = array_merge($result, $children);
+            }
+        }
+
+        return $result;
     }
 
     /**

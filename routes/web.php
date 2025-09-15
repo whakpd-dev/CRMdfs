@@ -67,6 +67,8 @@ Route::middleware(['auth'])
 
         // departments
         Route::resource('departments', DepartmentController::class);
+        Route::post('departments/{department}/move', [DepartmentController::class, 'move'])->name('departments.move');
+        Route::get('departments/dropdown/data', [DepartmentController::class, 'getForDropdown'])->name('departments.dropdown.data');
 
         // subdivisions
         Route::resource('subdivisions', SubdivisionController::class);
