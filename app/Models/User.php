@@ -37,6 +37,7 @@ class User extends Authenticatable implements HasMedia
         'phone',
         'password',
         'birth_date',
+        'date_of_entry',
         'position',
         'telegram_username',
         'telegram_id',
@@ -61,6 +62,7 @@ class User extends Authenticatable implements HasMedia
     protected $casts = [
         'email_verified_at' => 'datetime',
         'birth_date' => 'date',
+        'date_of_entry' => 'date',
     ];
 
 
@@ -81,6 +83,25 @@ class User extends Authenticatable implements HasMedia
     {
         if ($value) {
             $this->attributes['birth_date'] = date('Y-m-d', strtotime($value));
+        }
+    }
+
+    /**
+     * Set the user's date of entry.
+     *
+     * @param  string  $value
+     * @return void
+     */
+    public function setDateOfEntryAttribute($value)
+    {
+        if ($value) {
+            // Handle d.m.Y format (e.g., 1.9.2025)
+            if (preg_match('/^\d{1,2}\.\d{1,2}\.\d{4}$/', $value)) {
+                $parts = explode('.', $value);
+                $this->attributes['date_of_entry'] = sprintf('%04d-%02d-%02d', $parts[2], $parts[1], $parts[0]);
+            } else {
+                $this->attributes['date_of_entry'] = date('Y-m-d', strtotime($value));
+            }
         }
     }
 

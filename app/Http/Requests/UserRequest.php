@@ -62,6 +62,8 @@ class UserRequest extends FormRequest
         return [
             'base64_image' => 'Поле :attribute должно быть валидным изображением в формате JPEG или PNG.',
             'phone_mask' => 'Поле :attribute должно быть в формате: +7 (XXX) XXX-XX-XX',
+            'date_of_entry.date_format' => 'Некорректная дата поступления',
+            'date_of_entry.before_or_equal' => 'Некорректная дата поступления',
         ];
     }
 
@@ -96,6 +98,12 @@ class UserRequest extends FormRequest
                 'nullable',
                 'date_format:d-m-Y',
                 'before:today'
+            ],
+
+            'date_of_entry' => [
+                'required',
+                'date_format:d.m.Y',
+                'before_or_equal:today'
             ],
 
             'status' => 'required|in:fired,active',

@@ -121,6 +121,7 @@ class UserController extends Controller
         // if ($request->user()->cannot('edit_administrators')) {
         //     abort(403);
         // }
+        // dd($request->all());
         $data = $request->validated();
         $roles = Role::whereIn('id', $data['roles'])->get();
 

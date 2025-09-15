@@ -182,6 +182,18 @@
                                     'max' => false,
                                     'maxlength' => 50,
                                 ])
+
+                                @include('form-inputs.date-entry-select', [
+                                    'inputName' => 'date_of_entry',
+                                    'attrName' => 'date_of_entry',
+                                    'attrValue' => isset($user) ? $user->date_of_entry?->format('d.m.Y') : null,
+                                    'label' => 'Дата поступления в компанию',
+                                    'required' => true,
+                                    'inputId' => 'dateOfEntryPicker',
+                                ])
+
+                                {{-- @dd($errors) --}}
+
                             </div>
 
                             <div class="col-md-6">
@@ -220,10 +232,7 @@
                                 @php
                                     $availableSettings = ['edit_departments', 'edit_tasks', 'complete_tasks'];
                                     $selected = isset($user)
-                                        ? $user->accessSettings
-                                            ->where('value', true)
-                                            ->pluck('setting_name')
-                                            ->toArray()
+                                        ? $user->accessSettings->where('value', true)->pluck('setting_name')->toArray()
                                         : [];
                                 @endphp
                                 @include(
