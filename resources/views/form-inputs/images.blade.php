@@ -7,7 +7,7 @@
     $maxFiles = $maxFiles ?? 5;
     $acceptedFiles =
         $acceptedFiles ??
-        'image/*,application/pdf,video/*,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,application/zip,application/x-rar-compressed,application/x-7z-compressed,application/x-tar,application/gzip';
+        'image/*,application/pdf,video/*,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/plain,application/zip,application/x-rar-compressed,application/x-7z-compressed,application/x-tar,application/gzip,application/rtf';
     $files = $files ?? [];
 @endphp
 
@@ -20,7 +20,7 @@
     </label>
     <input type="file" id="{{ $inputId }}" name="{{ $inputName }}{{ $multiple ? '[]' : '' }}" class="dropify"
         data-max-file-size="500M"
-        data-allowed-file-extensions="jpg jpeg png gif bmp webp tiff svg pdf doc docx xls xlsx ppt pptx txt csv mp4 mov avi wmv flv mkv zip rar 7z tar gz"
+        data-allowed-file-extensions="jpg jpeg png gif bmp webp tiff svg pdf doc docx xls xlsx ppt pptx txt csv mp4 mov avi wmv flv mkv zip rar 7z tar gz rtf"
         @if ($multiple) multiple @endif @if ($required) required @endif
         accept="{{ $acceptedFiles }}">
     @if ($errors->has($inputName))
