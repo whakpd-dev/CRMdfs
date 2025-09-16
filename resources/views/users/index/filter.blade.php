@@ -25,22 +25,36 @@
     <div class="form-group mb-2 col-6">
         <select name="department_id" id="department_filter" class="form-select">
             <option value="">Все доски задач</option>
-            @foreach($departments ?? [] as $department)
-                <option value="{{ $department->id }}" {{ request('department_id') == $department->id ? 'selected' : '' }}>
+            @foreach ($departments ?? [] as $department)
+                <option value="{{ $department->id }}"
+                    {{ request('department_id') == $department->id ? 'selected' : '' }}>
                     {{ $department->name }}
                 </option>
             @endforeach
         </select>
     </div>
-    
+
     <div class="form-group mb-2 col-6">
         <select name="subdivision_id" id="subdivision_filter" class="form-select">
             <option value="">Все подразделения</option>
-            @foreach($subdivisions ?? [] as $subdivision)
-                <option value="{{ $subdivision->id }}" {{ request('subdivision_id') == $subdivision->id ? 'selected' : '' }}>
+            @foreach ($subdivisions ?? [] as $subdivision)
+                <option value="{{ $subdivision->id }}"
+                    {{ request('subdivision_id') == $subdivision->id ? 'selected' : '' }}>
                     {{ $subdivision->ancestor_names }}
                 </option>
             @endforeach
         </select>
     </div>
 </div>
+
+@push('css')
+    <style>
+        .select2-selection__clear {
+            right: 20px !important;
+            z-index: 12;
+            font-size: 22px;
+            top: 2px;
+            color: #666c8a;
+        }
+    </style>
+@endpush
