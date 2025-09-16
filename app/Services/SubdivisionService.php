@@ -125,7 +125,10 @@ class SubdivisionService
                 return [
                     'id' => $user->id,
                     'name' => $user->name,
+                    'surname' => $user->surname,
+                    'position' => $user->position,
                     'email' => $user->email,
+                    'phone' => $user->phone,
                     'role' => $user->getHighestPriorityRole()?->name ?? 'Без роли',
                 ];
             }),
@@ -218,7 +221,7 @@ class SubdivisionService
             foreach ($subdivision->children as $child) {
                 $node['children'][] = $this->buildNodeStructure($child);
             }
-            
+
             // Stack level 3 children vertically
             if ($subdivision->level === 2) {
                 $node['stackChildren'] = true;

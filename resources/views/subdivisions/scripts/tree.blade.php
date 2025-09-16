@@ -185,8 +185,8 @@
                         <i data-feather="user" class=" text-primary"></i>
                     </div>
                     <div>
-                        <p class="mb-1"><strong>${headUser.name}</strong></p>
-                        <p class="mb-0 text-muted">${headUser.email}</p>
+                        <p class="mb-1"><strong>${headUser.name}${headUser.surname ? ' ' + headUser.surname : ''}${headUser.position ? ' ' + headUser.position : ''}</strong></p>
+                        <p class="mb-0 text-muted">${headUser.phone || 'Телефон не указан'}</p>
                         <small class="text-primary">${headUserRole}</small>
                     </div>
                 </div>
@@ -198,12 +198,14 @@
             // Update users list
             if (users && users.length > 0) {
                 let usersHtml =
-                    '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Имя</th><th>Email</th><th>Роль</th></tr></thead><tbody>';
+                    '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Имя</th><th>Телефон</th><th>Роль</th></tr></thead><tbody>';
                 users.forEach(user => {
+                    console.log(user);
+                    const displayName = user.name + (user.surname ? ' ' + user.surname : '') + (user.position ? ' ' + user.position : '');
                     usersHtml += `
                     <tr>
-                        <td>${user.name}</td>
-                        <td>${user.email}</td>
+                        <td>${displayName}</td>
+                        <td>${user.phone || 'Не указан'}</td>
                         <td><span class="badge bg-secondary text-white">${user.role}</span></td>
                     </tr>
                 `;
