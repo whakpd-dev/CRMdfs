@@ -42,6 +42,8 @@
     </div>
 
     @include('subdivisions.modals.create')
+    @include('subdivisions.modals.edit')
+    @include('subdivisions.modals.delete')
     @include('subdivisions.modals.details')
 
 @endsection

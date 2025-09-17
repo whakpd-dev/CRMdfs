@@ -6,6 +6,7 @@
         // Initialize the tree
         initializeTree();
 
+
         function initializeTree() {
             if (window.subdivisionTreeData && window.subdivisionTreeData.nodeStructure) {
                 renderTree(window.subdivisionTreeData);
@@ -219,6 +220,10 @@
             // Update total count
             $('#totalUsersCount').text(totalCount);
 
+            // Store subdivision data in edit and delete buttons
+            $('#editSubdivisionBtn').data('subdivision', subdivision);
+            $('#deleteSubdivisionBtn').data('subdivision', subdivision);
+
             // Show content
             $('#detailsContent').show();
             $('#detailsError').hide();
@@ -342,6 +347,181 @@
             $('#createSubdivisionForm')[0].reset();
             $('.form-control').removeClass('is-invalid');
             $('.invalid-feedback').text('');
+        });
+
+        // Edit subdivision button handler
+        $(document).on('click', '#editSubdivisionBtn', function() {
+            const subdivisionData = $(this).data('subdivision');
+            if (subdivisionData) {
+                // Close details modal
+                $('#subdivisionDetailsModal').modal('hide');
+                
+                // Populate edit form
+                $('#editSubdivisionId').val(subdivisionData.id);
+                $('#editSubdivisionName').val(subdivisionData.name);
+                
+                // Show edit modal
+                $('#editSubdivisionModal').modal('show');
+            }
+        });
+
+        // Delete subdivision button handler
+        $(document).on('click', '#deleteSubdivisionBtn', function() {
+            const subdivisionData = $(this).data('subdivision');
+            if (subdivisionData) {
+                // Close details modal
+                $('#subdivisionDetailsModal').modal('hide');
+                
+                // Populate delete confirmation
+                $('#deleteSubdivisionName').text(subdivisionData.name);
+                
+                // Show inheritance info if has children
+                let infoHtml = '';
+                if (subdivisionData.children && subdivisionData.children.length > 0) {
+                    if (subdivisionData.parent_id) {
+                        infoHtml = `<p class="text-info"><i data-feather="info" class="mr-1"></i>Дочерние подразделения (${subdivisionData.children.length}) будут перемещены к родительскому подразделению.</p>`;
+                    } else {
+                        infoHtml = `<p class="text-info"><i data-feather="info" class="mr-1"></i>Дочерние подразделения (${subdivisionData.children.length}) станут корневыми подразделениями.</p>`;
+                    }
+                }
+                $('#deleteSubdivisionInfo').html(infoHtml);
+                
+                // Store subdivision data for deletion
+                $('#confirmDeleteSubdivision').data('subdivision', subdivisionData);
+                
+                // Show delete modal
+                $('#deleteSubdivisionModal').modal('show');
+                
+                // Replace feather icons
+                feather.replace();
+            }
+        });
+
+        // Handle edit form submission
+        $('#editSubdivisionForm').on('submit', function(e) {
+            e.preventDefault();
+            
+            const form = $(this);
+            const submitBtn = form.find('button[type="submit"]');
+            const spinner = submitBtn.find('.spinner-border');
+            const subdivisionId = $('#editSubdivisionId').val();
+            
+            // Show loading state
+            submitBtn.prop('disabled', true);
+            spinner.show();
+            
+            // Clear previous errors
+            $('.form-control').removeClass('is-invalid');
+            $('.invalid-feedback').text('');
+            
+            $.ajax({
+                url: `${baseUrl}/subdivisions/${subdivisionId}`,
+                method: 'PUT',
+                data: form.serialize(),
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(response) {
+                    $('#editSubdivisionModal').modal('hide');
+                    
+                    // Show success message
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Успешно!',
+                        text: 'Подразделение успешно обновлено',
+                        timer: 3000,
+                        showConfirmButton: false
+                    });
+                    
+                    // Reload page
+                    location.reload();
+                },
+                error: function(xhr) {
+                    if (xhr.status === 422) {
+                        // Validation errors
+                        const errors = xhr.responseJSON.errors;
+                        Object.keys(errors).forEach(field => {
+                            const input = form.find(`[name="${field}"]`);
+                            input.addClass('is-invalid');
+                            input.siblings('.invalid-feedback').text(errors[field][0]);
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Ошибка!',
+                            text: 'Произошла ошибка при обновлении подразделения'
+                        });
+                    }
+                },
+                complete: function() {
+                    submitBtn.prop('disabled', false);
+                    spinner.hide();
+                }
+            });
+        });
+
+        // Handle delete confirmation
+        $('#confirmDeleteSubdivision').on('click', function() {
+            const subdivisionData = $(this).data('subdivision');
+            const btn = $(this);
+            const spinner = btn.find('.spinner-border');
+            
+            if (!subdivisionData) return;
+            
+            // Show loading state
+            btn.prop('disabled', true);
+            spinner.show();
+            
+            $.ajax({
+                url: `${baseUrl}/subdivisions/${subdivisionData.id}`,
+                method: 'DELETE',
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(response) {
+                    $('#deleteSubdivisionModal').modal('hide');
+                    
+                    // Show success message
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Успешно!',
+                        text: 'Подразделение успешно удалено',
+                        timer: 3000,
+                        showConfirmButton: false
+                    });
+                    
+                    // Reload page
+                    location.reload();
+                },
+                error: function(xhr) {
+                    let errorMessage = 'Произошла ошибка при удалении подразделения';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMessage = xhr.responseJSON.message;
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Ошибка!',
+                        text: errorMessage
+                    });
+                },
+                complete: function() {
+                    btn.prop('disabled', false);
+                    spinner.hide();
+                }
+            });
+        });
+
+        // Reset edit modal when hidden
+        $('#editSubdivisionModal').on('hidden.bs.modal', function() {
+            $('#editSubdivisionForm')[0].reset();
+            $('.form-control').removeClass('is-invalid');
+            $('.invalid-feedback').text('');
+        });
+
+        // Reset delete modal when hidden
+        $('#deleteSubdivisionModal').on('hidden.bs.modal', function() {
+            $('#deleteSubdivisionInfo').html('');
+            $('#confirmDeleteSubdivision').removeData('subdivision');
         });
     });
 </script>

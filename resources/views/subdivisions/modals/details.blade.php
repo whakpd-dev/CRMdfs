@@ -5,9 +5,19 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="subdivisionDetailsModalLabel">Детали подразделения</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div class="d-flex align-items-center">
+                    <button type="button" class="btn btn-xs btn-outline-primary mr-2" id="editSubdivisionBtn"
+                        title="Редактировать">
+                        <i data-feather="edit-2" class="icon-xs"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs btn-outline-danger mr-2" id="deleteSubdivisionBtn"
+                        title="Удалить">
+                        <i data-feather="trash-2" class="icon-xs"></i>
+                    </button>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
             </div>
             <div class="modal-body">
                 <!-- Loading State -->

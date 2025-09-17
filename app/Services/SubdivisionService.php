@@ -95,8 +95,24 @@ class SubdivisionService
      */
     public function deleteSubdivision(int $id): bool
     {
+        $subdivision = $this->repository->findWithRelations($id);
+        if (!$subdivision) {
+            throw new Exception('Подразделение не найдено');
+        }
+
         if (!$this->repository->canBeDeleted($id)) {
             throw new Exception('Нельзя удалить подразделение, к которому привязаны пользователи');
+        }
+
+        // Handle children inheritance before deletion
+        $children = $subdivision->children;
+        if ($children->isNotEmpty()) {
+            foreach ($children as $child) {
+                // Move children to the parent of the deleted subdivision
+                // If deleted subdivision has no parent, children become root (parent_id = null)
+                $child->parent_id = $subdivision->parent_id;
+                $child->save();
+            }
         }
 
         return $this->repository->delete($id);
