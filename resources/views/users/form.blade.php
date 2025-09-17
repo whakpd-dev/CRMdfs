@@ -187,7 +187,7 @@
                                     'inputName' => 'date_of_entry',
                                     'attrName' => 'date_of_entry',
                                     'attrValue' => isset($user) ? $user->date_of_entry?->format('d.m.Y') : null,
-                                    'label' => 'Дата поступления в компанию',
+                                    'label' => 'Дата прихода в компанию',
                                     'required' => true,
                                     'inputId' => 'dateOfEntryPicker',
                                 ])

@@ -2,7 +2,7 @@
     $inputName = $inputName ?? 'date_of_entry';
     $attrName = $attrName ?? 'date_of_entry';
     $attrValue = $attrValue ?? null;
-    $label = $label ?? 'Дата поступления в компанию';
+    $label = $label ?? 'Дата прихода в компанию';
     $required = $required ?? true;
     $inputId = $inputId ?? 'dateOfEntryPicker';
 @endphp
