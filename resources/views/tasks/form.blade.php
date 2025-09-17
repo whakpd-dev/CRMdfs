@@ -116,7 +116,9 @@
                                     'attrName' => 'observers',
                                     'attrValue' => isset($task)
                                         ? $task->observers->pluck('id')->toArray()
-                                        : (request('observers') ? explode(',', request('observers')) : []),
+                                        : (request('observers')
+                                            ? explode(',', request('observers'))
+                                            : []),
                                     'inputName' => 'observers[]',
                                     'required' => false,
                                 ])
@@ -209,66 +211,86 @@
                                         'class' => 'select2',
                                     ])
 
-                                    <div id="section-every" class="schedule-mode-section" style="display:none">
-                                        @include('form-inputs.input', [
-                                            'inputName' => 'cycle',
-                                            'attrName' => 'cycle',
-                                            'attrValue' => isset($task) ? $task->schedule?->cycle : null,
-                                            'label' => 'Цикл (в днях)',
-                                            'required' => false,
-                                            'type' => 'number',
-                                            'inputId' => 'cycle',
-                                        ])
-                                    </div>
-
-                                    <div id="section-monthdays" class="schedule-mode-section" style="display:none">
-                                        @include('form-inputs.input', [
-                                            'inputName' => 'month_days_text',
-                                            'attrName' => 'month_days_text',
-                                            'attrValue' =>
-                                                isset($task) && $task->schedule?->month_days
-                                                    ? implode(', ', $task->schedule->month_days)
-                                                    : null,
-                                            'label' => 'Дни месяца (через запятую)',
-                                            'required' => false,
-                                            'type' => 'text',
-                                            'inputId' => 'month_days_text',
-                                            'placeholder' => 'например: 1, 15, 31',
-                                        ])
-
-                                        @include('form-inputs.input', [
-                                            'inputName' => 'time',
-                                            'attrName' => 'time',
-                                            'attrValue' => isset($task)
-                                                ? $task->schedule?->time
-                                                : request('time') ?? '14:00',
-                                            'label' => 'Время (чч:мм)',
-                                            'required' => false,
-                                            'type' => 'time',
-                                            'inputId' => 'month_time',
-                                        ])
-                                    </div>
-
-                                    <div id="section-dates" class="schedule-mode-section" style="display:none">
-                                        <div class="mb-2 d-flex justify-content-between align-items-center">
-                                            <label class="form-label mb-0">Даты выполнения</label>
-                                            <button type="button" class="btn btn-sm btn-outline-primary"
-                                                id="add-date-btn">Добавить дату</button>
+                                    <div class="">
+                                        <div id="section-every" class="schedule-mode-section" style="display:none">
+                                            @include('form-inputs.input', [
+                                                'inputName' => 'cycle',
+                                                'attrName' => 'cycle',
+                                                'attrValue' => isset($task) ? $task->schedule?->cycle : null,
+                                                'label' => 'Цикл (в днях)',
+                                                'required' => false,
+                                                'type' => 'number',
+                                                'inputId' => 'cycle',
+                                            ])
                                         </div>
-                                        <div id="dates-rows"></div>
 
-                                        <div class="d-none">
+                                        <div id="section-monthdays" class="schedule-mode-section" style="display:none">
+                                            @include('form-inputs.input', [
+                                                'inputName' => 'month_days_text',
+                                                'attrName' => 'month_days_text',
+                                                'attrValue' =>
+                                                    isset($task) && $task->schedule?->month_days
+                                                        ? implode(', ', $task->schedule->month_days)
+                                                        : null,
+                                                'label' => 'Дни месяца (через запятую)',
+                                                'required' => false,
+                                                'type' => 'text',
+                                                'inputId' => 'month_days_text',
+                                                'placeholder' => 'например: 1, 15, 31',
+                                            ])
+
                                             @include('form-inputs.input', [
                                                 'inputName' => 'time',
                                                 'attrName' => 'time',
-                                                'attrValue' => request('time') ?? '14:00',
-                                                'label' => 'Время по умолчанию (чч:мм) для дат без времени',
+                                                'attrValue' => isset($task)
+                                                    ? $task->schedule?->time
+                                                    : request('time') ?? '14:00',
+                                                'label' => 'Время (чч:мм)',
                                                 'required' => false,
                                                 'type' => 'time',
-                                                'inputId' => 'default_specific_time',
+                                                'inputId' => 'month_time',
                                             ])
                                         </div>
+
+                                        <div id="section-dates" class="schedule-mode-section" style="display:none">
+                                            <div class="mb-2 d-flex justify-content-between align-items-center">
+                                                <label class="form-label mb-0">Даты выполнения</label>
+                                                <button type="button" class="btn btn-sm btn-outline-primary"
+                                                    id="add-date-btn">Добавить дату</button>
+                                            </div>
+                                            <div id="dates-rows"></div>
+
+                                            <div class="d-none">
+                                                @include('form-inputs.input', [
+                                                    'inputName' => 'time',
+                                                    'attrName' => 'time',
+                                                    'attrValue' => request('time') ?? '14:00',
+                                                    'label' => 'Время по умолчанию (чч:мм) для дат без времени',
+                                                    'required' => false,
+                                                    'type' => 'time',
+                                                    'inputId' => 'default_specific_time',
+                                                ])
+                                            </div>
+                                        </div>
                                     </div>
+
+                                    <div class="" id="days-to-complete-section" style="display:none">
+                                        @include('form-inputs.input', [
+                                            'inputName' => 'days_to_complete',
+                                            'attrName' => 'days_to_complete',
+                                            'attrValue' => isset($task)
+                                                ? $task->schedule?->days_to_complete
+                                                : null,
+                                            'label' => 'Кол-во дней к дате завершения',
+                                            'required' => false,
+                                            'type' => 'number',
+                                            'inputId' => 'days_to_complete',
+                                            'min' => 1,
+                                            'max' => 365,
+                                            'placeholder' => 'Количество дней для завершения задачи',
+                                        ])
+                                    </div>
+
                                 </div>
 
                             </div>

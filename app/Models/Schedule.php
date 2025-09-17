@@ -14,11 +14,13 @@ class Schedule extends Model
         'month_days',
         'time',
         'timezone',
+        'days_to_complete',
     ];
 
     protected $casts = [
         'month_days' => 'array',
         'cycle' => 'integer',
+        'days_to_complete' => 'integer',
     ];
 
     public function task()

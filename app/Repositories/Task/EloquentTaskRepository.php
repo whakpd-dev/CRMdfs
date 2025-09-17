@@ -100,6 +100,7 @@ class EloquentTaskRepository implements TaskRepository
             'time' => $data['time'] ?? null,
             'month_days' => $data['month_days'] ?? null,
             'dates' => $data['dates'] ?? null,
+            'days_to_complete' => $data['days_to_complete'] ?? null,
         ];
         // Extract observers from data before creating the task
         $observers = $data['observers'] ?? [];
@@ -135,6 +136,7 @@ class EloquentTaskRepository implements TaskRepository
                 'cycle' => $normalized['cycle'],
                 'month_days' => $normalized['month_days'],
                 'time' => $normalized['time'],
+                'days_to_complete' => $normalized['days_to_complete'],
             ]);
             if ($normalized['mode'] === 'on_specific_dates' && !empty($normalized['dates'])) {
                 $rows = [];
@@ -249,6 +251,7 @@ class EloquentTaskRepository implements TaskRepository
                     'cycle' => $normalized['cycle'],
                     'month_days' => $normalized['month_days'],
                     'time' => $normalized['time'],
+                    'days_to_complete' => $normalized['days_to_complete'],
                 ]
             );
 

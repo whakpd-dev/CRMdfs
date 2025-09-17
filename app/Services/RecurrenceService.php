@@ -152,6 +152,18 @@ class RecurrenceService
                 $newTask->rejected_at = null;
                 $newTask->waiting_after_resolution_at = null;
                 $newTask->scheduled_for = $occurrenceUtc->copy()->setTimezone('UTC');
+                
+                // Set completion_date if days_to_complete is specified
+                if ($schedule->days_to_complete) {
+                    $tz = $schedule->timezone ?: config('app.timezone');
+                    $completionDate = $occurrenceUtc->copy()
+                        ->setTimezone($tz)
+                        ->addDays($schedule->days_to_complete)
+                        ->setTime(18, 0, 0) // Set to 18:00 (6 PM)
+                        ->setTimezone('UTC');
+                    $newTask->completion_date = $completionDate;
+                }
+                
                 $newTask->save();
 
                 // Departments sync by IDs

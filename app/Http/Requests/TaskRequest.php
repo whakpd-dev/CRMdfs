@@ -90,6 +90,7 @@ class TaskRequest extends FormRequest
             'dates.*.date' => 'nullable|date_format:Y-m-d',
             'dates.*.time' => 'nullable|date_format:H:i',
             'dates.*.selected' => 'nullable|boolean',
+            'days_to_complete' => 'nullable|integer|min:1|max:365',
             'user_id' => 'nullable|exists:users,id',
         ];
     }

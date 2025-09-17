@@ -11,7 +11,7 @@ class ScheduleConfigValidator
 {
     /**
      * Validate and normalize schedule configuration from request data.
-     * Returns normalized array: [mode, timezone, cycle, month_days, time, dates]
+     * Returns normalized array: [mode, timezone, cycle, month_days, time, dates, days_to_complete]
      * - dates: array of ['run_at_utc' => CarbonImmutable, 'selected' => bool]
      * Note: timezone is not user-configurable. We always use Asia/Omsk (or app.timezone).
      *
@@ -26,6 +26,7 @@ class ScheduleConfigValidator
         $monthDays = $data['month_days'] ?? null;
         $time = $data['time'] ?? null;
         $dates = $data['dates'] ?? null;
+        $daysToComplete = $data['days_to_complete'] ?? null;
         // Timezone is fixed to app timezone (Asia/Omsk per project decision)
         $timezone = config('app.timezone', 'Asia/Omsk');
 
@@ -48,11 +49,24 @@ class ScheduleConfigValidator
                 'month_days' => [],
                 'time' => null,
                 'dates' => [],
+                'days_to_complete' => null,
             ];
         }
 
         if (!in_array($mode, ['every_n_days', 'on_specific_dates', 'on_month_days'])) {
             $errors['mode'][] = 'Mode must be one of: every_n_days, on_specific_dates, on_month_days.';
+        }
+
+        // Validate days_to_complete if provided
+        if ($daysToComplete !== null) {
+            if (!is_numeric($daysToComplete)) {
+                $errors['days_to_complete'][] = 'Days to complete must be a number.';
+            } else {
+                $daysToComplete = (int) $daysToComplete;
+                if ($daysToComplete < 1 || $daysToComplete > 365) {
+                    $errors['days_to_complete'][] = 'Days to complete must be between 1 and 365.';
+                }
+            }
         }
 
         $normalizedDates = [];
@@ -145,6 +159,7 @@ class ScheduleConfigValidator
                 ? ($time ?: config('scheduling.default_time', '14:00'))
                 : ($mode === 'on_month_days' ? $time : null),
             'dates' => $mode === 'on_specific_dates' ? $normalizedDates : [],
+            'days_to_complete' => $daysToComplete,
         ];
     }
 

@@ -6,7 +6,17 @@
         var modeEl = qs('#schedule_mode');
         if (!modeEl) return;
         var mode = modeEl.value || '';
+        
+        // Hide all schedule mode sections
         qsa('.schedule-mode-section').forEach(function (el) { el.style.display = 'none'; });
+        
+        // Show/hide days_to_complete section based on mode
+        var daysToCompleteSection = qs('#days-to-complete-section');
+        if (daysToCompleteSection) {
+            daysToCompleteSection.style.display = mode ? '' : 'none';
+        }
+        
+        // Show specific mode sections
         if (mode === 'every_n_days') {
             var s = qs('#section-every'); if (s) s.style.display = '';
         } else if (mode === 'on_month_days') {
