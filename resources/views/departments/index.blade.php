@@ -102,17 +102,18 @@
         $('.move_department_btn').on('click', function() {
             let departmentId = $(this).data('department-id');
             let departmentName = $(this).data('department-name');
-            
+
             $('#department-to-move-name').text(departmentName);
-            $('#move-department-form').attr('action', "{{ route('departments.move', ':id') }}".replace(':id', departmentId));
-            
+            $('#move-department-form').attr('action', "{{ route('departments.move', ':id') }}".replace(':id',
+                departmentId));
+
             // Reset form
             $('#new-parent-select').val('').trigger('change');
             $('#set-as-root').prop('checked', false);
-            
+
             // Load departments for dropdown
             loadDepartmentsForDropdown(departmentId);
-            
+
             $('#move-department-modal').modal('show');
         });
 
@@ -134,16 +135,16 @@
                     let select = $('#new-parent-select');
                     select.empty();
                     select.append('<option value="">-- Выберите отдел --</option>');
-                    
+
                     // Filter out the department being moved and its descendants
                     let filteredData = data.filter(function(item) {
                         return item.id != excludeDepartmentId;
                     });
-                    
+
                     filteredData.forEach(function(item) {
                         select.append('<option value="' + item.id + '">' + item.text + '</option>');
                     });
-                    
+
                     select.trigger('change');
                 },
                 error: function() {
@@ -172,10 +173,10 @@
         // Handle move form submission
         $('#move-department-form').on('submit', function(e) {
             e.preventDefault();
-            
+
             let formData = $(this).serialize();
             let actionUrl = $(this).attr('action');
-            
+
             $.ajax({
                 url: actionUrl,
                 type: 'POST',
@@ -260,7 +261,6 @@
 
         function displayDepartmentDetails(data) {
             const department = data.department;
-            const headUser = data.head_user;
             const users = data.users;
             const totalCount = data.total_count;
 
@@ -269,38 +269,17 @@
             $('#departmentNameDisplay').text(department.name);
             $('#departmentTypeDisplay').text(department.root ? 'Корневая доска' : 'Дочерняя доска');
 
-            // Update head user info
-            if (headUser) {
-                const headUserRole = headUser.roles && headUser.roles.length > 0 ?
-                    headUser.roles.map(role => role.name).join(', ') :
-                    'Руководитель отдела';
-
-                $('#departmentHeadUserInfo').html(`
-                    <div class="d-flex align-items-center">
-                        <div class="mr-3">
-                            <i data-feather="user" class="text-primary"></i>
-                        </div>
-                        <div>
-                            <p class="mb-1"><strong>${headUser.name}</strong></p>
-                            <p class="mb-0 text-muted">${headUser.email}</p>
-                            <small class="text-primary">${headUserRole}</small>
-                        </div>
-                    </div>
-                `);
-            } else {
-                $('#departmentHeadUserInfo').html('<p class="text-muted">Руководитель не назначен</p>');
-            }
-
             // Update users list
             if (users && users.length > 0) {
                 let usersHtml =
-                    '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Имя</th><th>Email</th><th>Роль</th></tr></thead><tbody>';
+                    '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Сотрудник</th><th>Телефон</th></tr></thead><tbody>';
                 users.forEach(user => {
+                    const fullName = `${user.name} ${user.surname || ''} ${user.role || ''}`;
+                    const phone = user.phone || 'Не указан';
                     usersHtml += `
                         <tr>
-                            <td>${user.name}</td>
-                            <td>${user.email}</td>
-                            <td><span class="badge bg-secondary text-white">${user.role}</span></td>
+                            <td>${fullName}</td>
+                            <td>${phone}</td>
                         </tr>
                     `;
                 });

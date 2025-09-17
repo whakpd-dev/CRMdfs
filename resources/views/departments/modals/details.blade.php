@@ -32,14 +32,6 @@
                         </div>
                     </div>
 
-                    <!-- Head User -->
-                    <div class="mb-4">
-                        <h6 class="font-weight-bold">Руководитель</h6>
-                        <div id="departmentHeadUserInfo">
-                            <p class="text-muted">Руководитель не назначен</p>
-                        </div>
-                    </div>
-
                     <!-- Users List -->
                     <div class="mb-4">
                         <div class="d-flex justify-content-between align-items-center mb-3">
