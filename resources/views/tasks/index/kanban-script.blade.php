@@ -171,7 +171,7 @@
         function updateSortIcons(activeColumn, direction) {
             // Remove text-primary class from all sort icons first
             $('.sort-icon').removeClass('text-primary text-muted');
-            
+
             // Set default sort icon for all sortable columns
             $('.sort-icon').each(function() {
                 $(this).addClass('text-muted').html(
@@ -183,7 +183,7 @@
             if (activeColumn) {
                 const activeIcon = $(`th[data-sort="${activeColumn}"] .sort-icon`);
                 activeIcon.removeClass('text-muted').addClass('text-primary');
-                
+
                 if (direction === 'asc') {
                     // Ascending sort - up arrow only
                     activeIcon.html(
@@ -239,7 +239,7 @@
             if (showCompleted) {
                 const completedAtFrom = $('#completed_at_from').val();
                 const completedAtTo = $('#completed_at_to').val();
-                
+
                 if (completedAtFrom) {
                     filterData.completed_at_from = completedAtFrom;
                 }
@@ -406,8 +406,8 @@
 
 
         // Auto-refresh tasks every 30 seconds
-        setInterval(function() {
-            loadTasks();
-        }, 30000);
+        // setInterval(function() {
+        //     loadTasks();
+        // }, 30000);
     });
 </script>
