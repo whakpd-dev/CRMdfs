@@ -13,6 +13,10 @@ class SendTaskInTestingNotification
     public function handle(TaskInTesting $event): void
     {
         $task = $event->task;
+        
+        // Ensure observers relationship is loaded
+        $task->load(['user', 'responsible', 'observers']);
+        
         $users = collect([$task->user]);
         $users = $users->merge($task->observers);
         $recipients = $this->service->filterUsers($users, 'task_in_testing');

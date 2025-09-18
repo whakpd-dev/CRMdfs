@@ -18,9 +18,6 @@ class EventServiceProvider extends ServiceProvider
         Registered::class => [
             SendEmailVerificationNotification::class,
         ],
-        \App\Events\TaskCreated::class => [
-            \App\Listeners\SendTaskCreatedNotification::class,
-        ],
         \App\Events\TaskCompleted::class => [
             \App\Listeners\SendTaskCompletedNotification::class,
         ],
@@ -37,7 +34,13 @@ class EventServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Register TaskCreated event with delayed listener to avoid race condition
+        Event::listen(\App\Events\TaskCreated::class, function ($event) {
+            $listener = new \App\Listeners\SendTaskCreatedNotification(app(\App\Services\NotificationService::class));
+            dispatch(function () use ($listener, $event) {
+                $listener->handle($event);
+            })->delay(now()->addMilliseconds(300));
+        });
     }
 
     /**

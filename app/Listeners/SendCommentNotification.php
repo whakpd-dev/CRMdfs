@@ -21,6 +21,8 @@ class SendCommentNotification
         if ($isTask) {
             $typeCode = 'task_comment';
             $task = $commentable;
+            // Ensure observers relationship is loaded
+            $task->load(['user', 'responsible', 'observers']);
             $users->push($task->user, $task->responsible);
             $users = $users->merge($task->observers);
         } else {
@@ -28,6 +30,8 @@ class SendCommentNotification
             $typeCode = 'subtask_comment';
             $task = $commentable->task ?? null;
             if ($task) {
+                // Ensure observers relationship is loaded
+                $task->load(['user', 'responsible', 'observers']);
                 $users->push($task->user, $task->responsible);
                 $users = $users->merge($task->observers);
             }

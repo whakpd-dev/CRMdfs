@@ -14,6 +14,10 @@ class SendTaskCreatedNotification
     {
         $task = $event->task;
 
+        // Reload the task with observers relationship to ensure we have the complete data
+        // This is necessary because observers are attached after the task creation event is fired
+        $task->load(['responsible', 'observers']);
+
         // Use unique() to ensure the same user only appears once in the collection
         // This prevents duplicate notifications when responsible and observers overlap
         $users = collect([$task->responsible])->merge($task->observers)->unique('id')->filter();
