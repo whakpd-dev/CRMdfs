@@ -14,6 +14,8 @@ class SendTaskCompletedNotification
     {
         $task = $event->task;
         $users = collect([$task->user]);
+        $users = $users->merge($task->observers);
+
         $recipients = $this->service->filterUsers($users, 'task_completed');
 
         // Build plain text similar to Telegram message (without HTML)
