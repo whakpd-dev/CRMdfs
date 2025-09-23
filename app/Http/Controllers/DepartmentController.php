@@ -168,6 +168,7 @@ class DepartmentController extends Controller
                         'surname' => $user->surname,
                         'email' => $user->email,
                         'phone' => $user->phone,
+                        'position' => $user->position,
                         'role' => $user->getHighestPriorityRole()?->name ?? 'Без роли',
                     ];
                 }),

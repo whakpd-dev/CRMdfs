@@ -274,7 +274,7 @@
                 let usersHtml =
                     '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Сотрудник</th><th>Телефон</th></tr></thead><tbody>';
                 users.forEach(user => {
-                    const fullName = `${user.name} ${user.surname || ''} ${user.role || ''}`;
+                    const fullName = `${user.name} ${user.surname || ''} ${user.position || ''}`;
                     const phone = user.phone || 'Не указан';
                     usersHtml += `
                         <tr>
