@@ -141,12 +141,68 @@
                 }
                 if (timeInput) {
                     timeInput.setAttribute('type', 'text');
-                    flatpickr(timeInput, {
+                    var lastHourValue = '';
+                    var lastMinuteValue = '';
+                    var isTyping = false;
+                    
+                    var fpInstance = flatpickr(timeInput, {
                         enableTime: true,
                         noCalendar: true,
                         time_24hr: true,
                         dateFormat: 'H:i',
-                        allowInput: true
+                        allowInput: true,
+                        onReady: function(selectedDates, dateStr, instance) {
+                            var fpInput = instance.input;
+                            var hourInput = instance.hourElement;
+                            var minuteInput = instance.minuteElement;
+                            
+                            // Listen to the hour/minute inputs if they exist
+                            if (hourInput) {
+                                hourInput.addEventListener('input', function(e) {
+                                    isTyping = true;
+                                    lastHourValue = this.value;
+                                });
+                            }
+                            if (minuteInput) {
+                                minuteInput.addEventListener('input', function(e) {
+                                    isTyping = true;
+                                    lastMinuteValue = this.value;
+                                });
+                            }
+                            
+                            // Also listen to the main input
+                            fpInput.addEventListener('input', function(e) {
+                                isTyping = true;
+                            });
+                        },
+                        onClose: function(selectedDates, dateStr, instance) {
+                            var hourInput = instance.hourElement;
+                            var minuteInput = instance.minuteElement;
+                            
+                            // Get current values from the elements
+                            var currentHour = lastHourValue || (hourInput ? hourInput.value : '');
+                            var currentMinute = lastMinuteValue || (minuteInput ? minuteInput.value : '');
+                            
+                            // Build the time string from hour and minute
+                            if (isTyping && (lastHourValue || lastMinuteValue)) {
+                                try {
+                                    var hour = currentHour || '00';
+                                    var minute = currentMinute || '00';
+                                    
+                                    // Pad with zeros if needed
+                                    if (hour.length === 1) hour = '0' + hour;
+                                    if (minute.length === 1) minute = '0' + minute;
+                                    
+                                    var valueToSet = hour + ':' + minute;
+                                    instance.setDate(valueToSet, true);
+                                } catch (e) {
+                                    // Silent fail
+                                }
+                            }
+                            lastHourValue = '';
+                            lastMinuteValue = '';
+                            isTyping = false;
+                        }
                     });
                 }
             } catch (e) { /* noop */ }
@@ -159,12 +215,68 @@
             try {
                 // Ensure text type for Flatpickr
                 el.setAttribute('type', 'text');
-                flatpickr(el, {
+                var lastHourValue = '';
+                var lastMinuteValue = '';
+                var isTyping = false;
+                
+                var fpInstance = flatpickr(el, {
                     enableTime: true,
                     noCalendar: true,
                     time_24hr: true,
                     dateFormat: 'H:i',
-                    allowInput: true
+                    allowInput: true,
+                    onReady: function(selectedDates, dateStr, instance) {
+                        var fpInput = instance.input;
+                        var hourInput = instance.hourElement;
+                        var minuteInput = instance.minuteElement;
+                        
+                        // Listen to the hour/minute inputs if they exist
+                        if (hourInput) {
+                            hourInput.addEventListener('input', function(e) {
+                                isTyping = true;
+                                lastHourValue = this.value;
+                            });
+                        }
+                        if (minuteInput) {
+                            minuteInput.addEventListener('input', function(e) {
+                                isTyping = true;
+                                lastMinuteValue = this.value;
+                            });
+                        }
+                        
+                        // Also listen to the main input
+                        fpInput.addEventListener('input', function(e) {
+                            isTyping = true;
+                        });
+                    },
+                    onClose: function(selectedDates, dateStr, instance) {
+                        var hourInput = instance.hourElement;
+                        var minuteInput = instance.minuteElement;
+                        
+                        // Get current values from the elements
+                        var currentHour = lastHourValue || (hourInput ? hourInput.value : '');
+                        var currentMinute = lastMinuteValue || (minuteInput ? minuteInput.value : '');
+                        
+                        // Build the time string from hour and minute
+                        if (isTyping && (lastHourValue || lastMinuteValue)) {
+                            try {
+                                var hour = currentHour || '00';
+                                var minute = currentMinute || '00';
+                                
+                                // Pad with zeros if needed
+                                if (hour.length === 1) hour = '0' + hour;
+                                if (minute.length === 1) minute = '0' + minute;
+                                
+                                var valueToSet = hour + ':' + minute;
+                                instance.setDate(valueToSet, true);
+                            } catch (e) {
+                                // Silent fail
+                            }
+                        }
+                        lastHourValue = '';
+                        lastMinuteValue = '';
+                        isTyping = false;
+                    }
                 });
             } catch (e) { /* noop */ }
         }

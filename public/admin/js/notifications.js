@@ -6,7 +6,6 @@
 
     function buildItem(item) {
         const readClass = item.read_at ? '' : 'font-weight-bold';
-        console.log(item);
         // Extract task URL from title anchor, if present
         const titleHtml = item?.data?.title || '...';
         let taskUrl = '';
