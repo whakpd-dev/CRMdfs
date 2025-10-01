@@ -13,6 +13,7 @@ use App\Repositories\Task\TaskRepository;
 use Exception;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Log;
 
 class TaskController extends Controller
 {
@@ -109,20 +110,37 @@ class TaskController extends Controller
 
     public function edit(Task $task)
     {
-        if ($task->schedule()->exists()) {
-            return redirect()->route('tasks.index')->with('error', 'Нельзя редактировать задачу, связанную с графиком');
-        }
         $editData = $this->taskRepository->editData($task);
         return view('tasks.form', $editData);
     }
 
     public function update(Task $task, TaskRequest $request)
     {
-        if ($task->schedule()->exists()) {
-            return redirect()->route('tasks.index')->with('error', 'Нельзя редактировать задачу, связанную с графиком');
-        }
+        $wasCycling = $task->cycling;
+
+        // DEBUG: Log initial state
+        Log::info('TaskController@update - Before update', [
+            'task_id' => $task->id,
+            'wasCycling' => $wasCycling,
+            'has_schedule' => $task->schedule()->exists(),
+            'request_mode' => $request->input('mode'),
+        ]);
+
         $this->taskRepository->update($task, $request);
+
+        // DEBUG: Log after update
+        $task->refresh();
+        Log::info('TaskController@update - After update', [
+            'task_id' => $task->id,
+            'cycling_now' => $task->cycling,
+            'has_schedule_now' => $task->schedule()->exists(),
+        ]);
+
         try {
+            // If it was a cycling task, redirect back to cycling page
+            if ($wasCycling) {
+                return redirect()->route('tasks.cycling')->with('success', 'Циклическая задача успешно обновлена');
+            }
             return redirect()->route('tasks.index')->with('success', 'Задача успешно обновлена');
         } catch (ValidationException $e) {
             return redirect()->back()->withErrors($e->errors())->withInput();

@@ -90,13 +90,31 @@
             }
         });
 
-        // If mode preselected as on_specific_dates and no rows, add first row
-        var modeEl = qs('#schedule_mode');
-        if (modeEl && modeEl.value === 'on_specific_dates' && !qsa('#dates-rows .date-row').length) {
-            var initialRow = buildDateRow(0);
-            container.appendChild(initialRow);
-            if (typeof onRowAdded === 'function') {
-                onRowAdded(initialRow);
+        // Initialize existing rows (for edit mode)
+        var existingRows = qsa('#dates-rows .date-row');
+        if (existingRows.length > 0) {
+            existingRows.forEach(function(row) {
+                // Attach remove button handler
+                var rmBtn = row.querySelector('.remove-date-btn');
+                if (rmBtn) {
+                    rmBtn.addEventListener('click', function() {
+                        row.parentNode && row.parentNode.removeChild(row);
+                    });
+                }
+                // Initialize flatpickr for existing rows
+                if (typeof onRowAdded === 'function') {
+                    onRowAdded(row);
+                }
+            });
+        } else {
+            // If mode preselected as on_specific_dates and no rows, add first row
+            var modeEl = qs('#schedule_mode');
+            if (modeEl && modeEl.value === 'on_specific_dates') {
+                var initialRow = buildDateRow(0);
+                container.appendChild(initialRow);
+                if (typeof onRowAdded === 'function') {
+                    onRowAdded(initialRow);
+                }
             }
         }
     }

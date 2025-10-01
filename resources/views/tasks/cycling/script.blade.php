@@ -15,7 +15,7 @@
                 return s;
             }
             if (mode === 'on_specific_dates') {
-                const dates = (schedule.schedule_dates || []).map(function(row){
+                const dates = (schedule.schedule_dates || []).map(function(row) {
                     return row.run_at_omsk;
                 }).filter(Boolean);
                 if (!dates.length) return 'Конкретные даты: —';
@@ -60,16 +60,25 @@
 
                             const scheduleSummary = buildScheduleSummary(task.schedule);
 
+                            const editUrl = "{{ route('tasks.edit', ':id') }}".replace(
+                                ':id', task.id);
+
                             return {
                                 title: task.title,
                                 schedule_summary: scheduleSummary,
                                 responsible: task.responsible ? task.responsible.name : '',
-                                observers: task.observers ? task.observers.map(o => o.name).join(', ') : '',
+                                observers: task.observers ? task.observers.map(o => o.name)
+                                    .join(', ') : '',
                                 priority: priority[task.priority] || '',
                                 created_at: new Date(task.created_at).toLocaleDateString(
                                     'ru-RU'),
                                 actions: `
                                     <div class="d-flex">
+                                        <a href="${editUrl}"
+                                            class="btn btn-primary btn-sm mr-2" 
+                                            title="Редактировать">
+                                            <i data-feather="edit" class="icon-sm"></i>
+                                        </a>
                                         <button type="button" class="btn btn-danger btn-sm mr-2" 
                                             data-toggle="modal" 
                                             data-target="#deleteModal" 

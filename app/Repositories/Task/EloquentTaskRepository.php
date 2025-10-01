@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class EloquentTaskRepository implements TaskRepository
 {
@@ -209,12 +210,13 @@ class EloquentTaskRepository implements TaskRepository
             'time' => $data['time'] ?? null,
             'month_days' => $data['month_days'] ?? null,
             'dates' => $data['dates'] ?? null,
+            'days_to_complete' => $data['days_to_complete'] ?? null,
         ];
         // Extract observers from data before updating the task
         $observers = $data['observers'] ?? [];
         unset($data['observers']);
 
-        unset($data['mode'], $data['cycle'], $data['time'], $data['month_days'], $data['dates'], $data['month_days_text']);
+        unset($data['mode'], $data['cycle'], $data['time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete']);
 
         // Now update the task with cleaned data
         $task->update($data);
@@ -241,7 +243,7 @@ class EloquentTaskRepository implements TaskRepository
             }
         }
 
-        // Upsert schedule
+        // Upsert or delete schedule
         $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
         if ($normalized['mode']) {
             $schedule = $task->schedule()->updateOrCreate(
@@ -266,6 +268,14 @@ class EloquentTaskRepository implements TaskRepository
                     ];
                 }
                 $schedule->scheduleDates()->createMany($rows);
+            }
+        } else {
+            // If mode is null/empty, delete the schedule and convert to regular task
+            if ($task->schedule()->exists()) {
+                $schedule = $task->schedule;
+                $schedule->scheduleDates()->delete();
+                $schedule->delete();
+                $task->update(['cycling' => false]);
             }
         }
 
@@ -305,6 +315,20 @@ class EloquentTaskRepository implements TaskRepository
         } else {
             $departments = $currentUser->departments;
         }
+
+        // Load schedule relationships for cycling tasks
+        $task->load(['schedule.scheduleDates']);
+
+        // DEBUG: Log schedule data
+        Log::info('EloquentTaskRepository@editData', [
+            'task_id' => $task->id,
+            'cycling' => $task->cycling,
+            'has_schedule' => $task->schedule ? true : false,
+            'schedule_mode' => $task->schedule?->mode,
+            'schedule_dates_count' => $task->schedule?->scheduleDates?->count() ?? 0,
+            'schedule_dates' => $task->schedule?->scheduleDates?->toArray() ?? [],
+        ]);
+
         return [
             'task' => $task,
             'departments' => $departments,

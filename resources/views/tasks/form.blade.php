@@ -258,7 +258,41 @@
                                                 <button type="button" class="btn btn-sm btn-outline-primary"
                                                     id="add-date-btn">Добавить дату</button>
                                             </div>
-                                            <div id="dates-rows"></div>
+                                            <div id="dates-rows">
+                                                @if (isset($task) && $task->schedule && $task->schedule->scheduleDates && $task->schedule->scheduleDates->count() > 0)
+                                                    @foreach ($task->schedule->scheduleDates as $index => $scheduleDate)
+                                                        @php
+                                                            // Get raw UTC value from DB and convert to schedule timezone (same approach as getCyclingTasks)
+                                                            $tz = $task->schedule->timezone ?: config('app.timezone');
+                                                            $raw = $scheduleDate->getRawOriginal('run_at'); // treat as UTC from DB
+                                                            if ($raw) {
+                                                                $runAt = \Carbon\Carbon::parse($raw, 'UTC')->setTimezone($tz);
+                                                            } else {
+                                                                $runAt = \Carbon\Carbon::now($tz);
+                                                            }
+                                                            $dateValue = $runAt->format('Y-m-d');
+                                                            $timeValue = $runAt->format('H:i');
+                                                        @endphp
+                                                        <div class="row align-items-end mb-2 date-row"
+                                                            data-index="{{ $index }}">
+                                                            <div class="col-md-6">
+                                                                <input type="text" class="form-control"
+                                                                    name="dates[{{ $index }}][date]"
+                                                                    placeholder="YYYY-MM-DD" value="{{ $dateValue }}">
+                                                            </div>
+                                                            <div class="col-md-4">
+                                                                <input type="text" class="form-control"
+                                                                    name="dates[{{ $index }}][time]"
+                                                                    placeholder="HH:MM" value="{{ $timeValue }}">
+                                                            </div>
+                                                            <div class="col-md-2">
+                                                                <button type="button"
+                                                                    class="btn btn-outline-danger btn-sm remove-date-btn">Удалить</button>
+                                                            </div>
+                                                        </div>
+                                                    @endforeach
+                                                @endif
+                                            </div>
 
                                             <div class="d-none">
                                                 @include('form-inputs.input', [
