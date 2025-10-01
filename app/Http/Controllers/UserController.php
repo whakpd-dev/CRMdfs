@@ -31,7 +31,7 @@ class UserController extends Controller
     public function create()
     {
         $roles = Role::where('name', '!=', 'Super-Admin')->get();
-        $departments = Department::all();
+        $departments = Department::orderBy('name')->get();
         $subdivisions = Subdivision::orderBy('name')->get();
         return view('users.form', compact('roles', 'departments', 'subdivisions'));
     }
@@ -108,7 +108,7 @@ class UserController extends Controller
     public function edit(User $user)
     {
         $roles = Role::where('name', '!=', 'Super-Admin')->get();
-        $departments = Department::all();
+        $departments = Department::orderBy('name')->get();
         $subdivisions = Subdivision::orderBy('name')->get();
         return view('users.form', compact('user', 'roles', 'departments', 'subdivisions'));
     }
