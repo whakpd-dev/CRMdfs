@@ -12,7 +12,6 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
         $schedule->command('manage:scheduled-tasks')->everyMinute();
         $schedule->command('tasks:reminders')->hourly();
         $schedule->command('tasks:overdue')->daily();
