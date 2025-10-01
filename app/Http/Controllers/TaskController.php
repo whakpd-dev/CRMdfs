@@ -40,18 +40,13 @@ class TaskController extends Controller
 
         if ($isAdmin) {
             // Admins see all users
-            $users = User::all();
+            $users = User::query()->orderBy('name')->get();
         } else {
             // Non-admins see only users from their departments
             $users = User::whereHas('departments', function ($query) use ($currentUser) {
                 $query->whereIn('department_id', $currentUser->departments->pluck('id'));
-            })->get();
+            })->orderBy('name')->get();
         }
-
-
-
-
-
 
         // Mark related notifications as read if task_id is provided in query string
         if (request()->filled('task_id')) {
@@ -92,7 +87,7 @@ class TaskController extends Controller
 
         $users = User::whereHas('departments', function ($query) use ($departmentIds) {
             $query->whereIn('department_id', $departmentIds);
-        })->with('roles')->get(['id', 'name', 'surname', 'position']);
+        })->with('roles')->orderBy('name')->get(['id', 'name', 'surname', 'position']);
 
         return response()->json(['users' => $users]);
     }

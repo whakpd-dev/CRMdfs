@@ -12,7 +12,6 @@
                 </select>
             </div>
         </div>
-
         <div class="col-6 col-md-3 mb-3 mb-md-0">
             <div class="form-group mb-0">
                 <select class="form-control s2" id="responsible_id" name="responsible_id">
