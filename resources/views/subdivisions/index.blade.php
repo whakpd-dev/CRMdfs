@@ -18,16 +18,29 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="card-title">Структура подразделений</h6>
-                        <div>
-                            @if (!$canCreateLevel2)
-                                <small class="text-danger">Достигнуто максимальное количество подразделений второго уровня
-                                    (29)</small>
-                            @endif
+                        <div class="d-flex align-items-center gap-2">
+                            <!-- Zoom Controls -->
+                            <div class="btn-group" role="group" aria-label="Zoom controls">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="zoom-out-btn"
+                                    title="Уменьшить">
+                                    <i data-feather="zoom-out" class="icon-xs"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="zoom-reset-btn"
+                                    title="Сбросить">
+                                    <span id="current-zoom">100%</span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="zoom-in-btn"
+                                    title="Увеличить">
+                                    <i data-feather="zoom-in" class="icon-xs"></i>
+                                </button>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Tree Container -->
-                    <div id="subdivision-tree"></div>
+                    <!-- Tree Container with Scroll -->
+                    <div style="overflow-x: auto; overflow-y: visible;">
+                        <div id="subdivision-tree" style="transition: transform 0.2s ease;"></div>
+                    </div>
 
                     <!-- Loading Indicator -->
                     <div id="tree-loading" class="text-center py-4" style="display: none;">
@@ -48,11 +61,96 @@
 
 @endsection
 
+@push('css')
+    <style>
+        /* Node styling */
+        .subdivision-node {
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        /* Node hover effect for nodes with children */
+        .node.collapsable .subdivision-node:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Collapsed state indicator */
+        .subdivision-node.collapsed::after {
+            content: '▼';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: #666;
+            animation: bounce 1s infinite;
+        }
+
+        /* Expanded state indicator for nodes with children */
+        .node.collapsable .subdivision-node:not(.collapsed)::after {
+            content: '▲';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            color: #666;
+            opacity: 0.5;
+        }
+
+        /* Bounce animation for collapsed indicator */
+        @keyframes bounce {
+            0%, 100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                transform: translateX(-50%) translateY(-3px);
+            }
+        }
+
+        /* Zoom controls styling */
+        #current-zoom {
+            min-width: 45px;
+            display: inline-block;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        /* Tree container improvements */
+        #subdivision-tree {
+            min-height: 400px;
+            padding: 20px;
+            width: 100%;
+        }
+
+        /* Icon positioning improvements */
+        .plus-icon,
+        .eye-icon {
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        /* Hide Treant.js default collapse switches visually but keep them functional */
+        .collapse-switch {
+            position: absolute !important;
+            left: -9999px !important;
+            width: 20px !important;
+            height: 20px !important;
+        }
+
+        /* Node pointer events */
+        .node {
+            pointer-events: auto;
+        }
+    </style>
+@endpush
+
 @push('js')
     <script>
         // Pass data from PHP to JavaScript
         window.subdivisionTreeData = @json($treeData);
-        window.canCreateLevel2 = @json($canCreateLevel2);
     </script>
     @include('subdivisions.scripts.tree')
 @endpush

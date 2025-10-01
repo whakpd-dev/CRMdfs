@@ -92,23 +92,30 @@ class Subdivision extends Model
     }
 
     /**
-     * Check if this subdivision can have children (levels 1 and 2 only).
+     * Check if this subdivision can have children (unlimited levels).
      */
     public function canHaveChildren(): bool
     {
-        return $this->level <= 2;
+        return true;
     }
 
     /**
-     * Get the effective color (inherit from parent if level 3).
+     * Get the effective color (inherit from Level 2 ancestor if level 3+).
      */
     public function getEffectiveColorAttribute(): string
     {
-        if ($this->level === 3 && $this->parent) {
-            return $this->parent->color ?? '#FFD700';
+        // If this subdivision has its own color (Level 1 or Level 2), return it
+        if ($this->color) {
+            return $this->color;
         }
         
-        return $this->color ?? '#FFD700';
+        // Otherwise, traverse up to find the closest ancestor with a color (Level 2)
+        $ancestor = $this->parent;
+        while ($ancestor && !$ancestor->color) {
+            $ancestor = $ancestor->parent;
+        }
+        
+        return $ancestor?->color ?? '#FFD700'; // Fallback to gold
     }
 
     /**

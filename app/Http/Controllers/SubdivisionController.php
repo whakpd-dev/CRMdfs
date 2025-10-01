@@ -22,9 +22,8 @@ class SubdivisionController extends Controller
     public function index()
     {
         $treeData = $this->subdivisionService->buildTreeantData();
-        $canCreateLevel2 = $this->subdivisionService->canCreateLevel2Subdivision();
         
-        return view('subdivisions.index', compact('treeData', 'canCreateLevel2'));
+        return view('subdivisions.index', compact('treeData'));
     }
 
     /**

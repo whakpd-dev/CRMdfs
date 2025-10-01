@@ -2,14 +2,26 @@
     $(document).ready(function() {
         const baseUrl = document.querySelector('meta[name="base-url"]').content;
         let subdivisionTree = null;
+        let currentZoom = 1;
+        const zoomStep = 0.1;
+        const minZoom = 0.5;
+        const maxZoom = 2;
 
         // Initialize the tree
         initializeTree();
 
+        // Initialize zoom controls
+        initializeZoomControls();
+
 
         function initializeTree() {
             if (window.subdivisionTreeData && window.subdivisionTreeData.nodeStructure) {
-                renderTree(window.subdivisionTreeData);
+                // console.log('Tree Data:', window.subdivisionTreeData);
+
+                // // Small delay to ensure DOM is fully ready
+                setTimeout(function() {
+                    renderTree(window.subdivisionTreeData);
+                }, 100);
             } else {
                 // Create default root node if no data
                 const defaultData = {
@@ -39,9 +51,28 @@
 
         function renderTree(treeData) {
             try {
+                // Ensure container is visible and has dimensions
+                // $('#subdivision-tree').show().css({
+                //     'min-height': '400px',
+                //     'width': '100%'
+                // });
+
+                // Pass jQuery as third parameter to enable collapse functionality
                 subdivisionTree = new Treant(treeData, function() {
+                    console.log('Tree initialized successfully');
                     addInteractiveElements();
-                });
+                    syncCollapsedState();
+
+                    // Debug: Check if collapse switches are present
+                    setTimeout(function() {
+                        const collapseSwitches = $('.collapse-switch');
+                        console.log('Collapse switches found:', collapseSwitches.length);
+                        console.log('Collapsable nodes:', $('.node.collapsable').length);
+                        console.log('All nodes:', $('.node').length);
+                    }, 500);
+                }, $);
+
+                console.log('Tree object assigned:', subdivisionTree);
             } catch (error) {
                 console.error('Error rendering tree:', error);
                 $('#subdivision-tree').html(
@@ -50,29 +81,21 @@
         }
 
         function addInteractiveElements() {
-            // Add plus icons to nodes that can have children (levels 1 and 2)
+            // Add interactive elements to all nodes
             $('.subdivision-node').each(function() {
                 const nodeId = $(this).attr('id');
-                const isRoot = $(this).hasClass('root-node');
-                const isLevel1 = $(this).hasClass('level-1');
-                const isLevel2 = $(this).hasClass('level-2');
+                const $node = $(this);
 
                 // Add eye icon to all nodes
-                if (!$(this).find('.eye-icon').length) {
-                    $(this).append('<div class="eye-icon" data-node-id="' + nodeId +
+                if (!$node.find('.eye-icon').length) {
+                    $node.append('<div class="eye-icon" data-node-id="' + nodeId +
                         '" title="Просмотр деталей"><i data-feather="eye" class="icon-xs"></i></div>'
                     );
                 }
 
-                // Add plus icon to root and level 1 nodes
-                if ((isRoot || isLevel1 || isLevel2) && !$(this).find('.plus-icon').length) {
-                    // Check if we can add more level 2 subdivisions
-                    if (isLevel1 && !window.canCreateLevel2) {
-                        // Don't add plus icon if we can't create more level 2 subdivisions
-                        return;
-                    }
-
-                    $(this).append('<div class="plus-icon" data-node-id="' + nodeId +
+                // Add plus icon to ALL nodes (unlimited levels)
+                if (!$node.find('.plus-icon').length) {
+                    $node.append('<div class="plus-icon" data-node-id="' + nodeId +
                         '" data-parent-id="' + getSubdivisionIdFromNode(nodeId) +
                         '" title="Добавить подразделение"><i data-feather="plus" class="icon-sm"></i></div>'
                     );
@@ -87,19 +110,70 @@
         }
 
         function bindClickEvents() {
-            // Plus icon click
+            // Plus icon click - use event delegation
             $(document).off('click', '.plus-icon').on('click', '.plus-icon', function(e) {
+                e.preventDefault();
                 e.stopPropagation();
+                e.stopImmediatePropagation();
                 const parentId = $(this).data('parent-id');
                 openCreateModal(parentId);
+                return false;
             });
 
-            // Eye icon click
+            // Eye icon click - use event delegation
             $(document).off('click', '.eye-icon').on('click', '.eye-icon', function(e) {
+                e.preventDefault();
                 e.stopPropagation();
+                e.stopImmediatePropagation();
                 const nodeId = $(this).data('node-id');
                 const subdivisionId = getSubdivisionIdFromNode(nodeId);
                 openDetailsModal(subdivisionId);
+                return false;
+            });
+
+            // Node click to toggle collapse/expand
+            $(document).off('click', '.subdivision-node').on('click', '.subdivision-node', function(e) {
+                // Don't toggle if clicking on icons or the collapse switch itself
+                if ($(e.target).closest('.plus-icon, .eye-icon, .collapse-switch').length > 0) {
+                    return;
+                }
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                const $subdivisionNode = $(this);
+                const nodeId = $subdivisionNode.attr('id');
+                
+                // Based on the HTML structure, the collapse-switch is a CHILD of subdivision-node
+                // <div class="node subdivision-node ...">
+                //   <p class="node-name">...</p>
+                //   <a class="collapse-switch"></a>  <-- This is what we need
+                //   <div class="eye-icon">...</div>
+                //   <div class="plus-icon">...</div>
+                // </div>
+                
+                const $collapseSwitch = $subdivisionNode.children('.collapse-switch');
+                
+                console.log('Node:', nodeId, 'Switch found:', $collapseSwitch.length);
+                
+                if ($collapseSwitch.length > 0) {
+                    // Trigger the collapse switch click
+                    $collapseSwitch[0].click();
+                    
+                    // Toggle visual state after a short delay
+                    setTimeout(function() {
+                        // The subdivision-node itself has the 'node' class
+                        // Check if it has the Treant 'collapsed' class
+                        if ($subdivisionNode.hasClass('collapsed')) {
+                            // Already has collapsed class from Treant, keep it
+                        } else {
+                            // Remove our custom collapsed class if Treant expanded it
+                            $subdivisionNode.removeClass('collapsed');
+                        }
+                    }, 100);
+                } else {
+                    console.log('No collapse switch found - node might not have children');
+                }
             });
         }
 
@@ -108,6 +182,51 @@
                 return null;
             }
             return nodeId.replace('subdivision-', '');
+        }
+
+        function syncCollapsedState() {
+            // Sync visual collapsed state with Treant.js internal state
+            $('.node').each(function() {
+                const $node = $(this);
+                const treeNode = $node.data('treenode');
+                const $subdivisionNode = $node.find('.subdivision-node');
+                
+                if (treeNode && treeNode.collapsed) {
+                    $subdivisionNode.addClass('collapsed');
+                } else {
+                    $subdivisionNode.removeClass('collapsed');
+                }
+            });
+        }
+
+        function initializeZoomControls() {
+            // Zoom in
+            $('#zoom-in-btn').on('click', function() {
+                if (currentZoom < maxZoom) {
+                    currentZoom += zoomStep;
+                    applyZoom();
+                }
+            });
+
+            // Zoom out
+            $('#zoom-out-btn').on('click', function() {
+                if (currentZoom > minZoom) {
+                    currentZoom -= zoomStep;
+                    applyZoom();
+                }
+            });
+
+            // Reset zoom
+            $('#zoom-reset-btn').on('click', function() {
+                currentZoom = 1;
+                applyZoom();
+            });
+        }
+
+        function applyZoom() {
+            $('#subdivision-tree').css('transform', `scale(${currentZoom})`);
+            $('#subdivision-tree').css('transform-origin', 'top center');
+            $('#current-zoom').text(Math.round(currentZoom * 100) + '%');
         }
 
         function openCreateModal(parentId) {
@@ -202,7 +321,8 @@
                     '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Имя</th><th>Телефон</th><th>Роль</th></tr></thead><tbody>';
                 users.forEach(user => {
                     console.log(user);
-                    const displayName = user.name + (user.surname ? ' ' + user.surname : '') + (user.position ? ' ' + user.position : '');
+                    const displayName = user.name + (user.surname ? ' ' + user.surname : '') + (user
+                        .position ? ' ' + user.position : '');
                     usersHtml += `
                     <tr>
                         <td>${displayName}</td>
@@ -355,11 +475,11 @@
             if (subdivisionData) {
                 // Close details modal
                 $('#subdivisionDetailsModal').modal('hide');
-                
+
                 // Populate edit form
                 $('#editSubdivisionId').val(subdivisionData.id);
                 $('#editSubdivisionName').val(subdivisionData.name);
-                
+
                 // Show edit modal
                 $('#editSubdivisionModal').modal('show');
             }
@@ -371,27 +491,29 @@
             if (subdivisionData) {
                 // Close details modal
                 $('#subdivisionDetailsModal').modal('hide');
-                
+
                 // Populate delete confirmation
                 $('#deleteSubdivisionName').text(subdivisionData.name);
-                
+
                 // Show inheritance info if has children
                 let infoHtml = '';
                 if (subdivisionData.children && subdivisionData.children.length > 0) {
                     if (subdivisionData.parent_id) {
-                        infoHtml = `<p class="text-info"><i data-feather="info" class="mr-1"></i>Дочерние подразделения (${subdivisionData.children.length}) будут перемещены к родительскому подразделению.</p>`;
+                        infoHtml =
+                            `<p class="text-info"><i data-feather="info" class="mr-1"></i>Дочерние подразделения (${subdivisionData.children.length}) будут перемещены к родительскому подразделению.</p>`;
                     } else {
-                        infoHtml = `<p class="text-info"><i data-feather="info" class="mr-1"></i>Дочерние подразделения (${subdivisionData.children.length}) станут корневыми подразделениями.</p>`;
+                        infoHtml =
+                            `<p class="text-info"><i data-feather="info" class="mr-1"></i>Дочерние подразделения (${subdivisionData.children.length}) станут корневыми подразделениями.</p>`;
                     }
                 }
                 $('#deleteSubdivisionInfo').html(infoHtml);
-                
+
                 // Store subdivision data for deletion
                 $('#confirmDeleteSubdivision').data('subdivision', subdivisionData);
-                
+
                 // Show delete modal
                 $('#deleteSubdivisionModal').modal('show');
-                
+
                 // Replace feather icons
                 feather.replace();
             }
@@ -400,20 +522,20 @@
         // Handle edit form submission
         $('#editSubdivisionForm').on('submit', function(e) {
             e.preventDefault();
-            
+
             const form = $(this);
             const submitBtn = form.find('button[type="submit"]');
             const spinner = submitBtn.find('.spinner-border');
             const subdivisionId = $('#editSubdivisionId').val();
-            
+
             // Show loading state
             submitBtn.prop('disabled', true);
             spinner.show();
-            
+
             // Clear previous errors
             $('.form-control').removeClass('is-invalid');
             $('.invalid-feedback').text('');
-            
+
             $.ajax({
                 url: `${baseUrl}/subdivisions/${subdivisionId}`,
                 method: 'PUT',
@@ -423,7 +545,7 @@
                 },
                 success: function(response) {
                     $('#editSubdivisionModal').modal('hide');
-                    
+
                     // Show success message
                     Swal.fire({
                         icon: 'success',
@@ -432,7 +554,7 @@
                         timer: 3000,
                         showConfirmButton: false
                     });
-                    
+
                     // Reload page
                     location.reload();
                 },
@@ -443,7 +565,9 @@
                         Object.keys(errors).forEach(field => {
                             const input = form.find(`[name="${field}"]`);
                             input.addClass('is-invalid');
-                            input.siblings('.invalid-feedback').text(errors[field][0]);
+                            input.siblings('.invalid-feedback').text(errors[field][
+                                0
+                            ]);
                         });
                     } else {
                         Swal.fire({
@@ -465,13 +589,13 @@
             const subdivisionData = $(this).data('subdivision');
             const btn = $(this);
             const spinner = btn.find('.spinner-border');
-            
+
             if (!subdivisionData) return;
-            
+
             // Show loading state
             btn.prop('disabled', true);
             spinner.show();
-            
+
             $.ajax({
                 url: `${baseUrl}/subdivisions/${subdivisionData.id}`,
                 method: 'DELETE',
@@ -480,7 +604,7 @@
                 },
                 success: function(response) {
                     $('#deleteSubdivisionModal').modal('hide');
-                    
+
                     // Show success message
                     Swal.fire({
                         icon: 'success',
@@ -489,7 +613,7 @@
                         timer: 3000,
                         showConfirmButton: false
                     });
-                    
+
                     // Reload page
                     location.reload();
                 },

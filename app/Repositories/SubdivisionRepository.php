@@ -18,12 +18,14 @@ class SubdivisionRepository
     }
 
     /**
-     * Get tree structure starting from root.
+     * Get tree structure starting from root with unlimited depth.
      */
     public function getTreeStructure(): Collection
     {
         return Subdivision::root()
-            ->with(['children.children', 'users'])
+            ->with(['children' => function ($query) {
+                $query->with('children.children.children.children.children.children.children.children.children.children');
+            }, 'users'])
             ->ordered()
             ->get();
     }

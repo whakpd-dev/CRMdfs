@@ -36,10 +36,6 @@ class SubdivisionService
                 throw new Exception('Родительское подразделение не найдено');
             }
 
-            if (!$parent->canHaveChildren()) {
-                throw new Exception('Данное подразделение не может иметь дочерние элементы');
-            }
-
             $data['level'] = $parent->level + 1;
         } else {
             $data['level'] = 1;
@@ -52,6 +48,7 @@ class SubdivisionService
         } elseif ($data['level'] === 2) {
             $data['color'] = $this->getNextAvailableColor();
         }
+        // Level 3+ subdivisions don't get a color (they inherit from Level 2 ancestor)
 
         // Set order
         $data['order'] = $this->repository->getNextOrder($data['parent_id'] ?? null);
@@ -61,6 +58,7 @@ class SubdivisionService
 
     /**
      * Get next available color for level 2 subdivisions.
+     * If all palette colors are used, generate a random unused color.
      */
     protected function getNextAvailableColor(): string
     {
@@ -73,10 +71,37 @@ class SubdivisionService
         $availableColors = array_diff($availableColors, $usedColors);
 
         if (empty($availableColors)) {
-            throw new Exception('Все доступные цвета исчерпаны. Максимальное количество подразделений второго уровня: 29');
+            // Generate a random color that's not already used
+            return $this->generateRandomUnusedColor($usedColors);
         }
 
         return array_values($availableColors)[0];
+    }
+
+    /**
+     * Generate a random color that's not already in use.
+     */
+    protected function generateRandomUnusedColor(array $usedColors): string
+    {
+        $maxAttempts = 100;
+        $attempt = 0;
+
+        do {
+            // Generate random RGB values
+            $r = mt_rand(50, 255); // Avoid too dark colors
+            $g = mt_rand(50, 255);
+            $b = mt_rand(50, 255);
+
+            $color = sprintf('#%02X%02X%02X', $r, $g, $b);
+            $attempt++;
+
+            if (!in_array($color, $usedColors)) {
+                return $color;
+            }
+        } while ($attempt < $maxAttempts);
+
+        // Fallback: return a random color even if it might be duplicate
+        return sprintf('#%02X%02X%02X', mt_rand(50, 255), mt_rand(50, 255), mt_rand(50, 255));
     }
 
     /**
@@ -200,12 +225,20 @@ class SubdivisionService
                 'container' => '#subdivision-tree',
                 'rootOrientation' => 'NORTH',
                 'nodeAlign' => 'CENTER',
+                // 'animateOnInit' => true,
                 'connectors' => [
                     'type' => 'step'
                 ],
                 'node' => [
-                    'HTMLclass' => 'subdivision-node'
-                ]
+                    'HTMLclass' => 'subdivision-node',
+                    'collapsable' => true
+                ],
+                // 'animation' => [
+                //     'nodeAnimation' => 'linear',
+                //     'nodeSpeed' => 450,
+                //     'connectorsAnimation' => 'linear',
+                //     'connectorsSpeed' => 450
+                // ]
             ],
             'nodeStructure' => $this->buildNodeStructure($rootNode)
         ];
@@ -219,46 +252,32 @@ class SubdivisionService
         $node = [
             'text' => [
                 'name' => $subdivision->name,
-                // 'title' => $subdivision->level === 1 ? 'Leadership' : 'Department'
             ],
             'HTMLclass' => 'subdivision-node level-' . $subdivision->level,
             'HTMLid' => 'subdivision-' . $subdivision->id,
         ];
 
-        // Add color styling for levels 2 and 3
-        // if ($subdivision->level >= 2) {
+        // Add color styling
         $colorClass = $this->getColorClass($subdivision->effective_color);
         $node['HTMLclass'] .= ' colored-node ' . $colorClass;
-        // }
 
-        // Add children
-        if ($subdivision->children->isNotEmpty()) {
+        // Check if node has children
+        $hasChildren = $subdivision->children->isNotEmpty();
+
+        // Add children recursively
+        if ($hasChildren) {
             $node['children'] = [];
             foreach ($subdivision->children as $child) {
                 $node['children'][] = $this->buildNodeStructure($child);
             }
 
-            // Stack level 3 children vertically
-            if ($subdivision->level === 2) {
-                $node['stackChildren'] = true;
+            // Collapse level 3+ by default using Treant.js built-in API
+            if ($subdivision->level >= 3) {
+                $node['collapsed'] = true;
             }
         }
 
         return $node;
-    }
-
-    /**
-     * Check if more subdivisions can be created at level 2.
-     */
-    public function canCreateLevel2Subdivision(): bool
-    {
-        $usedColors = $this->repository->getUsedColorsAtLevel2();
-        $availableColors = config('subdivision_colors');
-
-        // Remove the first color (reserved for root)
-        array_shift($availableColors);
-
-        return count($usedColors) < count($availableColors);
     }
 
     /**
