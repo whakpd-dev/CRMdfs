@@ -156,10 +156,20 @@ class RecurrenceService
                 // Set completion_date if days_to_complete is specified
                 if ($schedule->days_to_complete) {
                     $tz = $schedule->timezone ?: config('app.timezone');
+                    
+                    // Extract time from template's completion_date, or default to 18:00
+                    $hour = 18;
+                    $minute = 0;
+                    if ($template->completion_date) {
+                        $templateCompletionTz = Carbon::parse($template->completion_date)->setTimezone($tz);
+                        $hour = $templateCompletionTz->hour;
+                        $minute = $templateCompletionTz->minute;
+                    }
+                    
                     $completionDate = $occurrenceUtc->copy()
                         ->setTimezone($tz)
                         ->addDays($schedule->days_to_complete)
-                        ->setTime(18, 0, 0) // Set to 18:00 (6 PM)
+                        ->setTime($hour, $minute, 0)
                         ->setTimezone('UTC');
                     $newTask->completion_date = $completionDate;
                 }
