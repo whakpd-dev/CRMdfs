@@ -295,7 +295,6 @@ class SubdivisionService
             // Collapse only nodes at the deepest parent level by default
             if ($subdivision->level === $deepestParentLevel) {
                 $node['collapsed'] = true;
-                Log::info("Setting collapsed=true for: {$subdivision->name} (level {$subdivision->level})");
             }
         }
 
