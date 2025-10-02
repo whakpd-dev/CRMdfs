@@ -62,28 +62,45 @@
                     // Initialize Panzoom after tree is rendered
                     initializePanzoom();
 
-                    // Collapse level 3+ nodes and sync state after a delay
+                    // Collapse parent nodes of the deepest level after a delay
                     setTimeout(function() {
-                        // Manually collapse level 3+ nodes as per backend configuration
+                        // Find the maximum level in the tree
+                        let maxLevel = 0;
                         $('.subdivision-node').each(function() {
-                            const $node = $(this);
-                            const classes = $node.attr('class') || '';
-                            
-                            // Extract level from class (e.g., 'level-3', 'level-4', etc.)
+                            const classes = $(this).attr('class') || '';
                             const levelMatch = classes.match(/level-(\d+)/);
                             if (levelMatch) {
                                 const level = parseInt(levelMatch[1]);
-                                
-                                // Collapse nodes at level 3 and above
-                                if (level >= 3) {
-                                    const $collapseSwitch = $node.find('.collapse-switch');
-                                    if ($collapseSwitch.length > 0) {
-                                        // Trigger collapse
-                                        $collapseSwitch[0].click();
-                                    }
+                                if (level > maxLevel) {
+                                    maxLevel = level;
                                 }
                             }
                         });
+                        
+                        console.log('Maximum level found:', maxLevel);
+                        
+                        // Find the deepest level that has nodes with children
+                        // (parent nodes of the absolute deepest level)
+                        let deepestParentLevel = 0;
+                        $('.subdivision-node').each(function() {
+                            const $node = $(this);
+                            const classes = $node.attr('class') || '';
+                            const levelMatch = classes.match(/level-(\d+)/);
+                            const $collapseSwitch = $node.find('.collapse-switch');
+                            
+                            if (levelMatch && $collapseSwitch.length > 0) {
+                                const level = parseInt(levelMatch[1]);
+                                if (level > deepestParentLevel) {
+                                    deepestParentLevel = level;
+                                }
+                            }
+                        });
+                        
+                        console.log('Deepest parent level (nodes with children):', deepestParentLevel);
+                        
+                        // Don't manually collapse - Treant already handles it from backend
+                        // Just sync the visual state
+                        // (The backend already sets collapsed: true for deepest parent level)
                         
                         // Sync collapsed state after collapsing
                         setTimeout(function() {

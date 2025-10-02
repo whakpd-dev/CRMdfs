@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Subdivision;
 use App\Repositories\SubdivisionRepository;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Database\Eloquent\Collection;
 use Exception;
 
@@ -190,9 +191,13 @@ class SubdivisionService
      */
     public function buildTreeantData(): array
     {
-        $subdivisions = $this->getTreeStructure();
+        // Get tree structure (root nodes with children)
+        $treeStructure = $this->getTreeStructure();
+        
+        // Get ALL subdivisions to calculate max level correctly
+        $allSubdivisions = $this->repository->getAllWithRelations();
 
-        if ($subdivisions->isEmpty()) {
+        if ($treeStructure->isEmpty()) {
             // Create default root node
             return [
                 'chart' => [
@@ -218,7 +223,23 @@ class SubdivisionService
             ];
         }
 
-        $rootNode = $subdivisions->first();
+        $rootNode = $treeStructure->first();
+
+        // Find the deepest level that has children whose children are all leaf nodes
+        // (parents of the absolute deepest level)
+        $maxLevel = $allSubdivisions->max('level');
+        $deepestParentLevel = $maxLevel - 1; // Parents of the deepest level
+        
+        // But make sure there are actually nodes at that level with children
+        $hasNodesAtLevel = $allSubdivisions->where('level', $deepestParentLevel)
+            ->filter(function ($subdivision) {
+                return $subdivision->children->isNotEmpty();
+            })->isNotEmpty();
+            
+        if (!$hasNodesAtLevel && $deepestParentLevel > 1) {
+            // If no nodes at that level have children, go one level up
+            $deepestParentLevel--;
+        }
 
         return [
             'chart' => [
@@ -240,14 +261,14 @@ class SubdivisionService
                 //     'connectorsSpeed' => 450
                 // ]
             ],
-            'nodeStructure' => $this->buildNodeStructure($rootNode)
+            'nodeStructure' => $this->buildNodeStructure($rootNode, $deepestParentLevel)
         ];
     }
 
     /**
      * Build node structure recursively for Treant.js.
      */
-    protected function buildNodeStructure(Subdivision $subdivision): array
+    protected function buildNodeStructure(Subdivision $subdivision, int $deepestParentLevel): array
     {
         $node = [
             'text' => [
@@ -268,12 +289,13 @@ class SubdivisionService
         if ($hasChildren) {
             $node['children'] = [];
             foreach ($subdivision->children as $child) {
-                $node['children'][] = $this->buildNodeStructure($child);
+                $node['children'][] = $this->buildNodeStructure($child, $deepestParentLevel);
             }
 
-            // Collapse level 3+ by default using Treant.js built-in API
-            if ($subdivision->level >= 3) {
+            // Collapse only nodes at the deepest parent level by default
+            if ($subdivision->level === $deepestParentLevel) {
                 $node['collapsed'] = true;
+                Log::info("Setting collapsed=true for: {$subdivision->name} (level {$subdivision->level})");
             }
         }
 
@@ -296,7 +318,7 @@ class SubdivisionService
     public function moveSubdivision(int $subdivisionId, ?int $newParentId): bool
     {
         $subdivision = Subdivision::find($subdivisionId);
-        
+
         if (!$subdivision) {
             throw new Exception('Подразделение не найдено');
         }
@@ -352,7 +374,7 @@ class SubdivisionService
     {
         foreach ($subdivision->children as $child) {
             $child->level = $subdivision->level + 1;
-            
+
             // Update color based on new level
             if ($child->level === 2) {
                 // If child becomes level 2, it needs its own color
@@ -363,9 +385,9 @@ class SubdivisionService
                 // Level 3+ should not have their own color
                 $child->color = null;
             }
-            
+
             $child->save();
-            
+
             // Recursively update descendants
             $this->updateDescendantsAfterMove($child);
         }
