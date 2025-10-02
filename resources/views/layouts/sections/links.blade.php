@@ -235,8 +235,8 @@
 
     #subdivision-tree {
         width: 100%;
-        height: 600px;
-        overflow: auto;
+        height: 100%;
+        /* overflow: auto; */
         border: 1px solid #ddd;
         border-radius: 8px;
         background: #f8f9fa;

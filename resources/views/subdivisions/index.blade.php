@@ -12,10 +12,10 @@
         </nav>
     </div>
 
-    <div class="row">
+    <div class="row h-100">
         <div class="col-md-12 grid-margin stretch-card">
             <div class="card">
-                <div class="card-body">
+                <div class="card-body d-flex flex-column h-100">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="card-title">Структура подразделений</h6>
                         <div class="d-flex align-items-center gap-2">
@@ -38,7 +38,7 @@
                     </div>
 
                     <!-- Tree Container with Scroll -->
-                    <div style="overflow-x: auto; overflow-y: visible;">
+                    <div style="overflow-x: auto; overflow-y: visible; height: 100%;">
                         <div id="subdivision-tree" style="transition: transform 0.2s ease;"></div>
                     </div>
 
@@ -102,9 +102,12 @@
 
         /* Bounce animation for collapsed indicator */
         @keyframes bounce {
-            0%, 100% {
+
+            0%,
+            100% {
                 transform: translateX(-50%) translateY(0);
             }
+
             50% {
                 transform: translateX(-50%) translateY(-3px);
             }
@@ -123,6 +126,14 @@
             min-height: 400px;
             padding: 20px;
             width: 100%;
+            transform-origin: 0 0;
+            /* Required for Panzoom */
+        }
+
+        /* Panzoom parent container */
+        #subdivision-tree-wrapper {
+            overflow: hidden;
+            position: relative;
         }
 
         /* Icon positioning improvements */
@@ -148,6 +159,9 @@
 @endpush
 
 @push('js')
+    <!-- Panzoom library for zoom/pan functionality -->
+    <script src="https://unpkg.com/@panzoom/panzoom@4.6.0/dist/panzoom.min.js"></script>
+
     <script>
         // Pass data from PHP to JavaScript
         window.subdivisionTreeData = @json($treeData);

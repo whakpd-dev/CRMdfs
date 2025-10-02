@@ -2,16 +2,13 @@
     $(document).ready(function() {
         const baseUrl = document.querySelector('meta[name="base-url"]').content;
         let subdivisionTree = null;
-        let currentZoom = 1;
-        const zoomStep = 0.1;
-        const minZoom = 0.5;
-        const maxZoom = 2;
+        let panzoomInstance = null;
 
         // Initialize the tree
         initializeTree();
 
-        // Initialize zoom controls
-        initializeZoomControls();
+        // Initialize Panzoom after tree is loaded
+        // (will be called in renderTree callback)
 
 
         function initializeTree() {
@@ -62,6 +59,9 @@
                     console.log('Tree initialized successfully');
                     addInteractiveElements();
                     syncCollapsedState();
+                    
+                    // Initialize Panzoom after tree is rendered
+                    initializePanzoom();
 
                     // Debug: Check if collapse switches are present
                     setTimeout(function() {
@@ -86,16 +86,16 @@
                 const nodeId = $(this).attr('id');
                 const $node = $(this);
 
-                // Add eye icon to all nodes
+                // Add eye icon to all nodes (with panzoom-exclude to prevent pan interference)
                 if (!$node.find('.eye-icon').length) {
-                    $node.append('<div class="eye-icon" data-node-id="' + nodeId +
+                    $node.append('<div class="eye-icon panzoom-exclude" data-node-id="' + nodeId +
                         '" title="Просмотр деталей"><i data-feather="eye" class="icon-xs"></i></div>'
                     );
                 }
 
-                // Add plus icon to ALL nodes (unlimited levels)
+                // Add plus icon to ALL nodes (unlimited levels, with panzoom-exclude)
                 if (!$node.find('.plus-icon').length) {
-                    $node.append('<div class="plus-icon" data-node-id="' + nodeId +
+                    $node.append('<div class="plus-icon panzoom-exclude" data-node-id="' + nodeId +
                         '" data-parent-id="' + getSubdivisionIdFromNode(nodeId) +
                         '" title="Добавить подразделение"><i data-feather="plus" class="icon-sm"></i></div>'
                     );
@@ -199,34 +199,61 @@
             });
         }
 
-        function initializeZoomControls() {
-            // Zoom in
-            $('#zoom-in-btn').on('click', function() {
-                if (currentZoom < maxZoom) {
-                    currentZoom += zoomStep;
-                    applyZoom();
-                }
+        function initializePanzoom() {
+            const elem = document.getElementById('subdivision-tree');
+            
+            if (!elem) {
+                console.error('Tree container not found');
+                return;
+            }
+
+            // Initialize Panzoom
+            panzoomInstance = Panzoom(elem, {
+                maxScale: 3,
+                minScale: 0.3,
+                step: 0.2,
+                startScale: 1,
+                canvas: true, // Better performance for large trees
+                contain: 'outside', // Allow panning outside container
+                cursor: 'move',
+                excludeClass: 'panzoom-exclude' // Exclude our icons from pan
             });
 
-            // Zoom out
-            $('#zoom-out-btn').on('click', function() {
-                if (currentZoom > minZoom) {
-                    currentZoom -= zoomStep;
-                    applyZoom();
-                }
+            console.log('Panzoom initialized:', panzoomInstance);
+
+            // Update zoom percentage display
+            updateZoomDisplay();
+
+            // Listen to zoom changes to update display
+            elem.addEventListener('panzoomchange', function(event) {
+                updateZoomDisplay();
             });
 
-            // Reset zoom
-            $('#zoom-reset-btn').on('click', function() {
-                currentZoom = 1;
-                applyZoom();
+            // Connect zoom buttons
+            $('#zoom-in-btn').off('click').on('click', function() {
+                panzoomInstance.zoomIn();
             });
+
+            $('#zoom-out-btn').off('click').on('click', function() {
+                panzoomInstance.zoomOut();
+            });
+
+            $('#zoom-reset-btn').off('click').on('click', function() {
+                panzoomInstance.reset();
+            });
+
+            // Enable mouse wheel zoom
+            const parent = elem.parentElement;
+            parent.addEventListener('wheel', panzoomInstance.zoomWithWheel);
+
+            console.log('Zoom controls connected');
         }
 
-        function applyZoom() {
-            $('#subdivision-tree').css('transform', `scale(${currentZoom})`);
-            $('#subdivision-tree').css('transform-origin', 'top center');
-            $('#current-zoom').text(Math.round(currentZoom * 100) + '%');
+        function updateZoomDisplay() {
+            if (panzoomInstance) {
+                const scale = panzoomInstance.getScale();
+                $('#current-zoom').text(Math.round(scale * 100) + '%');
+            }
         }
 
         function openCreateModal(parentId) {
