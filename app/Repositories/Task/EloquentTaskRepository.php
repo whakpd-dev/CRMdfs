@@ -165,7 +165,7 @@ class EloquentTaskRepository implements TaskRepository
         }
         return [
             'departments' => $departments,
-            'users' => User::all(),
+            'users' => User::query()->orderBy('name')->get(),
             'statuses' => Task::STATUSES,
             'priorities' => Task::PRIORITIES
         ];
