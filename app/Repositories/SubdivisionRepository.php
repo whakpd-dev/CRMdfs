@@ -112,7 +112,7 @@ class SubdivisionRepository
     /**
      * Get subdivisions for dropdown (ordered alphabetically).
      */
-    public function getForDropdown(): Collection
+    public function getForDropdown(): array
     {
         return Subdivision::orderBy('name')
             ->get()
@@ -121,7 +121,8 @@ class SubdivisionRepository
                     'id' => $subdivision->id,
                     'name' => $subdivision->ancestor_names,
                 ];
-            });
+            })
+            ->toArray();
     }
 
     /**
@@ -153,5 +154,88 @@ class SubdivisionRepository
         $hasUsers = $subdivision->allUsers()->count() > 0;
         
         return !$hasUsers;
+    }
+
+    /**
+     * Check if a subdivision is a descendant of another.
+     */
+    public function isDescendant(int $parentId, int $childId): bool
+    {
+        $child = Subdivision::find($childId);
+
+        while ($child && $child->parent_id) {
+            if ($child->parent_id == $parentId) {
+                return true;
+            }
+            $child = $child->parent;
+        }
+
+        return false;
+    }
+
+    /**
+     * Get all descendants of a subdivision.
+     */
+    public function getDescendantIds(int $subdivisionId): array
+    {
+        $subdivision = Subdivision::find($subdivisionId);
+        
+        if (!$subdivision) {
+            return [];
+        }
+
+        $descendantIds = [];
+        $this->collectDescendantIds($subdivision, $descendantIds);
+        
+        return $descendantIds;
+    }
+
+    /**
+     * Recursively collect descendant IDs.
+     */
+    private function collectDescendantIds(Subdivision $subdivision, array &$descendantIds): void
+    {
+        foreach ($subdivision->children as $child) {
+            $descendantIds[] = $child->id;
+            $this->collectDescendantIds($child, $descendantIds);
+        }
+    }
+
+    /**
+     * Get hierarchical dropdown data with indentation.
+     */
+    public function getHierarchicalDropdownData(?int $excludeId = null): array
+    {
+        $subdivisions = Subdivision::with('parent')->get();
+        return $this->buildHierarchicalDropdownData($subdivisions, null, 0, $excludeId);
+    }
+
+    /**
+     * Build hierarchical dropdown data recursively.
+     */
+    private function buildHierarchicalDropdownData($subdivisions, ?int $parentId, int $level, ?int $excludeId): array
+    {
+        $result = [];
+
+        foreach ($subdivisions as $subdivision) {
+            if ($subdivision->parent_id == $parentId) {
+                // Skip excluded subdivision and its descendants
+                if ($excludeId && $subdivision->id == $excludeId) {
+                    continue;
+                }
+
+                $prefix = str_repeat('— ', $level);
+                $result[] = [
+                    'id' => $subdivision->id,
+                    'name' => $prefix . $subdivision->name,
+                    'level' => $subdivision->level
+                ];
+
+                $children = $this->buildHierarchicalDropdownData($subdivisions, $subdivision->id, $level + 1, $excludeId);
+                $result = array_merge($result, $children);
+            }
+        }
+
+        return $result;
     }
 }

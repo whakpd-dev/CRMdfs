@@ -72,6 +72,7 @@ Route::middleware(['auth'])
 
         // subdivisions
         Route::resource('subdivisions', SubdivisionController::class);
+        Route::post('subdivisions/{subdivision}/move', [SubdivisionController::class, 'move'])->name('subdivisions.move');
         Route::get('subdivisions/tree/data', [SubdivisionController::class, 'getTreeData'])->name('subdivisions.tree.data');
         Route::get('subdivisions/dropdown/data', [SubdivisionController::class, 'getForDropdown'])->name('subdivisions.dropdown.data');
 

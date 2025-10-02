@@ -169,4 +169,37 @@ class SubdivisionController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Move subdivision to a new parent.
+     */
+    public function move(Request $request, int $id): JsonResponse
+    {
+        $request->validate([
+            'new_parent_id' => 'nullable|exists:subdivisions,id',
+        ]);
+
+        try {
+            $newParentId = $request->input('new_parent_id');
+            
+            $moved = $this->subdivisionService->moveSubdivision($id, $newParentId);
+            
+            if ($moved) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Подразделение успешно перемещено',
+                ]);
+            }
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Не удалось переместить подразделение',
+            ], 400);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'error' => $e->getMessage(),
+            ], 422);
+        }
+    }
 }

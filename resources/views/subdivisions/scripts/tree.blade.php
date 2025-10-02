@@ -85,6 +85,8 @@
             $('.subdivision-node').each(function() {
                 const nodeId = $(this).attr('id');
                 const $node = $(this);
+                const subdivisionId = getSubdivisionIdFromNode(nodeId);
+                const isRootNode = $node.hasClass('level-1');
 
                 // Add eye icon to all nodes (with panzoom-exclude to prevent pan interference)
                 if (!$node.find('.eye-icon').length) {
@@ -96,8 +98,17 @@
                 // Add plus icon to ALL nodes (unlimited levels, with panzoom-exclude)
                 if (!$node.find('.plus-icon').length) {
                     $node.append('<div class="plus-icon panzoom-exclude" data-node-id="' + nodeId +
-                        '" data-parent-id="' + getSubdivisionIdFromNode(nodeId) +
+                        '" data-parent-id="' + subdivisionId +
                         '" title="Добавить подразделение"><i data-feather="plus" class="icon-sm"></i></div>'
+                    );
+                }
+
+                // Add move icon to all nodes EXCEPT root (level 1)
+                if (!isRootNode && !$node.find('.move-icon').length) {
+                    const subdivisionName = $node.find('.node-name').text() || $node.text().trim();
+                    $node.append('<div class="move-icon panzoom-exclude" data-subdivision-id="' + subdivisionId +
+                        '" data-subdivision-name="' + subdivisionName +
+                        '" title="Переместить подразделение"><i data-feather="move" class="icon-xs"></i></div>'
                     );
                 }
             });
@@ -131,10 +142,21 @@
                 return false;
             });
 
+            // Move icon click - use event delegation
+            $(document).off('click', '.move-icon').on('click', '.move-icon', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+                const subdivisionId = $(this).data('subdivision-id');
+                const subdivisionName = $(this).data('subdivision-name');
+                openMoveModal(subdivisionId, subdivisionName);
+                return false;
+            });
+
             // Node click to toggle collapse/expand
             $(document).off('click', '.subdivision-node').on('click', '.subdivision-node', function(e) {
                 // Don't toggle if clicking on icons or the collapse switch itself
-                if ($(e.target).closest('.plus-icon, .eye-icon, .collapse-switch').length > 0) {
+                if ($(e.target).closest('.plus-icon, .eye-icon, .move-icon, .collapse-switch').length > 0) {
                     return;
                 }
 
@@ -384,6 +406,114 @@
             $('#detailsError').show();
             $('#detailsContent').hide();
         }
+
+        function openMoveModal(subdivisionId, subdivisionName) {
+            $('#subdivision-to-move-name').text(subdivisionName);
+            $('#move-subdivision-form').attr('action', `${baseUrl}/subdivisions/${subdivisionId}/move`);
+
+            // Reset form
+            $('#new-parent-subdivision-select').val('').trigger('change');
+
+            // Load subdivisions for dropdown (excluding the one being moved)
+            loadSubdivisionsForDropdown(subdivisionId);
+
+            $('#move-subdivision-modal').modal('show');
+        }
+
+        function loadSubdivisionsForDropdown(excludeSubdivisionId) {
+            $.ajax({
+                url: `${baseUrl}/subdivisions/dropdown/data`,
+                type: 'GET',
+                success: function(response) {
+                    if (response.success) {
+                        let select = $('#new-parent-subdivision-select');
+                        select.empty();
+                        select.append('<option value="">-- Выберите подразделение --</option>');
+
+                        // Filter out the subdivision being moved
+                        let filteredData = response.data.filter(function(item) {
+                            return item.id != excludeSubdivisionId;
+                        });
+
+                        filteredData.forEach(function(item) {
+                            select.append('<option value="' + item.id + '">' + item.name + '</option>');
+                        });
+
+                        select.trigger('change');
+                    }
+                },
+                error: function() {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Ошибка!',
+                        text: 'Ошибка при загрузке списка подразделений'
+                    });
+                }
+            });
+        }
+
+        // Initialize Select2 for subdivision dropdown
+        function initializeSubdivisionSelect2() {
+            $('#new-parent-subdivision-select').select2({
+                placeholder: '-- Выберите подразделение --',
+                allowClear: true,
+                dropdownParent: $('#move-subdivision-modal')
+            });
+        }
+
+        // Handle move form submission
+        $('#move-subdivision-form').on('submit', function(e) {
+            e.preventDefault();
+
+            let formData = $(this).serialize();
+            let actionUrl = $(this).attr('action');
+
+            $.ajax({
+                url: actionUrl,
+                type: 'POST',
+                data: formData,
+                success: function(response) {
+                    if (response.success) {
+                        $('#move-subdivision-modal').modal('hide');
+                        
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Успех!',
+                            text: response.message || 'Подразделение успешно перемещено',
+                            timer: 3000,
+                            showConfirmButton: false
+                        });
+
+                        // Reload tree to show updated structure
+                        reloadTree();
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Ошибка!',
+                            text: response.message || 'Произошла ошибка при перемещении подразделения'
+                        });
+                    }
+                },
+                error: function(xhr) {
+                    let errorMessage = 'Произошла ошибка при перемещении подразделения';
+                    if (xhr.responseJSON && xhr.responseJSON.error) {
+                        errorMessage = xhr.responseJSON.error;
+                    } else if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMessage = xhr.responseJSON.message;
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Ошибка!',
+                        text: errorMessage
+                    });
+                }
+            });
+        });
+
+        // Initialize Select2 when document is ready
+        $(document).ready(function() {
+            initializeSubdivisionSelect2();
+        });
 
         // Handle create subdivision form submission
         $('#createSubdivisionForm').on('submit', function(e) {

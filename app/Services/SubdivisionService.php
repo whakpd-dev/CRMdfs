@@ -180,7 +180,7 @@ class SubdivisionService
     /**
      * Get subdivisions for dropdown.
      */
-    public function getForDropdown(): Collection
+    public function getForDropdown(): array
     {
         return $this->repository->getForDropdown();
     }
@@ -288,5 +288,94 @@ class SubdivisionService
         // Convert hex color to a safe CSS class name
         $className = 'subdivision-color-' . str_replace('#', '', strtolower($color));
         return $className;
+    }
+
+    /**
+     * Move subdivision to a new parent.
+     */
+    public function moveSubdivision(int $subdivisionId, ?int $newParentId): bool
+    {
+        $subdivision = Subdivision::find($subdivisionId);
+        
+        if (!$subdivision) {
+            throw new Exception('Подразделение не найдено');
+        }
+
+        // Cannot move root subdivision
+        if ($subdivision->level === 1) {
+            throw new Exception('Нельзя переместить корневое подразделение');
+        }
+
+        // Prevent moving to itself or its descendants
+        if ($newParentId && $this->repository->isDescendant($subdivisionId, $newParentId)) {
+            throw new Exception('Нельзя переместить подразделение в свое дочернее подразделение');
+        }
+
+        // Determine new level
+        $newLevel = 1;
+        if ($newParentId) {
+            $newParent = Subdivision::find($newParentId);
+            if (!$newParent) {
+                throw new Exception('Новое родительское подразделение не найдено');
+            }
+            $newLevel = $newParent->level + 1;
+        }
+
+        // Update parent and level
+        $subdivision->parent_id = $newParentId;
+        $subdivision->level = $newLevel;
+
+        // Handle color reassignment based on new level
+        if ($newLevel === 2) {
+            // Moving to level 2 - assign a new color
+            $subdivision->color = $this->getNextAvailableColor();
+        } elseif ($newLevel === 1) {
+            // Moving to root level (shouldn't happen, but handle it)
+            $subdivision->color = config('subdivision_colors')[0]; // Gold
+        } else {
+            // Level 3+ - clear color (will inherit from level 2 ancestor)
+            $subdivision->color = null;
+        }
+
+        $subdivision->save();
+
+        // Update all descendants' levels and colors recursively
+        $this->updateDescendantsAfterMove($subdivision);
+
+        return true;
+    }
+
+    /**
+     * Update descendants' levels and colors after moving a subdivision.
+     */
+    protected function updateDescendantsAfterMove(Subdivision $subdivision): void
+    {
+        foreach ($subdivision->children as $child) {
+            $child->level = $subdivision->level + 1;
+            
+            // Update color based on new level
+            if ($child->level === 2) {
+                // If child becomes level 2, it needs its own color
+                if (!$child->color) {
+                    $child->color = $this->getNextAvailableColor();
+                }
+            } elseif ($child->level > 2) {
+                // Level 3+ should not have their own color
+                $child->color = null;
+            }
+            
+            $child->save();
+            
+            // Recursively update descendants
+            $this->updateDescendantsAfterMove($child);
+        }
+    }
+
+    /**
+     * Get hierarchical dropdown data for move operation.
+     */
+    public function getHierarchicalDropdownData(?int $excludeId = null): array
+    {
+        return $this->repository->getHierarchicalDropdownData($excludeId);
     }
 }

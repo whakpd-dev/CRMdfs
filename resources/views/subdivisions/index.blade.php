@@ -58,6 +58,7 @@
     @include('subdivisions.modals.edit')
     @include('subdivisions.modals.delete')
     @include('subdivisions.modals.details')
+    @include('subdivisions.modals.move')
 
 @endsection
 
@@ -138,9 +139,39 @@
 
         /* Icon positioning improvements */
         .plus-icon,
-        .eye-icon {
+        .eye-icon,
+        .move-icon {
             z-index: 10;
             pointer-events: auto;
+        }
+
+        /* Move icon specific styling - left bottom corner */
+        .move-icon {
+            position: absolute;
+            bottom: -10px;
+            left: -10px;
+            width: 20px;
+            height: 20px;
+            background-color: #f59e0b;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .move-icon:hover {
+            background-color: #d97706;
+            transform: scale(1.1);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+        }
+
+        .move-icon i {
+            color: white;
+            width: 14px;
+            height: 14px;
         }
 
         /* Hide Treant.js default collapse switches visually but keep them functional */
