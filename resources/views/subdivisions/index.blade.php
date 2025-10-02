@@ -160,7 +160,7 @@
 
 @push('js')
     <!-- Panzoom library for zoom/pan functionality -->
-    <script src="https://unpkg.com/@panzoom/panzoom@4.6.0/dist/panzoom.min.js"></script>
+    <script src="{{ customAsset('admin/js/panzoom.min.js') }}"></script>
 
     <script>
         // Pass data from PHP to JavaScript

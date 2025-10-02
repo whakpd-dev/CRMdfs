@@ -244,6 +244,6 @@
 </style>
 
 <!-- Treant.js CDN -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/treant-js@1.0.1/Treant.css">
-<script src="https://cdn.jsdelivr.net/npm/raphael@2.3.0/raphael.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/treant-js@1.0.1/Treant.js"></script>
+<link rel="stylesheet" href="{{ customAsset('admin/css/treant.css') }}">
+<script src="{{ customAsset('admin/js/raphael.min.js') }}"></script>
+<script src="{{ customAsset('admin/js/treant.js') }}"></script>
