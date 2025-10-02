@@ -72,33 +72,29 @@
         }
 
         /* Node hover effect for nodes with children */
-        .node.collapsable .subdivision-node:hover {
+        .subdivision-node.has-children:hover {
             transform: scale(1.05);
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
         }
 
-        /* Collapsed state indicator */
-        .subdivision-node.collapsed::after {
+        /* Chevron indicator - show on all nodes with children */
+        .subdivision-node.has-children::after {
             content: '▼';
             position: absolute;
             bottom: -15px;
             left: 50%;
             transform: translateX(-50%);
-            font-size: 14px;
-            color: #666;
+            font-size: 12px;
+            /* font-weight: bold; */
+            color: #000;
             animation: bounce 1s infinite;
+            transition: all 0.7s ease;
+            z-index: 10;
         }
 
-        /* Expanded state indicator for nodes with children */
-        .node.collapsable .subdivision-node:not(.collapsed)::after {
-            content: '▲';
-            position: absolute;
-            bottom: -15px;
-            left: 50%;
-            transform: translateX(-50%);
-            font-size: 14px;
-            color: #666;
-            opacity: 0.5;
+        /* Hover effect for chevron */
+        .subdivision-node.has-children:hover::after {
+            transform: translateX(-50%) scale(1.2);
         }
 
         /* Bounce animation for collapsed indicator */

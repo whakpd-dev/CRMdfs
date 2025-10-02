@@ -58,18 +58,38 @@
                 subdivisionTree = new Treant(treeData, function() {
                     console.log('Tree initialized successfully');
                     addInteractiveElements();
-                    syncCollapsedState();
                     
                     // Initialize Panzoom after tree is rendered
                     initializePanzoom();
 
-                    // Debug: Check if collapse switches are present
+                    // Collapse level 3+ nodes and sync state after a delay
                     setTimeout(function() {
-                        const collapseSwitches = $('.collapse-switch');
-                        console.log('Collapse switches found:', collapseSwitches.length);
-                        console.log('Collapsable nodes:', $('.node.collapsable').length);
-                        console.log('All nodes:', $('.node').length);
-                    }, 500);
+                        // Manually collapse level 3+ nodes as per backend configuration
+                        $('.subdivision-node').each(function() {
+                            const $node = $(this);
+                            const classes = $node.attr('class') || '';
+                            
+                            // Extract level from class (e.g., 'level-3', 'level-4', etc.)
+                            const levelMatch = classes.match(/level-(\d+)/);
+                            if (levelMatch) {
+                                const level = parseInt(levelMatch[1]);
+                                
+                                // Collapse nodes at level 3 and above
+                                if (level >= 3) {
+                                    const $collapseSwitch = $node.find('.collapse-switch');
+                                    if ($collapseSwitch.length > 0) {
+                                        // Trigger collapse
+                                        $collapseSwitch[0].click();
+                                    }
+                                }
+                            }
+                        });
+                        
+                        // Sync collapsed state after collapsing
+                        setTimeout(function() {
+                            syncCollapsedState();
+                        }, 100);
+                    }, 200);
                 }, $);
 
                 console.log('Tree object assigned:', subdivisionTree);
@@ -181,18 +201,6 @@
                 if ($collapseSwitch.length > 0) {
                     // Trigger the collapse switch click
                     $collapseSwitch[0].click();
-                    
-                    // Toggle visual state after a short delay
-                    setTimeout(function() {
-                        // The subdivision-node itself has the 'node' class
-                        // Check if it has the Treant 'collapsed' class
-                        if ($subdivisionNode.hasClass('collapsed')) {
-                            // Already has collapsed class from Treant, keep it
-                        } else {
-                            // Remove our custom collapsed class if Treant expanded it
-                            $subdivisionNode.removeClass('collapsed');
-                        }
-                    }, 100);
                 } else {
                     console.log('No collapse switch found - node might not have children');
                 }
@@ -207,16 +215,19 @@
         }
 
         function syncCollapsedState() {
-            // Sync visual collapsed state with Treant.js internal state
-            $('.node').each(function() {
-                const $node = $(this);
-                const treeNode = $node.data('treenode');
-                const $subdivisionNode = $node.find('.subdivision-node');
+            // Simply add has-children class to nodes with children
+            $('.subdivision-node').each(function() {
+                const $subdivisionNode = $(this);
                 
-                if (treeNode && treeNode.collapsed) {
-                    $subdivisionNode.addClass('collapsed');
+                // Check if this node has children by looking for collapse-switch
+                const $collapseSwitch = $subdivisionNode.find('.collapse-switch');
+                const hasChildren = $collapseSwitch.length > 0;
+                
+                // Add 'has-children' class to subdivision-node if it has children
+                if (hasChildren) {
+                    $subdivisionNode.addClass('has-children');
                 } else {
-                    $subdivisionNode.removeClass('collapsed');
+                    $subdivisionNode.removeClass('has-children');
                 }
             });
         }
