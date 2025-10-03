@@ -174,8 +174,8 @@ class RecurrenceService
                     $completionDate = $occurrenceUtc->copy()
                         ->setTimezone($tz)
                         ->addDays($schedule->days_to_complete)
-                        ->setTime($hour, $minute, 0)
-                        ->setTimezone('UTC');
+                        ->setTime($hour, $minute, 0);
+
 
                     Log::info($completionDate);
                     $newTask->completion_date = $completionDate;
