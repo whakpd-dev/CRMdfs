@@ -7,6 +7,7 @@ use App\Models\Task;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class RecurrenceService
@@ -38,7 +39,7 @@ class RecurrenceService
                     } else {
                         $runAtTz = CarbonImmutable::parse($date->run_at, 'UTC')->setTimezone($tz);
                     }
-                    
+
                     // Compare in schedule timezone
                     if ($runAtTz->lessThanOrEqualTo($nowTz)) {
                         // Store as UTC for consistency
@@ -68,7 +69,7 @@ class RecurrenceService
                     foreach ($monthDays as $day) {
                         $dayExists = $this->dayExistsInMonth($cursor->year, $cursor->month, $day);
                         if (!$dayExists) continue;
-                        $runAtTz = CarbonImmutable::create($cursor->year, $cursor->month, $day, (int) substr($time,0,2), (int) substr($time,3,2), 0, $tz);
+                        $runAtTz = CarbonImmutable::create($cursor->year, $cursor->month, $day, (int) substr($time, 0, 2), (int) substr($time, 3, 2), 0, $tz);
                         if ($runAtTz->lessThanOrEqualTo($nowTz) && $runAtTz->greaterThan($baseline)) {
                             $occurrences[] = Carbon::parse($runAtTz)->utc();
                             if (count($occurrences) >= $cap && !$latestOnly) break 2;
@@ -152,11 +153,11 @@ class RecurrenceService
                 $newTask->rejected_at = null;
                 $newTask->waiting_after_resolution_at = null;
                 $newTask->scheduled_for = $occurrenceUtc->copy()->setTimezone('UTC');
-                
+
                 // Set completion_date if days_to_complete is specified
                 if ($schedule->days_to_complete) {
                     $tz = $schedule->timezone ?: config('app.timezone');
-                    
+
                     // Extract time from template's completion_date, or default to 18:00
                     $hour = 18;
                     $minute = 0;
@@ -165,15 +166,21 @@ class RecurrenceService
                         $hour = $templateCompletionTz->hour;
                         $minute = $templateCompletionTz->minute;
                     }
-                    
+
+                    Log::info($tz);
+                    Log::info($hour);
+                    Log::info($minute);
+
                     $completionDate = $occurrenceUtc->copy()
                         ->setTimezone($tz)
                         ->addDays($schedule->days_to_complete)
                         ->setTime($hour, $minute, 0)
                         ->setTimezone('UTC');
+
+                    Log::info($completionDate);
                     $newTask->completion_date = $completionDate;
                 }
-                
+
                 $newTask->save();
 
                 // Departments sync by IDs
