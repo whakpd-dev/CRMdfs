@@ -41,6 +41,44 @@
         };
     @endphp
     <div class="row">
+        @if ($errors->any())
+            <div class="col-md-12 mb-3">
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <strong>Ошибки валидации:</strong>
+                    <ul class="mb-0 mt-2">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            </div>
+        @endif
+
+        @if (session('success'))
+            <div class="col-md-12 mb-3">
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <strong>Успешно!</strong> {{ session('success') }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            </div>
+        @endif
+
+        @if (session('error'))
+            <div class="col-md-12 mb-3">
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <strong>Ошибка!</strong> {{ session('error') }}
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            </div>
+        @endif
+
         <div class="col-md-12 grid-margin stretch-card">
             <div class="card">
                 <div class="card-body">
@@ -240,14 +278,14 @@
                                             ])
 
                                             @include('form-inputs.input', [
-                                                'inputName' => 'time',
-                                                'attrName' => 'time',
+                                                'inputName' => 'month_time',
+                                                'attrName' => 'month_time',
                                                 'attrValue' => isset($task)
                                                     ? $task->schedule?->time
-                                                    : request('time') ?? '14:00',
+                                                    : request('month_time') ?? '14:00',
                                                 'label' => 'Время (чч:мм)',
                                                 'required' => false,
-                                                'type' => 'time',
+                                                'type' => 'text',
                                                 'inputId' => 'month_time',
                                             ])
                                         </div>
@@ -266,7 +304,10 @@
                                                             $tz = $task->schedule->timezone ?: config('app.timezone');
                                                             $raw = $scheduleDate->getRawOriginal('run_at'); // treat as UTC from DB
                                                             if ($raw) {
-                                                                $runAt = \Carbon\Carbon::parse($raw, 'UTC')->setTimezone($tz);
+                                                                $runAt = \Carbon\Carbon::parse(
+                                                                    $raw,
+                                                                    'UTC',
+                                                                )->setTimezone($tz);
                                                             } else {
                                                                 $runAt = \Carbon\Carbon::now($tz);
                                                             }
@@ -296,13 +337,14 @@
 
                                             <div class="d-none">
                                                 @include('form-inputs.input', [
-                                                    'inputName' => 'time',
-                                                    'attrName' => 'time',
-                                                    'attrValue' => request('time') ?? '14:00',
+                                                    'inputName' => 'default_time',
+                                                    'attrName' => 'default_time',
+                                                    'attrValue' => request('default_time') ?? '14:00',
                                                     'label' => 'Время по умолчанию (чч:мм) для дат без времени',
                                                     'required' => false,
-                                                    'type' => 'time',
+                                                    'type' => 'text',
                                                     'inputId' => 'default_specific_time',
+                                                    'placeholder' => 'HH:MM',
                                                 ])
                                             </div>
                                         </div>

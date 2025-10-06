@@ -24,12 +24,12 @@ class ScheduleConfigValidator
         $mode = $data['mode'] ?? null;
         $cycle = $data['cycle'] ?? null;
         $monthDays = $data['month_days'] ?? null;
-        $time = $data['time'] ?? null;
+        $monthTime = $data['month_time'] ?? null;
+        $defaultTime = $data['default_time'] ?? null;
         $dates = $data['dates'] ?? null;
         $daysToComplete = $data['days_to_complete'] ?? null;
         // Timezone is fixed to app timezone (Asia/Omsk per project decision)
         $timezone = config('app.timezone', 'Asia/Omsk');
-
         // Default mode if legacy input with only cycle is provided
         if (!$mode && $cycle !== null) {
             $mode = 'every_n_days';
@@ -85,15 +85,15 @@ class ScheduleConfigValidator
             if (!is_array($dates)) {
                 $errors['dates'][] = 'Dates must be an array of objects.';
             } else {
-                $defaultTime = $time ?: config('scheduling.default_time', '14:00');
-                if (!$this->isValidTime($defaultTime)) {
-                    $errors['time'][] = 'Invalid time format. Expected HH:MM (24-hour).';
+                $defaultTimeValue = $defaultTime ?: config('scheduling.default_time', '14:00');
+                if (!$this->isValidTime($defaultTimeValue)) {
+                    $errors['default_time'][] = 'Invalid time format. Expected HH:MM (24-hour).';
                 }
 
                 $seen = [];
                 foreach ($dates as $i => $item) {
                     $d = Arr::get($item, 'date');
-                    $t = Arr::get($item, 'time', $defaultTime);
+                    $t = Arr::get($item, 'time', $defaultTimeValue);
                     $sel = (bool) Arr::get($item, 'selected', true);
 
                     if (!$this->isValidDate($d)) {
@@ -140,9 +140,9 @@ class ScheduleConfigValidator
                 }
             }
             // time optional; default to configured default
-            $time = $time ?: config('scheduling.default_time', '14:00');
-            if (!$this->isValidTime($time)) {
-                $errors['time'][] = 'Invalid time format. Expected HH:MM (24-hour).';
+            $monthTimeValue = $monthTime ?: config('scheduling.default_time', '14:00');
+            if (!$this->isValidTime($monthTimeValue)) {
+                $errors['month_time'][] = 'Invalid time format. Expected HH:MM (24-hour).';
             }
         }
 
@@ -156,8 +156,8 @@ class ScheduleConfigValidator
             'cycle' => $mode === 'every_n_days' ? $cycle : null,
             'month_days' => $mode === 'on_month_days' ? $monthDays : [],
             'time' => $mode === 'on_specific_dates'
-                ? ($time ?: config('scheduling.default_time', '14:00'))
-                : ($mode === 'on_month_days' ? $time : null),
+                ? ($defaultTime ?: config('scheduling.default_time', '14:00'))
+                : ($mode === 'on_month_days' ? $monthTimeValue : null),
             'dates' => $mode === 'on_specific_dates' ? $normalizedDates : [],
             'days_to_complete' => $daysToComplete,
         ];

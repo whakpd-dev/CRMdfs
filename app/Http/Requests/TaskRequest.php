@@ -82,7 +82,8 @@ class TaskRequest extends FormRequest
             // Scheduling fields
             'mode' => 'nullable|in:every_n_days,on_specific_dates,on_month_days',
             'cycle' => 'nullable|integer',
-            'time' => 'nullable|date_format:H:i',
+            'month_time' => 'nullable|date_format:H:i',
+            'default_time' => 'nullable|date_format:H:i',
             'month_days_text' => 'nullable|string',
             'month_days' => 'nullable|array',
             'month_days.*' => 'integer|min:1|max:31',
