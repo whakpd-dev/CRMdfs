@@ -25,6 +25,8 @@ class RecurrenceService
         $tz = $schedule->timezone ?: config('app.timezone');
         $nowTz = CarbonImmutable::now($tz);
 
+        // Removed debug logging - timezone conversion now working correctly
+
         $mode = $schedule->mode ?: 'every_n_days';
         $occurrences = [];
 
@@ -35,15 +37,23 @@ class RecurrenceService
                 foreach ($dates as $date) {
                     // Convert stored UTC time to schedule timezone for comparison
                     if ($date->run_at instanceof Carbon) {
-                        $runAtTz = $date->run_at->copy()->setTimezone($tz);
+                        // IMPORTANT: Laravel auto-casts to app timezone, but we stored as UTC
+                        // We need to reinterpret the time value as if it was UTC
+                        $timeString = $date->run_at->format('Y-m-d H:i:s');
+                        $runAtUtc = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $timeString, 'UTC');
+                        $runAtTz = $runAtUtc->setTimezone($tz);
                     } else {
-                        $runAtTz = CarbonImmutable::parse($date->run_at, 'UTC')->setTimezone($tz);
+                        // Fallback for string values
+                        $runAtUtc = CarbonImmutable::parse($date->run_at . ' UTC');
+                        $runAtTz = $runAtUtc->setTimezone($tz);
                     }
 
                     // Compare in schedule timezone
                     if ($runAtTz->lessThanOrEqualTo($nowTz)) {
                         // Store as UTC for consistency
-                        $occurrences[] = Carbon::parse($runAtTz)->utc();
+                        $occurrenceUtc = Carbon::parse($runAtTz)->utc();
+                        $occurrences[] = $occurrenceUtc;
+                        
                         if ($latestOnly) {
                             // continue collecting to get the last; will slice later
                         }
