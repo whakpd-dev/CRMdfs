@@ -16,7 +16,7 @@ class TaskObserver
         if ($this->isTemplateTask($task)) {
             return;
         }
-        
+
         event(new TaskCreated($task));
     }
 
@@ -25,7 +25,7 @@ class TaskObserver
         if ($task->isDirty('status') && $task->status === 'completed') {
             event(new TaskCompleted($task));
         }
-        
+
         if ($task->isDirty('status') && $task->status === 'testing') {
             event(new TaskInTesting($task));
         }
