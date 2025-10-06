@@ -167,9 +167,9 @@ class RecurrenceService
                         $minute = $templateCompletionTz->minute;
                     }
 
-                    Log::info($tz);
-                    Log::info($hour);
-                    Log::info($minute);
+                    // Log::info($tz);
+                    // Log::info($hour);
+                    // Log::info($minute);
 
                     $completionDate = $occurrenceUtc->copy()
                         ->setTimezone($tz)
@@ -177,7 +177,7 @@ class RecurrenceService
                         ->setTime($hour, $minute, 0);
 
 
-                    Log::info($completionDate);
+                    // Log::info($completionDate);
                     $newTask->completion_date = $completionDate;
                 }
 

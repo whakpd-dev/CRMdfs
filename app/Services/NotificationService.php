@@ -58,7 +58,6 @@ class NotificationService
     {
         $out = [];
         foreach ($users as $user) {
-            info($user);
             if ($user && $this->userWantsNotification($user, $typeCode)) {
                 $out[] = $user;
             }
