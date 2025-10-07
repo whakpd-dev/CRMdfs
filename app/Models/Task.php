@@ -51,6 +51,7 @@ class Task extends Model implements HasMedia
         'rejected_at', //when status is rejected
         'waiting_after_resolution_at', //when status is waiting_after_resolution
         'completion_status',
+        'is_template', //whether this task is a template for recurring tasks
     ];
 
 
@@ -65,6 +66,7 @@ class Task extends Model implements HasMedia
         'rejected_at' => 'datetime',
         'waiting_after_resolution_at' => 'datetime',
         'completion_status' => 'string',
+        'is_template' => 'boolean',
     ];
 
     public function user()

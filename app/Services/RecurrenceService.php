@@ -163,6 +163,7 @@ class RecurrenceService
                 $newTask->rejected_at = null;
                 $newTask->waiting_after_resolution_at = null;
                 $newTask->scheduled_for = $occurrenceUtc->copy()->setTimezone('UTC');
+                $newTask->is_template = false; // Generated tasks are not templates
 
                 // Set completion_date if days_to_complete is specified
                 if ($schedule->days_to_complete) {

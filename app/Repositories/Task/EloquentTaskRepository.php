@@ -110,49 +110,64 @@ class EloquentTaskRepository implements TaskRepository
 
         unset($data['mode'], $data['cycle'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text']);
 
-        $task = Task::create($data);
-
-        if (!empty($files)) {
-            foreach ($files as $file) {
-                $task->addMedia($file)->toMediaCollection('tasks');
-            }
-        }
-
-        if (!empty($departments)) {
-            $task->departments()->attach($departments);
-        }
-        if (!empty($observers)) {
-            $task->observers()->attach($observers);
-        }
-        if (!empty($subtasks)) {
-            foreach ($subtasks as $subtask) {
-                $task->subtasks()->create($subtask);
-            }
-        }
-
-        // Create schedule if provided
+        // VALIDATE SCHEDULE FIRST - before creating any task
         $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
-        if ($normalized['mode']) {
-            $schedule = $task->schedule()->create([
-                'mode' => $normalized['mode'],
-                'cycle' => $normalized['cycle'],
-                'month_days' => $normalized['month_days'],
-                'time' => $normalized['time'],
-                'days_to_complete' => $normalized['days_to_complete'],
-            ]);
-            if ($normalized['mode'] === 'on_specific_dates' && !empty($normalized['dates'])) {
-                $rows = [];
-                foreach ($normalized['dates'] as $d) {
-                    $rows[] = [
-                        'run_at' => $d['run_at_utc'],
-                        'selected' => $d['selected'],
-                    ];
-                }
-                $schedule->scheduleDates()->createMany($rows);
-            }
-        }
+        
+        // Set is_template flag automatically if schedule is provided
+        $data['is_template'] = (bool) $normalized['mode'];
 
-        return $task;
+        // Start transaction to ensure atomicity
+        DB::beginTransaction();
+        
+        try {
+            $task = Task::create($data);
+
+            if (!empty($files)) {
+                foreach ($files as $file) {
+                    $task->addMedia($file)->toMediaCollection('tasks');
+                }
+            }
+
+            if (!empty($departments)) {
+                $task->departments()->attach($departments);
+            }
+            if (!empty($observers)) {
+                $task->observers()->attach($observers);
+            }
+            if (!empty($subtasks)) {
+                foreach ($subtasks as $subtask) {
+                    $task->subtasks()->create($subtask);
+                }
+            }
+
+            // Create schedule if provided (validation already done above)
+            if ($normalized['mode']) {
+                $schedule = $task->schedule()->create([
+                    'mode' => $normalized['mode'],
+                    'cycle' => $normalized['cycle'],
+                    'month_days' => $normalized['month_days'],
+                    'time' => $normalized['time'],
+                    'days_to_complete' => $normalized['days_to_complete'],
+                ]);
+                if ($normalized['mode'] === 'on_specific_dates' && !empty($normalized['dates'])) {
+                    $rows = [];
+                    foreach ($normalized['dates'] as $d) {
+                        $rows[] = [
+                            'run_at' => $d['run_at_utc'],
+                            'selected' => $d['selected'],
+                        ];
+                    }
+                    $schedule->scheduleDates()->createMany($rows);
+                }
+            }
+
+            DB::commit();
+            return $task;
+            
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 
     public function createData()

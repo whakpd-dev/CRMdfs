@@ -11,9 +11,9 @@ class TaskObserver
 {
     public function created(Task $task): void
     {
-        // Skip notifications for template tasks (tasks that have a Schedule relationship)
-        // Generated tasks (with schedule_id) should still send notifications
-        if ($this->isTemplateTask($task)) {
+        // Skip notifications for template tasks (is_template = true)
+        // Generated tasks (with schedule_id but is_template = false) should send notifications
+        if ($task->is_template) {
             return;
         }
 
@@ -31,17 +31,4 @@ class TaskObserver
         }
     }
 
-    /**
-     * Check if a task is a template task (has a Schedule relationship).
-     * Template tasks should not send notifications when created.
-     * 
-     * @param Task $task
-     * @return bool
-     */
-    private function isTemplateTask(Task $task): bool
-    {
-        // A task is a template if it has a Schedule relationship (not schedule_id)
-        // This means it's the original task that defines the recurring schedule
-        return $task->schedule()->exists();
-    }
 }
