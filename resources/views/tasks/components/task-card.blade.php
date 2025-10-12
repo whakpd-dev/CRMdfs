@@ -69,7 +69,7 @@
                 @php
                     $avatarUrl = $creator['user']->getFirstMediaUrl('users');
                     if (empty($avatarUrl)) {
-                        $avatarUrl = asset('factory/profile.jpg');
+                        $avatarUrl = customAsset('factory/profile.jpg');
                     }
                 @endphp
                 <img src="{{ $avatarUrl }}" alt="{{ $creator['user']->name }}" class="user-avatar creator-avatar">
@@ -91,7 +91,7 @@
                         @php
                             $avatarUrl = $responsible['user']->getFirstMediaUrl('users');
                             if (empty($avatarUrl)) {
-                                $avatarUrl = asset('factory/profile.jpg');
+                                $avatarUrl = customAsset('factory/profile.jpg');
                             }
                         @endphp
                         <img src="{{ $avatarUrl }}" alt="{{ $responsible['user']->name }}"
@@ -106,7 +106,7 @@
                         @php
                             $avatarUrl = $observerItem['user']->getFirstMediaUrl('users');
                             if (empty($avatarUrl)) {
-                                $avatarUrl = asset('factory/profile.jpg');
+                                $avatarUrl = customAsset('factory/profile.jpg');
                             }
                         @endphp
                         <img src="{{ $avatarUrl }}" alt="{{ $observerItem['user']->name }}"
