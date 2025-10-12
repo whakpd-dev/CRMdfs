@@ -1,4 +1,4 @@
-<div class="row">
+{{-- <div class="row">
     <div class="form-group mb-2 col-4 ">
         <input type="text" name="name" id="name"
             class="form-control {{ $errors->has('name') ? 'is-invalid' : '' }}" value="{{ request('name') }}"
@@ -19,7 +19,7 @@
         <div class="invalid-feedback">{{ $errors->first('middle_name') }}</div>
     </div>
 
-</div>
+</div> --}}
 
 <div class="row">
     <div class="form-group mb-2 col-6">

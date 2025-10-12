@@ -45,3 +45,20 @@
 @push('js')
     @include('users.index.script')
 @endpush
+@push('css')
+    <style>
+        #administratorsTable_filter {
+            display: flex;
+        }
+
+        #administratorsTable_filter label {
+            flex: 1;
+            justify-content: end;
+            display: flex !important;
+        }
+
+        #administratorsTable_filter input {
+            flex: 0.5;
+        }
+    </style>
+@endpush

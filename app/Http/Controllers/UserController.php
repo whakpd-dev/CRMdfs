@@ -222,6 +222,9 @@ class UserController extends Controller
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', '%' . $search . '%');
                 $q->orWhere('username', 'like', '%' . $search . '%');
+                $q->orWhere('name', 'like', '%' . $search . '%');
+                $q->orWhere('surname', 'like', '%' . $search . '%');
+                $q->orWhere('middle_name', 'like', '%' . $search . '%');
                 $q->orWhere('phone', 'like', '%' . $search . '%');
                 $q->orWhere('email', 'like', '%' . $search . '%');
             });
