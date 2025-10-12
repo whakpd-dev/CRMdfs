@@ -225,21 +225,9 @@ class SubdivisionService
 
         $rootNode = $treeStructure->first();
 
-        // Find the deepest level that has children whose children are all leaf nodes
-        // (parents of the absolute deepest level)
-        $maxLevel = $allSubdivisions->max('level');
-        $deepestParentLevel = $maxLevel - 1; // Parents of the deepest level
-        
-        // But make sure there are actually nodes at that level with children
-        $hasNodesAtLevel = $allSubdivisions->where('level', $deepestParentLevel)
-            ->filter(function ($subdivision) {
-                return $subdivision->children->isNotEmpty();
-            })->isNotEmpty();
-            
-        if (!$hasNodesAtLevel && $deepestParentLevel > 1) {
-            // If no nodes at that level have children, go one level up
-            $deepestParentLevel--;
-        }
+        // For default visibility: show only first 3 levels (1, 2, 3)
+        // Collapse all nodes at level 3 and above that have children
+        $maxVisibleLevel = 3;
 
         return [
             'chart' => [
@@ -254,6 +242,7 @@ class SubdivisionService
                     'HTMLclass' => 'subdivision-node',
                     'collapsable' => true
                 ],
+                // Callback will be bound after initialization
                 // 'animation' => [
                 //     'nodeAnimation' => 'linear',
                 //     'nodeSpeed' => 450,
@@ -261,14 +250,14 @@ class SubdivisionService
                 //     'connectorsSpeed' => 450
                 // ]
             ],
-            'nodeStructure' => $this->buildNodeStructure($rootNode, $deepestParentLevel)
+            'nodeStructure' => $this->buildNodeStructure($rootNode, $maxVisibleLevel)
         ];
     }
 
     /**
      * Build node structure recursively for Treant.js.
      */
-    protected function buildNodeStructure(Subdivision $subdivision, int $deepestParentLevel): array
+    protected function buildNodeStructure(Subdivision $subdivision, int $maxVisibleLevel): array
     {
         $node = [
             'text' => [
@@ -289,11 +278,12 @@ class SubdivisionService
         if ($hasChildren) {
             $node['children'] = [];
             foreach ($subdivision->children as $child) {
-                $node['children'][] = $this->buildNodeStructure($child, $deepestParentLevel);
+                $node['children'][] = $this->buildNodeStructure($child, $maxVisibleLevel);
             }
 
-            // Collapse only nodes at the deepest parent level by default
-            if ($subdivision->level === $deepestParentLevel) {
+            // Collapse nodes at level 3 and above that have children
+            // This ensures only levels 1, 2, 3 are visible by default
+            if ($subdivision->level >= $maxVisibleLevel) {
                 $node['collapsed'] = true;
             }
         }

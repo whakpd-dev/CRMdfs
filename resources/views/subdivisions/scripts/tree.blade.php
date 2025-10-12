@@ -4,6 +4,7 @@
         let subdivisionTree = null;
         let panzoomInstance = null;
 
+
         // Initialize the tree
         initializeTree();
 
@@ -59,53 +60,15 @@
                     console.log('Tree initialized successfully');
                     addInteractiveElements();
                     
+                    // Bind collapse/expand event handler
+                    bindCollapseExpandHandler();
+                    
                     // Initialize Panzoom after tree is rendered
                     initializePanzoom();
 
-                    // Collapse parent nodes of the deepest level after a delay
+                    // Sync collapsed state after tree initialization
                     setTimeout(function() {
-                        // Find the maximum level in the tree
-                        let maxLevel = 0;
-                        $('.subdivision-node').each(function() {
-                            const classes = $(this).attr('class') || '';
-                            const levelMatch = classes.match(/level-(\d+)/);
-                            if (levelMatch) {
-                                const level = parseInt(levelMatch[1]);
-                                if (level > maxLevel) {
-                                    maxLevel = level;
-                                }
-                            }
-                        });
-                        
-                        console.log('Maximum level found:', maxLevel);
-                        
-                        // Find the deepest level that has nodes with children
-                        // (parent nodes of the absolute deepest level)
-                        let deepestParentLevel = 0;
-                        $('.subdivision-node').each(function() {
-                            const $node = $(this);
-                            const classes = $node.attr('class') || '';
-                            const levelMatch = classes.match(/level-(\d+)/);
-                            const $collapseSwitch = $node.find('.collapse-switch');
-                            
-                            if (levelMatch && $collapseSwitch.length > 0) {
-                                const level = parseInt(levelMatch[1]);
-                                if (level > deepestParentLevel) {
-                                    deepestParentLevel = level;
-                                }
-                            }
-                        });
-                        
-                        console.log('Deepest parent level (nodes with children):', deepestParentLevel);
-                        
-                        // Don't manually collapse - Treant already handles it from backend
-                        // Just sync the visual state
-                        // (The backend already sets collapsed: true for deepest parent level)
-                        
-                        // Sync collapsed state after collapsing
-                        setTimeout(function() {
-                            syncCollapsedState();
-                        }, 100);
+                        syncCollapsedState();
                     }, 200);
                 }, $);
 
@@ -115,6 +78,63 @@
                 $('#subdivision-tree').html(
                     '<div class="alert alert-danger">Ошибка при загрузке дерева подразделений</div>');
             }
+        }
+
+        function bindCollapseExpandHandler() {
+            console.log('Binding collapse/expand handler');
+            
+            // Bind click event to all collapse switches - use mousedown to capture state before click
+            $(document).off('mousedown', '.collapse-switch').on('mousedown', '.collapse-switch', function(e) {
+                console.log('Collapse switch mousedown');
+                
+                const $collapseSwitch = $(this);
+                const $node = $collapseSwitch.closest('.subdivision-node');
+                const nodeId = $node.attr('id');
+                
+                // Check current state before the click processes
+                const wasCollapsed = $node.hasClass('collapsed');
+                
+                console.log('Node:', nodeId, 'Was collapsed:', wasCollapsed);
+                
+                // Store the state for the click handler
+                $collapseSwitch.data('wasCollapsed', wasCollapsed);
+            });
+            
+            // Bind click event to handle after the state change
+            $(document).off('click', '.collapse-switch').on('click', '.collapse-switch', function(e) {
+                console.log('Collapse switch clicked');
+                
+                const $collapseSwitch = $(this);
+                const $node = $collapseSwitch.closest('.subdivision-node');
+                const nodeId = $node.attr('id');
+                
+                // Get the state we stored before the click
+                const wasCollapsed = $collapseSwitch.data('wasCollapsed');
+                
+                // Skip if we're in the middle of collapsing grandchildren
+                if (isCollapsingGrandchildren) {
+                    console.log('Skipping handler - currently collapsing grandchildren');
+                    return;
+                }
+                
+                // Let the default Treant.js behavior happen first, then check if we need to collapse grandchildren
+                setTimeout(function() {
+                    const isNowExpanded = !$node.hasClass('collapsed');
+                    console.log('After click - Is now expanded:', isNowExpanded);
+                    console.log('Condition check: wasCollapsed =', wasCollapsed, '&& isNowExpanded =', isNowExpanded, '=', (wasCollapsed && isNowExpanded));
+                    
+                    // Handle both expand and collapse cases
+                    if (wasCollapsed && isNowExpanded && !isCollapsingGrandchildren) {
+                        console.log('Node was expanded, collapsing grandchildren');
+                        collapseAllGrandchildren(nodeId);
+                    } else if (!wasCollapsed && !isNowExpanded && !isCollapsingGrandchildren) {
+                        console.log('Node was collapsed, collapsing all descendants');
+                        collapseAllDescendants(nodeId);
+                    } else {
+                        console.log('Condition not met - no action needed');
+                    }
+                }, 50);
+            });
         }
 
         function addInteractiveElements() {
@@ -204,24 +224,146 @@
                 const nodeId = $subdivisionNode.attr('id');
                 
                 // Based on the HTML structure, the collapse-switch is a CHILD of subdivision-node
-                // <div class="node subdivision-node ...">
-                //   <p class="node-name">...</p>
-                //   <a class="collapse-switch"></a>  <-- This is what we need
-                //   <div class="eye-icon">...</div>
-                //   <div class="plus-icon">...</div>
-                // </div>
-                
                 const $collapseSwitch = $subdivisionNode.children('.collapse-switch');
                 
-                console.log('Node:', nodeId, 'Switch found:', $collapseSwitch.length);
+                console.log('Node clicked:', nodeId, 'Switch found:', $collapseSwitch.length);
                 
                 if ($collapseSwitch.length > 0) {
+                    // Capture the state before triggering the click
+                    const wasCollapsed = $subdivisionNode.hasClass('collapsed');
+                    console.log('Node state before click:', nodeId, 'Was collapsed:', wasCollapsed);
+                    
+                    // Store the state for the click handler
+                    $collapseSwitch.data('wasCollapsed', wasCollapsed);
+                    
                     // Trigger the collapse switch click
                     $collapseSwitch[0].click();
                 } else {
                     console.log('No collapse switch found - node might not have children');
                 }
             });
+        }
+
+        let isCollapsingGrandchildren = false; // Flag to prevent recursive calls
+        
+        function collapseAllGrandchildren(parentNodeId) {
+            console.log('collapseAllGrandchildren called for:', parentNodeId);
+            
+            if (isCollapsingGrandchildren) {
+                console.log('Already collapsing grandchildren, skipping...');
+                return;
+            }
+            
+            isCollapsingGrandchildren = true;
+            
+            // Simple approach: collapse all nodes that are 2+ levels deeper than the expanded node
+            const $parentNode = $('#' + parentNodeId);
+            if ($parentNode.length === 0) {
+                console.log('Parent node not found:', parentNodeId);
+                isCollapsingGrandchildren = false;
+                return;
+            }
+            
+            const parentLevel = getNodeLevel($parentNode);
+            // We want to collapse direct children that have their own children
+            // So if parent is level 1, we want to collapse level 2 nodes that have children
+            const directChildrenLevel = parentLevel + 1;
+            
+            console.log('Parent level:', parentLevel, 'Direct children level:', directChildrenLevel);
+            
+            let collapsedCount = 0;
+            
+            // Find and collapse all direct children that have children (collapse switches)
+            $('.subdivision-node').each(function() {
+                const $node = $(this);
+                const nodeLevel = getNodeLevel($node);
+                const nodeId = $node.attr('id');
+                
+                // If this is a direct child of the expanded parent
+                if (nodeLevel === directChildrenLevel) {
+                    const $collapseSwitch = $node.children('.collapse-switch');
+                    const isCollapsed = $node.hasClass('collapsed');
+                    
+                    console.log('Checking direct child:', nodeId, 'Level:', nodeLevel, 'Has switch:', $collapseSwitch.length > 0, 'Is collapsed:', isCollapsed);
+                    
+                    // If this direct child has children and is not already collapsed, collapse it
+                    if ($collapseSwitch.length > 0 && !isCollapsed) {
+                        console.log('Collapsing direct child:', nodeId);
+                        // Directly trigger Treant's collapse without our event handler
+                        $collapseSwitch.data('wasCollapsed', false); // Prevent our handler from running
+                        $collapseSwitch[0].click();
+                        collapsedCount++;
+                    }
+                }
+            });
+            
+            console.log('Total nodes collapsed:', collapsedCount);
+            
+            // Reset the flag after a delay
+            setTimeout(function() {
+                isCollapsingGrandchildren = false;
+            }, 500);
+        }
+        
+        function collapseAllDescendants(parentNodeId) {
+            console.log('collapseAllDescendants called for:', parentNodeId);
+            
+            if (isCollapsingGrandchildren) {
+                console.log('Already collapsing, skipping...');
+                return;
+            }
+            
+            isCollapsingGrandchildren = true;
+            
+            const $parentNode = $('#' + parentNodeId);
+            if ($parentNode.length === 0) {
+                console.log('Parent node not found:', parentNodeId);
+                isCollapsingGrandchildren = false;
+                return;
+            }
+            
+            const parentLevel = getNodeLevel($parentNode);
+            
+            console.log('Parent level:', parentLevel, 'Collapsing all descendants');
+            
+            let collapsedCount = 0;
+            
+            // Collapse all nodes that are deeper than the parent level
+            $('.subdivision-node').each(function() {
+                const $node = $(this);
+                const nodeLevel = getNodeLevel($node);
+                const nodeId = $node.attr('id');
+                
+                // If this node is deeper than the parent level
+                if (nodeLevel > parentLevel) {
+                    const $collapseSwitch = $node.children('.collapse-switch');
+                    const isCollapsed = $node.hasClass('collapsed');
+                    
+                    console.log('Checking descendant:', nodeId, 'Level:', nodeLevel, 'Has switch:', $collapseSwitch.length > 0, 'Is collapsed:', isCollapsed);
+                    
+                    // If this descendant has children and is not already collapsed, collapse it
+                    if ($collapseSwitch.length > 0 && !isCollapsed) {
+                        console.log('Collapsing descendant:', nodeId);
+                        // Directly trigger Treant's collapse without our event handler
+                        $collapseSwitch.data('wasCollapsed', false); // Prevent our handler from running
+                        $collapseSwitch[0].click();
+                        collapsedCount++;
+                    }
+                }
+            });
+            
+            console.log('Total descendants collapsed:', collapsedCount);
+            
+            // Reset the flag after a delay
+            setTimeout(function() {
+                isCollapsingGrandchildren = false;
+            }, 500);
+        }
+        
+        function getNodeLevel($node) {
+            const classes = $node.attr('class') || '';
+            const levelMatch = classes.match(/level-(\d+)/);
+            return levelMatch ? parseInt(levelMatch[1]) : 1;
         }
 
         function getSubdivisionIdFromNode(nodeId) {
