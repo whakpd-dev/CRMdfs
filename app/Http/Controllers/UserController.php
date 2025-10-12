@@ -218,6 +218,27 @@ class UserController extends Controller
         $page = $start / $length + 1;
         $per_page = $length;
 
+        // Handle DataTable sorting
+        $order = $request->get('order', []);
+        $columns = $request->get('columns', []);
+        $sortColumn = null;
+        $sortDirection = 'desc';
+
+        if (!empty($order) && !empty($columns)) {
+            $orderColumnIndex = $order[0]['column'] ?? null;
+            $sortDirection = $order[0]['dir'] ?? 'desc';
+            
+            // Map column indices to database fields
+            $columnMap = [
+                0 => 'name', // ФИО column
+                5 => 'created_at' // Дата создания column
+            ];
+            
+            if (isset($columnMap[$orderColumnIndex])) {
+                $sortColumn = $columnMap[$orderColumnIndex];
+            }
+        }
+
         $users = User::when($search, function ($query) use ($search) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', '%' . $search . '%');
@@ -266,7 +287,12 @@ class UserController extends Controller
                 }
                 // Administrator sees all users, no filtering needed
             })
-            ->latest()
+            ->when($sortColumn, function ($query) use ($sortColumn, $sortDirection) {
+                $query->orderBy($sortColumn, $sortDirection);
+            }, function ($query) {
+                // Default sorting when no specific column is sorted
+                $query->latest();
+            })
             ->paginate($per_page, ['*'], 'page', $page);
 
         $data = [
