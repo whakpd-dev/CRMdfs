@@ -227,13 +227,13 @@ class UserController extends Controller
         if (!empty($order) && !empty($columns)) {
             $orderColumnIndex = $order[0]['column'] ?? null;
             $sortDirection = $order[0]['dir'] ?? 'desc';
-            
+
             // Map column indices to database fields
             $columnMap = [
                 0 => 'name', // ФИО column
                 5 => 'created_at' // Дата создания column
             ];
-            
+
             if (isset($columnMap[$orderColumnIndex])) {
                 $sortColumn = $columnMap[$orderColumnIndex];
             }
@@ -311,7 +311,7 @@ class UserController extends Controller
         foreach ($users as $user) {
             $data[] = [
                 view('users.components.name-column', compact('user'))->render(),
-                $user->username,
+                // $user->username,
                 // view('users.components.image-column', compact('user'))->render(),
                 view('users.components.role-column', compact('user'))->render(),
                 view('users.components.status-column', compact('user'))->render(),

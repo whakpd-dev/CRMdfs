@@ -21,16 +21,38 @@
                     "<span class=\"d-block mt-1\">Пожалуйста, подождите...</span>"
             },
             ordering: true,
-            order: [[5, 'desc']], // Default sort by created_at (column index 5) descending
-            columnDefs: [
-                { orderable: true, targets: [0] }, // ФИО column - sortable
-                { orderable: false, targets: [1] }, // Логин column - not sortable
-                { orderable: false, targets: [2] }, // Роль column - not sortable
-                { orderable: false, targets: [3] }, // Статус column - not sortable
-                { orderable: false, targets: [4] }, // Telegram column - not sortable
-                { orderable: true, targets: [5] }, // Дата создания column - sortable
-                { orderable: false, targets: [6] }, // Индивидуальные настройки column - not sortable
-                { orderable: false, targets: [7] } // Actions column - not sortable
+            order: [
+                [4, 'desc']
+            ], // Default sort by created_at (column index 5) descending
+            columnDefs: [{
+                    orderable: true,
+                    targets: [0]
+                }, // ФИО column - sortable
+                // { orderable: false, targets: [1] }, // Логин column - not sortable
+                {
+                    orderable: false,
+                    targets: [1]
+                }, // Роль column - not sortable
+                {
+                    orderable: false,
+                    targets: [2]
+                }, // Статус column - not sortable
+                {
+                    orderable: false,
+                    targets: [3]
+                }, // Telegram column - not sortable
+                {
+                    orderable: true,
+                    targets: [4]
+                }, // Дата создания column - sortable
+                {
+                    orderable: false,
+                    targets: [5]
+                }, // Индивидуальные настройки column - not sortable
+                {
+                    orderable: false,
+                    targets: [6]
+                } // Actions column - not sortable
             ],
             serverSide: true,
             processing: true,

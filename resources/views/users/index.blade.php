@@ -20,7 +20,7 @@
                             <thead>
                                 <tr>
                                     <th>ФИО</th>
-                                    <th>Логин</th>
+                                    {{-- <th>Логин</th> --}}
                                     <th>Роль</th>
                                     <th>Статус</th>
                                     <th>Telegram</th>
