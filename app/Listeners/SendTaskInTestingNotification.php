@@ -24,6 +24,11 @@ class SendTaskInTestingNotification
         // Build plain text similar to Telegram message (without HTML)
         // $plainText = "Задача {$task->title} отправлена на проверку";
         $text = "Задача <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\">{$task->title}</a> отправлена на проверку";
+        
+        // Add responsible user information
+        if ($task->responsible) {
+            $text .= "\nОтветственный: " . $task->responsible->name;
+        }
 
         // Internal notification
         \inotify($recipients, 'task_in_testing', [
