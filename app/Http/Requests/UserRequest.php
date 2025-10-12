@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UserRequest extends FormRequest
@@ -74,52 +75,75 @@ class UserRequest extends FormRequest
      */
     public function rules(): array
     {
+        // Check if current user is admin
+        $currentUser = User::find(auth()->id());
+        $isAdmin = $currentUser && ($currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор'));
+
         $rules = [
-            'name' => [
-                'required',
-                'string',
-                'max:150',
-                // 'regex:/^[a-zA-Z\s\.-]+$/',
-            ],
-            'surname' => [
-                'required',
-                'string',
-                'max:150',
-                // 'regex:/^[a-zA-Z\s\.-]+$/',
-            ],
-            'middle_name' => [
-                'nullable',
-                'string',
-                'max:150',
-                // 'regex:/^[a-zA-Z\s\.-]+$/',
-            ],
-
-            'birth_date' => [
-                'nullable',
-                'date_format:d-m-Y',
-                'before:today'
-            ],
-
-            'date_of_entry' => [
-                'required',
-                'date_format:d.m.Y',
-                'before_or_equal:today'
-            ],
-
-            'status' => 'required|in:fired,active',
-            'departments' => 'required|array|filled',
-            'departments.*' => 'required|integer|exists:departments,id',
-
-            'roles' => 'required|array',
-            'roles.*' => 'required|integer|exists:roles,id',
-
-            'subdivision_id' => 'nullable|integer|exists:subdivisions,id',
-
             'notifications' => 'nullable|array',
             'notifications.*' => 'integer|exists:notification_types,id',
-
-            'position' => 'nullable|string|max:150',
         ];
+
+        // Admin-only validation or when non-admin edits themselves
+        if ($isAdmin) {
+            // Admins can edit all fields
+            $rules = array_merge($rules, [
+                'name' => [
+                    'required',
+                    'string',
+                    'max:150',
+                ],
+                'surname' => [
+                    'required',
+                    'string',
+                    'max:150',
+                ],
+                'middle_name' => [
+                    'nullable',
+                    'string',
+                    'max:150',
+                ],
+                'birth_date' => [
+                    'nullable',
+                    'date_format:d-m-Y',
+                    'before:today'
+                ],
+                'date_of_entry' => [
+                    'required',
+                    'date_format:d.m.Y',
+                    'before_or_equal:today'
+                ],
+                'subdivision_id' => 'nullable|integer|exists:subdivisions,id',
+                'position' => 'nullable|string|max:150',
+            ]);
+        } else {
+            // Non-admins: make most fields optional since they might be readonly
+            $rules = array_merge($rules, [
+                'name' => 'nullable|string|max:150',
+                'surname' => 'nullable|string|max:150',
+                'middle_name' => 'nullable|string|max:150',
+                'birth_date' => 'nullable|date_format:d-m-Y|before:today',
+                'date_of_entry' => 'nullable|date_format:d.m.Y|before_or_equal:today',
+                'subdivision_id' => 'nullable|integer|exists:subdivisions,id',
+                'position' => 'nullable|string|max:150',
+            ]);
+        }
+
+        // Admin-only fields - only required for admins
+        if ($isAdmin) {
+            $rules['status'] = 'required|in:fired,active';
+            $rules['departments'] = 'required|array|filled';
+            $rules['departments.*'] = 'required|integer|exists:departments,id';
+            $rules['roles'] = 'required|array';
+            $rules['roles.*'] = 'required|integer|exists:roles,id';
+        } else {
+            // For non-admins, these fields are optional (they might be present as hidden inputs)
+            $rules['status'] = 'nullable|in:fired,active';
+            $rules['departments'] = 'nullable|array';
+            $rules['departments.*'] = 'nullable|integer|exists:departments,id';
+            $rules['roles'] = 'nullable|array';
+            $rules['roles.*'] = 'nullable|integer|exists:roles,id';
+        }
 
         if ($this->isMethod('post')) {
             $rules['username'] = [

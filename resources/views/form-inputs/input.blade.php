@@ -11,6 +11,7 @@
      $maxlength = $maxlength ?? false;
      $placeholder = $placeholder ?? '';
      $class = $class ?? '';
+     $readonly = $readonly ?? false;
  @endphp
 
  <div class="mb-3">
@@ -27,6 +28,7 @@
          @if ($max !== false) max="{{ $max }}" @endif name="{{ $inputName }}"
          placeholder="{{ $placeholder }}" value="{{ old($attrName, $attrValue) }}"
          @if ($required) required @endif id="{{ $inputId }}"
+         @if ($readonly) readonly @endif
          @if ($type === 'password') autocomplete="new-password" @endif
          @if ($attrName === 'username') autocomplete="username" @endif
          @if ($inputName === 'phone') data-inputmask="'mask': '+7 (999) 999-99-99'" @endif

@@ -49,17 +49,19 @@ Route::middleware(['auth'])
         Route::post('telegram/generate-link', [TelegramBindingController::class, 'generateLink'])->name('telegram.generate-link');
 
         // Users
+        // Users routes - accessible to all authenticated users
+        Route::get('users/list', [UserController::class, 'list'])->name('users.list');
+        Route::get('users', [UserController::class, 'index'])->name('users.index');
+        Route::get('users/{user}/edit', [UserController::class, 'edit'])->withTrashed()->name('users.edit');
+        Route::put('users/{user}', [UserController::class, 'update'])->withTrashed()->name('users.update');
+        // per-user notification save
+        Route::post('users/{user}/notifications', [\App\Http\Controllers\UserNotificationController::class, 'save'])->name('users.notifications.save');
+        
+        // Admin-only user routes
         Route::middleware(['role:Super-Admin|Администратор'])->group(function () {
-            Route::get('users/list', [UserController::class, 'list'])->name('users.list');
-            Route::get('users', [UserController::class, 'index'])->name('users.index');
             Route::get('users/create', [UserController::class, 'create'])->name('users.create');
             Route::post('users', [UserController::class, 'store'])->name('users.store');
-            // Route::get('users/{user}', [UserController::class, 'show'])->name('users.show');
-            Route::get('users/{user}/edit', [UserController::class, 'edit'])->withTrashed()->name('users.edit');
-            Route::put('users/{user}', [UserController::class, 'update'])->withTrashed()->name('users.update');
             Route::delete('users/{user}', [UserController::class, 'destroy'])->withTrashed()->name('users.destroy');
-            // per-user notification save
-            Route::post('users/{user}/notifications', [\App\Http\Controllers\UserNotificationController::class, 'save'])->name('users.notifications.save');
         });
         // Roles
         Route::get('roles/list', [RoleController::class, 'list'])->name('roles.list');

@@ -46,6 +46,26 @@
 
     @include('partials.messages')
 
+    {{-- Validation Errors Alert --}}
+    @if ($errors->any())
+        <div class="row">
+            <div class="col-md-12">
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i data-feather="alert-circle" class="icon-sm mr-2"></i>
+                    <strong>Ошибки валидации:</strong>
+                    <ul class="mb-0 mt-2">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
     <div class="row">
         <div class="col-md-12 grid-margin stretch-card">
             <div class="card">
@@ -75,6 +95,7 @@
                                     'min' => false,
                                     'max' => false,
                                     'maxlength' => 120,
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
                                 @include('form-inputs.input', [
                                     'inputName' => 'name',
@@ -87,6 +108,7 @@
                                     'min' => false,
                                     'max' => false,
                                     'maxlength' => 120,
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
                                 @include('form-inputs.input', [
                                     'inputName' => 'middle_name',
@@ -99,16 +121,19 @@
                                     'min' => false,
                                     'max' => false,
                                     'maxlength' => 120,
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
                                 @include('form-inputs.department-select', [
                                     'attrValue' => isset($user) ? $user->departments->pluck('id')->toArray() : [],
                                     'departments' => $departments,
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
                                 @include('form-inputs.subdivision-select', [
                                     'attrValue' => isset($user) ? $user->subdivision_id : null,
                                     'subdivisions' => $subdivisions,
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
 
@@ -119,6 +144,7 @@
                                     'label' => 'Дата рождения',
                                     'required' => true,
                                     'inputId' => 'datePickerExample',
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
 
@@ -132,6 +158,7 @@
                                     'inputId' => 'phone',
                                     'min' => false,
                                     'max' => false,
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
                                 @include('form-inputs.input', [
@@ -144,6 +171,7 @@
                                     'inputId' => 'email',
                                     'min' => false,
                                     'max' => false,
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
                                 @include('form-inputs.input', [
@@ -156,6 +184,7 @@
                                     'inputId' => 'position',
                                     'min' => false,
                                     'max' => false,
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
                                 @include('form-inputs.input', [
@@ -169,6 +198,7 @@
                                     'min' => false,
                                     'max' => false,
                                     'maxlength' => 50,
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
                                 @include('form-inputs.input', [
                                     'inputName' => 'password',
@@ -190,6 +220,7 @@
                                     'label' => 'Дата прихода в компанию',
                                     'required' => true,
                                     'inputId' => 'dateOfEntryPicker',
+                                    'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
                                 {{-- @dd($errors) --}}
@@ -197,13 +228,17 @@
                             </div>
 
                             <div class="col-md-6">
-                                @include('form-inputs.role-select', [
-                                    'attrValue' => isset($user) ? $user->roles->pluck('id')->toArray() : [],
-                                ])
+                                @if (isset($canEditAll) && $canEditAll)
+                                    @include('form-inputs.role-select', [
+                                        'attrValue' => isset($user) ? $user->roles->pluck('id')->toArray() : [],
+                                        'readonly' => false,
+                                    ])
 
-                                @include('form-inputs.status-select', [
-                                    'is_fired' => isset($user) ? $user->trashed() : false,
-                                ])
+                                    @include('form-inputs.status-select', [
+                                        'is_fired' => isset($user) ? $user->trashed() : false,
+                                        'readonly' => false,
+                                    ])
+                                @endif
 
                                 @include('form-inputs.image', [
                                     'name' => 'image',
@@ -228,16 +263,21 @@
                                     'form-inputs.notification-switches',
                                     compact('types', 'selected'))
 
-                                {{-- Access settings switches --}}
-                                @php
-                                    $availableSettings = ['edit_departments', 'edit_tasks', 'complete_tasks'];
-                                    $selected = isset($user)
-                                        ? $user->accessSettings->where('value', true)->pluck('setting_name')->toArray()
-                                        : [];
-                                @endphp
-                                @include(
-                                    'form-inputs.access-switches',
-                                    compact('availableSettings', 'selected'))
+                                {{-- Access settings switches - only for admins --}}
+                                @if (isset($canEditAll) && $canEditAll)
+                                    @php
+                                        $availableSettings = ['edit_departments', 'edit_tasks', 'complete_tasks'];
+                                        $selected = isset($user)
+                                            ? $user->accessSettings
+                                                ->where('value', true)
+                                                ->pluck('setting_name')
+                                                ->toArray()
+                                            : [];
+                                    @endphp
+                                    @include(
+                                        'form-inputs.access-switches',
+                                        compact('availableSettings', 'selected'))
+                                @endif
                             </div>
 
 

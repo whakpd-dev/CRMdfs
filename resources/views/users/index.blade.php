@@ -4,7 +4,7 @@
         'headerName' => 'Пользователи',
         'buttonLabel' => 'Новый пользователь',
         'buttonRoute' => route('users.create'),
-        'havePermission' => true,
+        'havePermission' => isset($isAdmin) && $isAdmin,
     ])
 
     @include('partials.messages')

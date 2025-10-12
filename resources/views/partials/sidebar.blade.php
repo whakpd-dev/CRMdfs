@@ -34,13 +34,11 @@
                 'routeName' => 'roles.index',
                 'icon' => 'pocket',
             ]) --}}
-            @role('Super-Admin|Администратор')
-                @include('partials.sidebar.navItem', [
-                    'name' => 'Пользователи',
-                    'routeName' => 'users.index',
-                    'icon' => 'users',
-                ])
-            @endrole
+            @include('partials.sidebar.navItem', [
+                'name' => 'Пользователи',
+                'routeName' => 'users.index',
+                'icon' => 'users',
+            ])
 
             @include('partials.sidebar.navItem', [
                 'name' => 'Доски задач',

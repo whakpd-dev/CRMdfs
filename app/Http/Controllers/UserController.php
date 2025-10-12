@@ -20,9 +20,18 @@ class UserController extends Controller
      */
     public function index()
     {
-        $departments = Department::all()->sortBy('ancestor_names')->values();
+        $currentUser = User::find(Auth::id());
+        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+
+        // Get departments based on user role
+        if ($isAdmin) {
+            $departments = Department::all()->sortBy('ancestor_names')->values();
+        } else {
+            $departments = $currentUser->departments()->get()->sortBy('ancestor_names')->values();
+        }
+
         $subdivisions = Subdivision::orderBy('name')->get();
-        return view('users.index', compact('departments', 'subdivisions'));
+        return view('users.index', compact('departments', 'subdivisions', 'isAdmin'));
     }
 
     /**
@@ -107,10 +116,30 @@ class UserController extends Controller
      */
     public function edit(User $user)
     {
+        $currentUser = User::find(Auth::id());
+        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+
+        // Non-admins can only edit themselves
+        if (!$isAdmin && $user->id !== $currentUser->id) {
+            abort(403, 'Недостаточно прав для редактирования этого пользователя');
+        }
+
         $roles = Role::where('name', '!=', 'Super-Admin')->get();
-        $departments = Department::all()->sortBy('ancestor_names')->values();
+
+        // Get departments based on user role
+        if ($isAdmin) {
+            $departments = Department::all()->sortBy('ancestor_names')->values();
+        } else {
+            $departments = $currentUser->departments()->get()->sortBy('ancestor_names')->values();
+        }
+
         $subdivisions = Subdivision::orderBy('name')->get();
-        return view('users.form', compact('user', 'roles', 'departments', 'subdivisions'));
+
+        // Pass permission information to the view
+        $canEditAll = $isAdmin;
+        $isEditingSelf = $user->id === $currentUser->id;
+
+        return view('users.form', compact('user', 'roles', 'departments', 'subdivisions', 'canEditAll', 'isEditingSelf'));
     }
 
     /**
@@ -118,12 +147,27 @@ class UserController extends Controller
      */
     public function update(UserRequest $request, User $user)
     {
-        // if ($request->user()->cannot('edit_administrators')) {
-        //     abort(403);
-        // }
-        // dd($request->all());
+        $currentUser = User::find(Auth::id());
+        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+
+        // Permission check - non-admins can only edit themselves
+        if (!$isAdmin && $user->id !== $currentUser->id) {
+            abort(403, 'Недостаточно прав для редактирования этого пользователя');
+        }
+
         $data = $request->validated();
-        $roles = Role::whereIn('id', $data['roles'])->get();
+
+
+        // For non-admins editing themselves, allow image, password, notifications, but not roles, departments, status, etc.
+        if (!$isAdmin && $user->id === $currentUser->id) {
+            $restrictedFields = ['roles', 'departments', 'status', 'surname', 'name', 'middle_name', 'birth_date', 'phone', 'email', 'position', 'username', 'date_of_entry', 'subdivision_id', 'access_settings'];
+            $data = array_diff_key($data, array_flip($restrictedFields));
+        }
+
+        // Only process roles if they exist in data (admins only)
+        if (isset($data['roles'])) {
+            $roles = Role::whereIn('id', $data['roles'])->get();
+        }
 
         // update basic data except notifications
         $basicData = collect($data)->except(['notifications'])->all();
@@ -143,8 +187,13 @@ class UserController extends Controller
             unset($data['image']);
         }
 
-        $user->departments()->sync($data['departments']);
-        $user->syncRoles($roles->pluck('name')->toArray());
+        // Only sync departments and roles if they exist in data (admins only)
+        if (isset($data['departments'])) {
+            $user->departments()->sync($data['departments']);
+        }
+        if (isset($roles)) {
+            $user->syncRoles($roles->pluck('name')->toArray());
+        }
 
         // sync notification overrides
 
@@ -165,29 +214,34 @@ class UserController extends Controller
             ]);
         }
 
-        // Sync access settings
-        $availableSettings = ['edit_departments', 'edit_tasks', 'complete_tasks'];
+        // Sync access settings - only for admins or when access_settings is in request
+        if ($isAdmin || $request->has('access_settings')) {
+            $availableSettings = ['edit_departments', 'edit_tasks', 'complete_tasks'];
 
-        // Delete existing access settings
-        \App\Models\AccessSetting::where('user_id', $user->id)->delete();
+            // Delete existing access settings
+            \App\Models\AccessSetting::where('user_id', $user->id)->delete();
 
-        // Insert access settings for all available settings
-        foreach ($availableSettings as $settingName) {
-            $value = $request->filled('access_settings') && in_array($settingName, $request->access_settings);
+            // Insert access settings for all available settings
+            foreach ($availableSettings as $settingName) {
+                $value = $request->filled('access_settings') && in_array($settingName, $request->access_settings);
 
-            \App\Models\AccessSetting::create([
-                'user_id' => $user->id,
-                'setting_name' => $settingName,
-                'value' => $value,
-            ]);
+                \App\Models\AccessSetting::create([
+                    'user_id' => $user->id,
+                    'setting_name' => $settingName,
+                    'value' => $value,
+                ]);
+            }
         }
 
-        if ($data['status'] == 'fired' && !$user->trashed()) {
-            $user->delete();
-        }
+        // Handle status changes - only for admins
+        if ($isAdmin && isset($data['status'])) {
+            if ($data['status'] == 'fired' && !$user->trashed()) {
+                $user->delete();
+            }
 
-        if ($data['status'] != 'fired' && $user->trashed()) {
-            $user->restore();
+            if ($data['status'] != 'fired' && $user->trashed()) {
+                $user->restore();
+            }
         }
 
         return redirect()->route('users.index')->with('success', 'Пользователь успешно отредактирован');
@@ -307,6 +361,9 @@ class UserController extends Controller
 
     public function parseUsers($users)
     {
+        $currentUser = User::find(Auth::id());
+        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+
         $data = [];
         foreach ($users as $user) {
             $data[] = [
@@ -318,7 +375,7 @@ class UserController extends Controller
                 $user->telegram_username,
                 $user->created_at->format('d.m.Y'),
                 view('users.components.individual-settings-column', compact('user'))->render(),
-                view('users.components.more-button', compact('user'))->render()
+                view('users.components.more-button', compact('user', 'isAdmin', 'currentUser'))->render()
             ];
         }
 
