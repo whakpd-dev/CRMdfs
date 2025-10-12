@@ -104,10 +104,71 @@
         });
     }
 
+    // Progress bar functionality
+    function showUploadProgress() {
+        $('.upload-progress-container').removeClass('d-none');
+        updateProgress(0, 'Подготовка к загрузке...');
+    }
+
+    function hideUploadProgress() {
+        $('.upload-progress-container').addClass('d-none');
+    }
+
+    function updateProgress(percent, text) {
+        const $progressBar = $('.progress-bar');
+        const $progressText = $('.upload-progress-text');
+        
+        $progressBar.css('width', percent + '%').attr('aria-valuenow', percent);
+        if (text) {
+            $progressText.text(text);
+        }
+    }
+
+    function simulateProgress() {
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += Math.random() * 15;
+            if (progress > 90) {
+                progress = 90;
+                clearInterval(interval);
+                updateProgress(progress, 'Завершение загрузки...');
+            } else {
+                updateProgress(progress, 'Загрузка файлов...');
+            }
+        }, 200);
+        return interval;
+    }
+
     $(document).ready(function () {
         $('.dropify').each(function () {
             $(this).dropify(dropifyOptions);
             bindChange(this);
+        });
+
+        // Handle form submission with progress bar
+        $('form[enctype="multipart/form-data"]').on('submit', function(e) {
+            const $form = $(this);
+            const hasFiles = $form.find('input[type="file"]').get().some(input => input.files.length > 0);
+            
+            if (hasFiles) {
+                showUploadProgress();
+                const progressInterval = simulateProgress();
+                
+                // Store the interval so we can clear it if needed
+                $form.data('progress-interval', progressInterval);
+                
+                // Disable submit button to prevent double submission
+                $form.find('button[type="submit"]').prop('disabled', true).text('Загрузка...');
+            }
+        });
+
+        // Handle form completion (success or error)
+        $(window).on('beforeunload', function() {
+            const $form = $('form[enctype="multipart/form-data"]');
+            const progressInterval = $form.data('progress-interval');
+            if (progressInterval) {
+                clearInterval(progressInterval);
+            }
         });
     });
 
