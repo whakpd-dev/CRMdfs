@@ -106,7 +106,7 @@ class TaskFilter extends QueryFilter
                 $date = \Carbon\Carbon::createFromFormat('d.m.Y', $value, 'Asia/Omsk');
                 // Set to start of day in Omsk timezone, then convert to UTC for database
                 $startOfDay = $date->startOfDay()->utc();
-                
+
                 $this->builder->where('completed_at', '>=', $startOfDay);
             } catch (\Exception $e) {
                 // If date parsing fails, ignore the filter
@@ -123,12 +123,56 @@ class TaskFilter extends QueryFilter
                 $date = \Carbon\Carbon::createFromFormat('d.m.Y', $value, 'Asia/Omsk');
                 // Set to end of day in Omsk timezone, then convert to UTC for database
                 $endOfDay = $date->endOfDay()->utc();
-                
+
                 $this->builder->where('completed_at', '<=', $endOfDay);
             } catch (\Exception $e) {
                 // If date parsing fails, ignore the filter
                 return;
             }
         }
+    }
+
+    public function sortBy($value)
+    {
+        if (!empty($value)) {
+            $validSortOptions = ['finished_at', 'priority', 'created_at'];
+            
+            if (in_array($value, $validSortOptions)) {
+                // Store sort field for use in sortDirection method
+                $this->builder->getModel()->sortField = $value;
+            }
+            
+            // Note: completion_status sorting is handled by EloquentTaskRepository custom logic
+        }
+    }
+
+    public function sortDirection($value)
+    {
+        if (!empty($value)) {
+            $validDirections = ['asc', 'desc'];
+            
+            if (in_array($value, $validDirections)) {
+                // Get the sort field from the model or default to created_at
+                $sortField = $this->builder->getModel()->sortField ?? 'created_at';
+                
+                if ($sortField === 'priority') {
+                    // Custom priority sorting: high, medium, low
+                    $priorityOrder = $value === 'asc' 
+                        ? "FIELD(priority, 'high', 'medium', 'low')"
+                        : "FIELD(priority, 'low', 'medium', 'high')";
+                    
+                    $this->builder->orderByRaw($priorityOrder);
+                } else {
+                    // Standard sorting for finished_at and created_at
+                    $this->builder->orderBy($sortField, $value);
+                }
+            }
+        }
+    }
+
+    public function sortDirectionNew($value)
+    {
+        // Alias for sortDirection to handle the new parameter name
+        $this->sortDirection($value);
     }
 }

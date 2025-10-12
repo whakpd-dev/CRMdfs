@@ -41,10 +41,16 @@ class EloquentTaskRepository implements TaskRepository
             $request->merge(['reviewed' => false]);
         }
 
-        // Apply filters and pagination
-        $tasks = Task::filter(new TaskFilter($request))
-            ->latest()
-            ->paginate($per_page, ['*'], 'page', $page);
+        // Apply filters
+        $query = Task::filter(new TaskFilter($request));
+        
+        // Apply default sorting only if no custom sorting is applied
+        if (!$request->has('sort_by') || !$request->has('sort_direction_new')) {
+            $query->latest();
+        }
+        
+        $tasks = $query->paginate($per_page, ['*'], 'page', $page);
+        
 
         $data = [
             'draw' => $request->get('draw'),
@@ -408,10 +414,10 @@ class EloquentTaskRepository implements TaskRepository
             // Get the filtered tasks with proper ordering
             if ($showCompleted) {
                 // Check if sorting by analytics status is requested
-                $sortColumn = $request->get('sort_column');
-                $sortDirection = $request->get('sort_direction', 'asc');
+                $sortColumn = $request->get('sort_column') ?: $request->get('sort_by');
+                $sortDirection = $request->get('sort_direction') ?: $request->get('sort_direction_new', 'asc');
 
-                if ($sortColumn === 'analytics_status') {
+                if ($sortColumn === 'analytics_status' || $sortColumn === 'completion_status') {
                     // Get all tasks first, then sort by analytics status
                     $tasks = $query->get();
 

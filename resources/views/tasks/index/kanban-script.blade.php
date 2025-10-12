@@ -10,7 +10,7 @@
     }
 
     function saveKanbanFilters(filters) {
-        const hasAny = filters.department_id || filters.responsible_id || filters.user_id || filters.showCompleted;
+        const hasAny = filters.department_id || filters.responsible_id || filters.user_id || filters.showCompleted || filters.sort_field || filters.sort_direction;
         if (hasAny) {
             localStorage.setItem('kanbanTaskFilters', JSON.stringify(filters));
         } else {
@@ -47,6 +47,29 @@
             $('#show_completed').prop('checked', savedFilters.showCompleted);
         }
 
+        // Restore sorting filters
+        if (savedFilters.sort_field && savedFilters.sort_direction) {
+            const sortButton = $(`.sort-btn[data-sort="${savedFilters.sort_field}"]`);
+            if (sortButton.length) {
+                // Use setTimeout to ensure the updateSortButton function is available
+                setTimeout(function() {
+                    if (typeof window.updateSortButton === 'function') {
+                        window.updateSortButton(sortButton, savedFilters.sort_direction);
+                    } else {
+                        // Fallback: set attributes directly
+                        sortButton.attr('data-state', savedFilters.sort_direction);
+                        const sortIcon = sortButton.find('.sort-icon');
+                        if (savedFilters.sort_direction === 'asc') {
+                            sortIcon.attr('data-feather', 'chevron-up').show();
+                        } else if (savedFilters.sort_direction === 'desc') {
+                            sortIcon.attr('data-feather', 'chevron-down').show();
+                        }
+                        feather.replace();
+                    }
+                }, 200);
+            }
+        }
+
         // Defer selection of responsible & poster until user lists are populated (after AJAX)
         setTimeout(function() {
             if (savedFilters.responsible_id) {
@@ -59,15 +82,36 @@
 
         // Save filters on any change
         $('#department_id, #responsible_id, #user_id, #show_completed').on('change', function() {
+            saveCurrentFilters();
+        });
+
+        // Function to save current filters including sorting
+        function saveCurrentFilters() {
+            // Get current sorting state
+            let sortField = null;
+            let sortDirection = null;
+            
+            $('.sort-btn').each(function() {
+                const state = $(this).attr('data-state');
+                if (state !== 'off') {
+                    sortField = $(this).data('sort');
+                    sortDirection = state;
+                }
+            });
 
             const currentFilters = {
                 department_id: $('#department_id').val() || null,
                 responsible_id: $('#responsible_id').val() || null,
                 user_id: $('#user_id').val() || null,
-                showCompleted: $('#show_completed').is(':checked')
+                showCompleted: $('#show_completed').is(':checked'),
+                sort_field: sortField,
+                sort_direction: sortDirection
             };
             saveKanbanFilters(currentFilters);
-        });
+        }
+
+        // Make saveCurrentFilters globally available for sorting buttons
+        window.saveCurrentFilters = saveCurrentFilters;
         // Function to get task_id from URL query parameters
         function getTaskIdFromUrl() {
             const urlParams = new URLSearchParams(window.location.search);
@@ -163,11 +207,11 @@
             }
         }
 
-        // Global variables for sorting - default to completed_at DESC
-        let currentSortColumn = 'completed_at';
+        // Global variables for table sorting - default to finished_at DESC (updated from completed_at)
+        let currentSortColumn = 'finished_at';
         let currentSortDirection = 'desc';
 
-        // Function to update sort icons
+        // Function to update sort icons for table
         function updateSortIcons(activeColumn, direction) {
             // Remove text-primary class from all sort icons first
             $('.sort-icon').removeClass('text-primary text-muted');
@@ -198,8 +242,13 @@
             }
         }
 
-        // Handle column sorting
+        // Handle table column sorting (only for completed tasks table)
         $(document).on('click', '.sortable', function() {
+            // Only handle table sorting when in completed view
+            if (!$('#show_completed').is(':checked')) {
+                return;
+            }
+
             const column = $(this).data('sort');
 
             // Toggle direction if same column, otherwise start with asc
@@ -213,7 +262,7 @@
             // Update visual indicators
             updateSortIcons(currentSortColumn, currentSortDirection);
 
-            // Reload tasks with new sorting
+            // Reload tasks with new table sorting
             loadTasks();
         });
 
@@ -225,17 +274,35 @@
 
         // Function to load tasks
         function loadTasks() {
+            const showCompleted = $('#show_completed').is(':checked');
+            let sortBy = null;
+            let sortDirection = null;
+            
+            if (showCompleted) {
+                // For completed tasks table, use table column sorting
+                sortBy = currentSortColumn;
+                sortDirection = currentSortDirection;
+            } else {
+                // For Kanban view, use filter control sorting
+                $('.sort-btn').each(function() {
+                    const state = $(this).attr('data-state');
+                    if (state !== 'off') {
+                        sortBy = $(this).data('sort');
+                        sortDirection = state;
+                    }
+                });
+            }
+
             const filterData = {
                 department_id: $('#department_id').val(),
                 responsible_id: $('#responsible_id').val(),
                 user_id: $('#user_id').val(),
-                showCompleted: $('#show_completed').is(':checked'),
-                sort_column: currentSortColumn,
-                sort_direction: currentSortDirection
+                showCompleted: showCompleted,
+                sort_by: sortBy,
+                sort_direction_new: sortDirection
             };
 
             // Add date range filters only when in completed mode
-            const showCompleted = $('#show_completed').is(':checked');
             if (showCompleted) {
                 const completedAtFrom = $('#completed_at_from').val();
                 const completedAtTo = $('#completed_at_to').val();
@@ -251,25 +318,33 @@
             // Adjust view based on show_completed
             adjustColumnsForCompletedTasks(showCompleted);
 
+
             $.ajax({
                 url: "{{ route('tasks.get-tasks') }}",
                 method: 'GET',
                 data: filterData,
                 success: function(response) {
+
                     if (showCompleted) {
                         // Clear the completed tasks table
                         $('#completed-tasks-tbody').empty();
 
-                        // Add completed tasks to the table
+                        // Filter and sort completed tasks
+                        const completedTasks = [];
                         if (response.tasks && response.tasks.length > 0) {
                             response.tasks.forEach(task => {
                                 if (task.status === 'completed') {
-                                    // For completed tasks, we'll need to render a different template
-                                    // The backend should provide this HTML in the response
-                                    $('#completed-tasks-tbody').append(task.table_html ||
-                                        task.html);
+                                    completedTasks.push(task);
                                 }
                             });
+                        }
+
+
+                        // Add completed tasks to the table in the correct order
+                        if (completedTasks.length > 0) {
+                            // Build HTML for all completed tasks at once to maintain server sorting order
+                            const tableHTML = completedTasks.map(task => task.table_html || task.html).join('');
+                            $('#completed-tasks-tbody').html(tableHTML);
                         } else {
                             // No completed tasks found
                             $('#completed-tasks-tbody').html(
@@ -282,41 +357,53 @@
                             column.innerHTML = '';
                         });
 
-                        // Add tasks to appropriate kanban columns
+                        // Group tasks by status first to maintain sorting order within each column
+                        const tasksByStatus = {
+                            'created': [],
+                            'in_progress': [],
+                            'testing': [],
+                            'waiting_after_resolution': [],
+                            'rejected': []
+                        };
+
+                        // Add tasks to appropriate status groups
                         if (response.tasks && response.tasks.length > 0) {
                             response.tasks.forEach(task => {
-                                let columnId;
-
-                                // Normal kanban view
-                                switch (task.status) {
-                                    case 'created':
-                                        columnId = 'created-tasks';
-                                        break;
-                                    case 'in_progress':
-                                        columnId = 'in-progress-tasks';
-                                        break;
-                                    case 'testing':
-                                        columnId = 'testing-tasks';
-                                        break;
-                                    case 'waiting_after_resolution':
-                                        columnId = 'waiting-after-resolution-tasks';
-                                        break;
-                                    case 'rejected':
-                                        columnId = 'rejected-tasks';
-                                        break;
-                                    case 'completed':
-                                        // Skip completed tasks in kanban view
-                                        return;
-                                    default:
-                                        columnId = 'created-tasks';
-                                }
-
-                                const columnElement = document.getElementById(columnId);
-                                if (columnElement) {
-                                    columnElement.innerHTML += task.html;
+                                if (task.status !== 'completed' && tasksByStatus[task.status]) {
+                                    tasksByStatus[task.status].push(task);
                                 }
                             });
                         }
+
+
+                        // Now add tasks to columns in the correct order
+                        Object.keys(tasksByStatus).forEach(status => {
+                            let columnId;
+                            switch (status) {
+                                case 'created':
+                                    columnId = 'created-tasks';
+                                    break;
+                                case 'in_progress':
+                                    columnId = 'in-progress-tasks';
+                                    break;
+                                case 'testing':
+                                    columnId = 'testing-tasks';
+                                    break;
+                                case 'waiting_after_resolution':
+                                    columnId = 'waiting-after-resolution-tasks';
+                                    break;
+                                case 'rejected':
+                                    columnId = 'rejected-tasks';
+                                    break;
+                            }
+
+                            const columnElement = document.getElementById(columnId);
+                            if (columnElement && tasksByStatus[status].length > 0) {
+                                // Build HTML for all tasks in this column at once to maintain order
+                                const columnHTML = tasksByStatus[status].map(task => task.html).join('');
+                                columnElement.innerHTML = columnHTML;
+                            }
+                        });
                     }
 
                     // Initialize Feather icons for newly added content

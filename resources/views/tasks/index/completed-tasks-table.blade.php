@@ -10,13 +10,13 @@
                         <tr>
                             <th>Задача</th>
                             <th>Плановая дата завершения</th>
-                            <th class="sortable" data-sort="completed_at"
+                            <th class="sortable" data-sort="finished_at"
                                 style="cursor: pointer; white-space: nowrap !important;">
                                 Дата завершения
                                 <span class="sort-icon text-muted"></span>
                             </th>
                             <th>Доски задач</th>
-                            <th class="sortable" data-sort="analytics_status"
+                            <th class="sortable" data-sort="completion_status"
                                 style="cursor: pointer; white-space: nowrap !important;">
                                 Статус аналитики
                                 <span class="sort-icon text-muted"></span>

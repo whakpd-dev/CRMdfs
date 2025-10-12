@@ -55,6 +55,25 @@
             </div>
         </div>
 
+        <!-- Sorting controls -->
+        <div class="col-12 col-md-6 my-3 mb-md-0">
+            <div class="d-flex align-items-center gap-3">
+                <span class="text-muted small">Сортировка:</span>
+                <button type="button" class="btn btn-link p-0 sort-btn" id="sort-finished-at" data-sort="finished_at"
+                    data-state="off">
+                    <i data-feather="check-circle" class="icon-sm mr-1"></i>
+                    <span>Дата завершения</span>
+                    <i class="sort-icon ml-1" data-feather="minus" style="display: none;"></i>
+                </button>
+                <button type="button" class="btn btn-link p-0 sort-btn" id="sort-priority" data-sort="priority"
+                    data-state="off">
+                    <i data-feather="flag" class="icon-sm mr-1"></i>
+                    <span>Приоритет</span>
+                    <i class="sort-icon ml-1" data-feather="minus" style="display: none;"></i>
+                </button>
+            </div>
+        </div>
+
         <!-- Date range filter row - only visible in completed mode -->
         <div class="col-12" id="date-range-filter-row" style="display: none;">
             <div class="row">
@@ -229,6 +248,68 @@
                 handleCompletedModeToggle();
             }, 150);
 
+            // Sorting button functionality
+            let currentSortField = null;
+            let currentSortDirection = null;
+
+            function updateSortButton(button, state) {
+                const sortIcon = button.find('.sort-icon');
+
+                // Reset all other buttons
+                $('.sort-btn').not(button).each(function() {
+                    $(this).attr('data-state', 'off');
+                    $(this).find('.sort-icon').hide();
+                });
+
+                // Update current button
+                button.attr('data-state', state);
+
+                if (state === 'off') {
+                    sortIcon.hide();
+                    currentSortField = null;
+                    currentSortDirection = null;
+                } else if (state === 'asc') {
+                    sortIcon.attr('data-feather', 'chevron-up').show();
+                    currentSortField = button.data('sort');
+                    currentSortDirection = 'asc';
+                } else if (state === 'desc') {
+                    sortIcon.attr('data-feather', 'chevron-down').show();
+                    currentSortField = button.data('sort');
+                    currentSortDirection = 'desc';
+                }
+
+                // Refresh feather icons
+                feather.replace();
+            }
+
+            // Make updateSortButton globally available
+            window.updateSortButton = updateSortButton;
+
+            // Sort button click handlers
+            $('.sort-btn').on('click', function() {
+                const button = $(this);
+                const currentState = button.attr('data-state');
+                let newState;
+
+                // Cycle through states: off -> asc -> desc -> off
+                if (currentState === 'off') {
+                    newState = 'asc';
+                } else if (currentState === 'asc') {
+                    newState = 'desc';
+                } else {
+                    newState = 'off';
+                }
+
+                updateSortButton(button, newState);
+
+                // Save filters if function is available
+                if (typeof window.saveCurrentFilters === 'function') {
+                    window.saveCurrentFilters();
+                }
+
+                triggerTaskReload();
+            });
+
             // Prevent dropdown from opening when clear button is clicked
             ['#user_id', '#responsible_id', '#department_id'].forEach(function(selector) {
                 $(selector).on('select2:clear', function(e) {
@@ -392,6 +473,39 @@
             font-size: 22px;
             top: 2px;
             color: #666c8a;
+        }
+
+        .sort-btn {
+            color: #6c757d;
+            text-decoration: none;
+            border: none;
+            background: none;
+            font-size: 0.875rem;
+            transition: color 0.2s ease;
+        }
+
+        .sort-btn:hover {
+            color: #495057;
+            text-decoration: none;
+        }
+
+        .sort-btn[data-state="asc"],
+        .sort-btn[data-state="desc"] {
+            color: #007bff;
+            font-weight: 500;
+        }
+
+        .sort-btn .sort-icon {
+            width: 14px;
+            height: 14px;
+        }
+
+        .d-flex.gap-3>* {
+            margin-right: 1rem;
+        }
+
+        .d-flex.gap-3>*:last-child {
+            margin-right: 0;
         }
     </style>
 @endpush
