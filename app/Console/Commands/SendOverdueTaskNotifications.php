@@ -18,6 +18,7 @@ class SendOverdueTaskNotifications extends Command
         $tasks = Task::where('status', '!=', 'completed')
             ->whereNotNull('completion_date')
             ->where('completion_date', '<', now())
+            ->where('is_template', false)
             ->get();
 
         foreach ($tasks as $task) {
