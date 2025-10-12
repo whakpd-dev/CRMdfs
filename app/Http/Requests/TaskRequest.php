@@ -19,10 +19,17 @@ class TaskRequest extends FormRequest
         // Normalize completion_date to standard format before validation
         if ($this->filled('completion_date')) {
             try {
-                $dt = \Carbon\Carbon::createFromFormat('d-m-Y H:i', $this->input('completion_date'), 'Asia/Omsk');
+                // Try to parse the new dot format first
+                $dt = \Carbon\Carbon::createFromFormat('d.m.Y H:i', $this->input('completion_date'), 'Asia/Omsk');
                 $this->merge(['completion_date' => $dt->format('d-m-Y H:i')]);
             } catch (\Exception $e) {
-                // Leave as-is; validation will catch incorrect format
+                try {
+                    // Fallback to old dash format for backward compatibility
+                    $dt = \Carbon\Carbon::createFromFormat('d-m-Y H:i', $this->input('completion_date'), 'Asia/Omsk');
+                    $this->merge(['completion_date' => $dt->format('d-m-Y H:i')]);
+                } catch (\Exception $e2) {
+                    // Leave as-is; validation will catch incorrect format
+                }
             }
         }
 

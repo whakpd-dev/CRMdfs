@@ -168,8 +168,8 @@
                                     'attrName' => 'completion_date',
                                     'attrValue' =>
                                         isset($task) && $task->completion_date
-                                            ? $task->completion_date->format('d-m-Y H:i')
-                                            : now()->setTime(18, 0)->format('d-m-Y H:i'),
+                                            ? $task->completion_date->format('d.m.Y H:i')
+                                            : now()->setTime(18, 0)->format('d.m.Y H:i'),
                                     'label' => 'Плановая дата и время завершения',
                                     'required' => true,
                                     'inputId' => 'completion_date',

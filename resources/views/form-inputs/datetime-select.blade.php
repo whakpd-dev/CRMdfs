@@ -29,7 +29,7 @@
                 flatpickr('#{{ $inputId }}', {
                     enableTime: true,
                     time_24hr: true,
-                    dateFormat: 'd-m-Y H:i',
+                    dateFormat: 'd.m.Y H:i',
                     defaultHour: 18,
                     defaultMinute: 0,
                     locale: {
