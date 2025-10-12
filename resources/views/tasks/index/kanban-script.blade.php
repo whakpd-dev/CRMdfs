@@ -319,10 +319,10 @@
                         }
                     }
 
-                    // Initialize Feather icons for the new elements
+                    // Initialize Feather icons for newly added content
                     feather.replace();
 
-                    // Initialize tooltips
+                    // Initialize tooltips for user avatars
                     $('[data-toggle="tooltip"]').tooltip();
 
                     // Add click event to completed task rows

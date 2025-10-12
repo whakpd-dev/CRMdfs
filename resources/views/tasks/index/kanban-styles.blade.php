@@ -239,4 +239,117 @@
         background: #6868681A;
 
     }
+
+    /* User Avatars in Task Cards */
+    .task-users-footer {
+        padding-top: 8px;
+        margin-top: 8px;
+    }
+
+    .user-avatar-container {
+        position: relative;
+        cursor: pointer;
+    }
+
+    .user-avatar {
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid #ffffff;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        transition: all 0.2s ease;
+    }
+
+    .user-avatar:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Different border colors for different roles */
+    .creator-avatar {
+        border-color: #28a745;
+        /* Green for creator */
+    }
+
+    .responsible-avatar {
+        border-color: #007bff;
+        /* Blue for responsible */
+    }
+
+    .observer-avatar {
+        border-color: #6c757d;
+        /* Gray for observers */
+    }
+
+    .user-separator {
+        width: 16px;
+        height: 16px;
+        color: #6c757d;
+        opacity: 0.7;
+    }
+
+    /* Audi-style user group cluster */
+    .user-group-cluster {
+        display: flex;
+        align-items: center;
+        position: relative;
+    }
+
+    .user-group-cluster .user-avatar-container {
+        margin-left: -8px;
+        /* Overlap avatars slightly */
+    }
+
+    .user-group-cluster .user-avatar-container:first-child {
+        margin-left: 0;
+        /* No overlap for first avatar in cluster */
+        z-index: 3;
+        /* Highest z-index for responsible (first in cluster) */
+    }
+
+    .user-group-cluster .user-avatar-container:nth-child(2) {
+        z-index: 2;
+    }
+
+    .user-group-cluster .user-avatar-container:nth-child(3) {
+        z-index: 1;
+    }
+
+    .user-group-cluster .user-avatar-container:nth-child(n+4) {
+        z-index: 0;
+    }
+
+    /* Ensure avatars in cluster have proper positioning */
+    .user-group-cluster .user-avatar {
+        position: relative;
+        border-width: 3px;
+        /* Slightly thicker border for better separation */
+    }
+
+    /* Tooltip styling improvements */
+    .tooltip-inner {
+        background-color: #333;
+        color: #fff;
+        border-radius: 4px;
+        padding: 8px 12px;
+        font-size: 12px;
+        max-width: 200px;
+    }
+
+    .tooltip.bs-tooltip-top .arrow::before {
+        border-top-color: #333;
+    }
+
+    .tooltip.bs-tooltip-bottom .arrow::before {
+        border-bottom-color: #333;
+    }
+
+    .tooltip.bs-tooltip-left .arrow::before {
+        border-left-color: #333;
+    }
+
+    .tooltip.bs-tooltip-right .arrow::before {
+        border-right-color: #333;
+    }
 </style>

@@ -386,8 +386,11 @@ class EloquentTaskRepository implements TaskRepository
             // Get current user for department filtering
             $currentUser = User::find(auth()->id());
 
-            // Start building the task query
-            $query = Task::query()->filter($taskFilter)->whereDoesntHave('schedule');
+            // Start building the task query with user relationships
+            $query = Task::query()
+                ->with(['user', 'responsible', 'observers'])
+                ->filter($taskFilter)
+                ->whereDoesntHave('schedule');
             $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
 
             // Apply department filtering based on user role

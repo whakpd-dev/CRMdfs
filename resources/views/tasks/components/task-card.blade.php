@@ -23,5 +23,97 @@
             </div>
 
         </div>
+
+
+    </div>
+    <!-- User Avatars Footer -->
+    <div class="task-users-footer mt-2 d-flex align-items-center">
+        @php
+            $displayedUsers = collect();
+            $allUsers = collect();
+
+            // Add creator (task.user)
+            if ($task->user) {
+                $allUsers->push(['user' => $task->user, 'role' => 'creator']);
+            }
+
+            // Add responsible
+            if ($task->responsible && (!$task->user || $task->responsible->id !== $task->user->id)) {
+                $allUsers->push(['user' => $task->responsible, 'role' => 'responsible']);
+            }
+
+            // Add observers (excluding creator and responsible)
+            if ($task->observers) {
+                foreach ($task->observers as $observer) {
+                    $isAlreadyAdded = $allUsers->contains(function ($item) use ($observer) {
+                        return $item['user']->id === $observer->id;
+                    });
+
+                    if (!$isAlreadyAdded) {
+                        $allUsers->push(['user' => $observer, 'role' => 'observer']);
+                    }
+                }
+            }
+        @endphp
+
+        @php
+            $creator = $allUsers->where('role', 'creator')->first();
+            $responsible = $allUsers->where('role', 'responsible')->first();
+            $observers = $allUsers->where('role', 'observer');
+        @endphp
+
+        {{-- Creator Avatar --}}
+        @if ($creator)
+            <div class="user-avatar-container" data-toggle="tooltip" data-placement="top"
+                title="{{ $creator['user']->name }} {{ $creator['user']->surname }}{{ $creator['user']->position ? ' - ' . $creator['user']->position : '' }}">
+                @php
+                    $avatarUrl = $creator['user']->getFirstMediaUrl('users');
+                    if (empty($avatarUrl)) {
+                        $avatarUrl = asset('factory/profile.jpg');
+                    }
+                @endphp
+                <img src="{{ $avatarUrl }}" alt="{{ $creator['user']->name }}" class="user-avatar creator-avatar">
+            </div>
+        @endif
+
+        {{-- Chevron separator (only after creator) --}}
+        @if ($creator && ($responsible || $observers->count() > 0))
+            <i data-feather="chevron-right" class="user-separator mx-1"></i>
+        @endif
+
+        {{-- Grouped Responsible + Observers (Audi-style cluster) --}}
+        @if ($responsible || $observers->count() > 0)
+            <div class="user-group-cluster">
+                {{-- Responsible Avatar --}}
+                @if ($responsible)
+                    <div class="user-avatar-container" data-toggle="tooltip" data-placement="top"
+                        title="{{ $responsible['user']->name }} {{ $responsible['user']->surname }}{{ $responsible['user']->position ? ' - ' . $responsible['user']->position : '' }}">
+                        @php
+                            $avatarUrl = $responsible['user']->getFirstMediaUrl('users');
+                            if (empty($avatarUrl)) {
+                                $avatarUrl = asset('factory/profile.jpg');
+                            }
+                        @endphp
+                        <img src="{{ $avatarUrl }}" alt="{{ $responsible['user']->name }}"
+                            class="user-avatar responsible-avatar">
+                    </div>
+                @endif
+
+                {{-- Observer Avatars --}}
+                @foreach ($observers as $observerItem)
+                    <div class="user-avatar-container" data-toggle="tooltip" data-placement="top"
+                        title="{{ $observerItem['user']->name }} {{ $observerItem['user']->surname }}{{ $observerItem['user']->position ? ' - ' . $observerItem['user']->position : '' }}">
+                        @php
+                            $avatarUrl = $observerItem['user']->getFirstMediaUrl('users');
+                            if (empty($avatarUrl)) {
+                                $avatarUrl = asset('factory/profile.jpg');
+                            }
+                        @endphp
+                        <img src="{{ $avatarUrl }}" alt="{{ $observerItem['user']->name }}"
+                            class="user-avatar observer-avatar">
+                    </div>
+                @endforeach
+            </div>
+        @endif
     </div>
 </div>
