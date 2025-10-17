@@ -285,7 +285,7 @@ class UserController extends Controller
             // Map column indices to database fields
             $columnMap = [
                 0 => 'name', // ФИО column
-                5 => 'created_at' // Дата создания column
+                4 => 'created_at' // Дата создания column
             ];
 
             if (isset($columnMap[$orderColumnIndex])) {
