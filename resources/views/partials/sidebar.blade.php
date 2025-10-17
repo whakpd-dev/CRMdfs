@@ -60,13 +60,13 @@
                 'icon' => 'check-square',
             ])
 
-            @role('Super-Admin|Администратор')
-                @include('partials.sidebar.navItem', [
-                    'name' => 'Циклические задачи',
-                    'routeName' => 'tasks.cycling',
-                    'icon' => 'check-circle',
-                ])
-            @endrole
+            {{-- @role('Super-Admin|Администратор') --}}
+            @include('partials.sidebar.navItem', [
+                'name' => 'Циклические задачи',
+                'routeName' => 'tasks.cycling',
+                'icon' => 'check-circle',
+            ])
+            {{-- @endrole --}}
 
             @role('Super-Admin|Администратор')
                 @include('partials.sidebar.navItem', [

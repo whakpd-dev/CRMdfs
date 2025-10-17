@@ -51,6 +51,9 @@
                 dataSrc: function(json) {
                     if (json.success && json.tasks) {
                         console.log(json.tasks);
+                        const isAdmin = json.is_admin || false;
+                        const currentUserId = json.current_user_id;
+                        
                         return json.tasks.map(function(task) {
                             const priority = {
                                 'low': '<span class="badge badge-light">Низкий</span>',
@@ -63,16 +66,12 @@
                             const editUrl = "{{ route('tasks.edit', ':id') }}".replace(
                                 ':id', task.id);
 
-                            return {
-                                title: task.title,
-                                schedule_summary: scheduleSummary,
-                                responsible: task.responsible ? task.responsible.name : '',
-                                observers: task.observers ? task.observers.map(o => o.name)
-                                    .join(', ') : '',
-                                priority: priority[task.priority] || '',
-                                created_at: new Date(task.created_at).toLocaleDateString(
-                                    'ru-RU'),
-                                actions: `
+                            // Check if user can edit/delete (admin or task creator)
+                            const canManage = isAdmin || task.user_id === currentUserId;
+
+                            let actionsHtml = '';
+                            if (canManage) {
+                                actionsHtml = `
                                     <div class="d-flex">
                                         <a href="${editUrl}"
                                             class="btn btn-primary btn-sm mr-2" 
@@ -87,7 +86,19 @@
                                             <i data-feather="trash" class="icon-sm"></i>
                                         </button>
                                     </div>
-                                `
+                                `;
+                            }
+
+                            return {
+                                title: task.title,
+                                schedule_summary: scheduleSummary,
+                                responsible: task.responsible ? task.responsible.name : '',
+                                observers: task.observers ? task.observers.map(o => o.name)
+                                    .join(', ') : '',
+                                priority: priority[task.priority] || '',
+                                created_at: new Date(task.created_at).toLocaleDateString(
+                                    'ru-RU'),
+                                actions: actionsHtml
                             };
                         });
                     }

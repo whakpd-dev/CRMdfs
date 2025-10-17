@@ -43,14 +43,14 @@ class EloquentTaskRepository implements TaskRepository
 
         // Apply filters
         $query = Task::filter(new TaskFilter($request));
-        
+
         // Apply default sorting only if no custom sorting is applied
         if (!$request->has('sort_by') || !$request->has('sort_direction_new')) {
             $query->latest();
         }
-        
+
         $tasks = $query->paginate($per_page, ['*'], 'page', $page);
-        
+
 
         $data = [
             'draw' => $request->get('draw'),
@@ -118,13 +118,13 @@ class EloquentTaskRepository implements TaskRepository
 
         // VALIDATE SCHEDULE FIRST - before creating any task
         $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
-        
+
         // Set is_template flag automatically if schedule is provided
         $data['is_template'] = (bool) $normalized['mode'];
 
         // Start transaction to ensure atomicity
         DB::beginTransaction();
-        
+
         try {
             $task = Task::create($data);
 
@@ -169,7 +169,6 @@ class EloquentTaskRepository implements TaskRepository
 
             DB::commit();
             return $task;
-            
         } catch (\Throwable $e) {
             DB::rollBack();
             throw $e;
@@ -660,11 +659,14 @@ class EloquentTaskRepository implements TaskRepository
     /**
      * Get cycling tasks (original tasks with schedules)
      */
-    public function getCyclingTasks(Request $request)
+    public function getCyclingTasks(Request $request, $user)
     {
         try {
+            // Check if user has admin role
+            $isAdmin = $user->hasRole('Super-Admin') || $user->hasRole('Администратор');
+
             // Get tasks that have schedules (original cycling tasks)
-            $tasks = Task::query()
+            $query = Task::query()
                 ->whereHas('schedule')
                 ->with([
                     'schedule',
@@ -674,9 +676,14 @@ class EloquentTaskRepository implements TaskRepository
                     },
                     'responsible',
                     'observers'
-                ])
-                ->latest()
-                ->get();
+                ]);
+
+            // Non-admins see only their own created tasks
+            if (!$isAdmin) {
+                $query->where('user_id', $user->id);
+            }
+
+            $tasks = $query->latest()->get();
 
             $tz = 'Asia/Omsk';
             foreach ($tasks as $task) {
@@ -698,7 +705,9 @@ class EloquentTaskRepository implements TaskRepository
 
             return [
                 'success' => true,
-                'tasks' => $tasks
+                'tasks' => $tasks,
+                'current_user_id' => $user->id,
+                'is_admin' => $isAdmin
             ];
         } catch (Exception $e) {
             return [
@@ -712,10 +721,24 @@ class EloquentTaskRepository implements TaskRepository
     /**
      * Delete a schedule and all its generated tasks
      */
-    public function deleteSchedule($scheduleId)
+    public function deleteSchedule($scheduleId, $user)
     {
         try {
             $schedule = Schedule::findOrFail($scheduleId);
+
+            // Check if user has admin role
+            $isAdmin = $user->hasRole('Super-Admin') || $user->hasRole('Администратор');
+
+            // Get the original task to check ownership
+            $task = $schedule->task;
+
+            // Non-admins can only delete their own cycling tasks
+            if (!$isAdmin && (!$task || $task->user_id !== $user->id)) {
+                return [
+                    'success' => false,
+                    'message' => 'У вас нет прав на удаление этой циклической задачи'
+                ];
+            }
 
             // Count generated tasks before deletion
             $generatedCount = $schedule->scheduledTasks()->count();

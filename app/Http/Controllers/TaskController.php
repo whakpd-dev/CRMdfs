@@ -110,6 +110,17 @@ class TaskController extends Controller
 
     public function edit(Task $task)
     {
+        // Check permissions for cycling tasks
+        if ($task->cycling) {
+            $currentUser = User::find(auth()->id());
+            $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+
+            // Non-admins can only edit their own cycling tasks
+            if (!$isAdmin && $task->user_id !== $currentUser->id) {
+                return redirect()->route('tasks.cycling')->with('error', 'У вас нет прав на редактирование этой циклической задачи');
+            }
+        }
+
         $editData = $this->taskRepository->editData($task);
         return view('tasks.form', $editData);
     }
@@ -117,6 +128,17 @@ class TaskController extends Controller
     public function update(Task $task, TaskRequest $request)
     {
         $wasCycling = $task->cycling;
+
+        // Check permissions for cycling tasks
+        if ($wasCycling) {
+            $currentUser = User::find(auth()->id());
+            $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+
+            // Non-admins can only update their own cycling tasks
+            if (!$isAdmin && $task->user_id !== $currentUser->id) {
+                return redirect()->route('tasks.cycling')->with('error', 'У вас нет прав на редактирование этой циклической задачи');
+            }
+        }
 
         // DEBUG: Log initial state
         Log::info('TaskController@update - Before update', [
@@ -302,7 +324,8 @@ class TaskController extends Controller
      */
     public function getCyclingTasks(Request $request)
     {
-        $result = $this->taskRepository->getCyclingTasks($request);
+        $currentUser = auth()->user();
+        $result = $this->taskRepository->getCyclingTasks($request, $currentUser);
         return response()->json($result);
     }
 
@@ -312,7 +335,8 @@ class TaskController extends Controller
     public function deleteSchedule($scheduleId)
     {
         try {
-            $result = $this->taskRepository->deleteSchedule($scheduleId);
+            $currentUser = auth()->user();
+            $result = $this->taskRepository->deleteSchedule($scheduleId, $currentUser);
             if ($result['success']) {
                 return redirect()->route('tasks.cycling')->with('success', $result['message']);
             }
