@@ -82,71 +82,32 @@ class FileUploadService
      */
     public function finalizeFiles(array $pendingFileIds, $model, string $collection = 'tasks'): int
     {
-        Log::info('FileUploadService::finalizeFiles called', [
-            'pending_file_ids' => $pendingFileIds,
-            'model_class' => get_class($model),
-            'model_id' => $model->id ?? 'not_yet_saved',
-            'collection' => $collection,
-        ]);
-
         $count = 0;
         $pendingUploads = $this->repository->findByIds($pendingFileIds);
 
-        Log::info('Found pending uploads', [
-            'count' => $pendingUploads->count(),
-            'ids' => $pendingUploads->pluck('id')->toArray(),
-        ]);
-
         foreach ($pendingUploads as $pendingUpload) {
             try {
-                Log::info('Processing pending upload', [
-                    'pending_upload_id' => $pendingUpload->id,
-                    'original_filename' => $pendingUpload->original_filename,
-                ]);
-
                 // Get the media from pending upload
                 $media = $pendingUpload->getFirstMedia('pending_files');
                 
                 if ($media) {
-                    Log::info('Media found for pending upload', [
-                        'media_id' => $media->id,
-                        'media_path' => $media->getPath(),
-                        'media_filename' => $media->file_name,
-                        'file_exists' => file_exists($media->getPath()),
-                    ]);
-
                     // Copy file to final model
-                    $newMedia = $model->addMedia($media->getPath())
+                    $model->addMedia($media->getPath())
                         ->usingFileName($media->file_name)
                         ->toMediaCollection($collection);
                     
-                    Log::info('File copied to model', [
-                        'new_media_id' => $newMedia->id,
-                        'new_media_url' => $newMedia->getUrl(),
-                    ]);
-
                     $count++;
-                } else {
-                    Log::warning('No media found for pending upload', [
-                        'pending_upload_id' => $pendingUpload->id,
-                    ]);
                 }
 
                 // Delete pending upload record and file
                 $this->repository->delete($pendingUpload->id);
-                Log::info('Pending upload deleted', ['id' => $pendingUpload->id]);
             } catch (\Exception $e) {
                 Log::error('Failed to finalize file', [
                     'pending_upload_id' => $pendingUpload->id ?? 'unknown',
                     'error' => $e->getMessage(),
-                    'trace' => $e->getTraceAsString(),
                 ]);
             }
         }
-
-        Log::info('FileUploadService::finalizeFiles completed', [
-            'finalized_count' => $count,
-        ]);
 
         return $count;
     }

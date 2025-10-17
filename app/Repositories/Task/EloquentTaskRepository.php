@@ -89,13 +89,6 @@ class EloquentTaskRepository implements TaskRepository
         // Handle both old files array and new uploaded_file_ids
         $files = $data['files'] ?? [];
         $uploadedFileIds = $data['uploaded_file_ids'] ?? [];
-        
-        Log::info('EloquentTaskRepository::store - Extracted file data', [
-            'files_count' => count($files),
-            'uploaded_file_ids' => $uploadedFileIds,
-            'uploaded_file_ids_count' => count($uploadedFileIds),
-        ]);
-
         unset($data['files'], $data['uploaded_file_ids']);
 
         $departments = $data['departments'] ?? [];
@@ -142,28 +135,14 @@ class EloquentTaskRepository implements TaskRepository
 
             // Handle old file uploads (if any)
             if (!empty($files)) {
-                Log::info('EloquentTaskRepository: Processing old file uploads', ['count' => count($files)]);
                 foreach ($files as $file) {
                     $task->addMedia($file)->toMediaCollection('tasks');
                 }
             }
 
             // Finalize pending file uploads
-            Log::info('EloquentTaskRepository: Checking for pending file uploads', [
-                'uploadedFileIds' => $uploadedFileIds,
-                'isEmpty' => empty($uploadedFileIds),
-                'task_id' => $task->id,
-            ]);
-
             if (!empty($uploadedFileIds)) {
-                Log::info('EloquentTaskRepository: Calling finalizeFiles', [
-                    'uploadedFileIds' => $uploadedFileIds,
-                    'task_id' => $task->id,
-                ]);
-                $finalizedCount = app(FileUploadService::class)->finalizeFiles($uploadedFileIds, $task, 'tasks');
-                Log::info('EloquentTaskRepository: finalizeFiles completed', [
-                    'finalized_count' => $finalizedCount,
-                ]);
+                app(FileUploadService::class)->finalizeFiles($uploadedFileIds, $task, 'tasks');
             }
 
             if (!empty($departments)) {
@@ -228,14 +207,6 @@ class EloquentTaskRepository implements TaskRepository
     {
         $data = $request->validated();
 
-        Log::info('EloquentTaskRepository::update - Request received', [
-            'task_id' => $task->id,
-            'has_files' => isset($data['files']),
-            'has_uploaded_file_ids' => isset($data['uploaded_file_ids']),
-            'uploaded_file_ids' => $data['uploaded_file_ids'] ?? null,
-            'all_keys' => array_keys($data),
-        ]);
-
         // Convert completion_date if present
         if (!empty($data['completion_date'])) {
             $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
@@ -250,14 +221,6 @@ class EloquentTaskRepository implements TaskRepository
         // Handle both old files array and new uploaded_file_ids
         $files = $data['files'] ?? [];
         $uploadedFileIds = $data['uploaded_file_ids'] ?? [];
-
-        Log::info('EloquentTaskRepository::update - Extracted file data', [
-            'task_id' => $task->id,
-            'files_count' => count($files),
-            'uploaded_file_ids' => $uploadedFileIds,
-            'uploaded_file_ids_count' => count($uploadedFileIds),
-        ]);
-
         unset($data['files'], $data['uploaded_file_ids']);
 
         $departments = $data['departments'] ?? [];
@@ -295,32 +258,14 @@ class EloquentTaskRepository implements TaskRepository
 
         // Handle old file uploads (if any)
         if (!empty($files)) {
-            Log::info('EloquentTaskRepository::update - Processing old file uploads', [
-                'task_id' => $task->id,
-                'count' => count($files),
-            ]);
             foreach ($files as $file) {
                 $task->addMedia($file)->toMediaCollection('tasks');
             }
         }
 
         // Finalize pending file uploads
-        Log::info('EloquentTaskRepository::update - Checking for pending file uploads', [
-            'task_id' => $task->id,
-            'uploadedFileIds' => $uploadedFileIds,
-            'isEmpty' => empty($uploadedFileIds),
-        ]);
-
         if (!empty($uploadedFileIds)) {
-            Log::info('EloquentTaskRepository::update - Calling finalizeFiles', [
-                'task_id' => $task->id,
-                'uploadedFileIds' => $uploadedFileIds,
-            ]);
-            $finalizedCount = app(FileUploadService::class)->finalizeFiles($uploadedFileIds, $task, 'tasks');
-            Log::info('EloquentTaskRepository::update - finalizeFiles completed', [
-                'task_id' => $task->id,
-                'finalized_count' => $finalizedCount,
-            ]);
+            app(FileUploadService::class)->finalizeFiles($uploadedFileIds, $task, 'tasks');
         }
 
         if (!empty($departments)) {
