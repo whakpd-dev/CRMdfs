@@ -56,46 +56,6 @@ class DropzoneUploadHandler {
             
             // Custom preview template with progress bar
             previewTemplate: this.getPreviewTemplate(),
-            
-            init: function() {
-                const dz = this;
-                
-                // Load existing files
-                if (this.options.existingFiles && this.options.existingFiles.length > 0) {
-                    this.options.existingFiles.forEach(file => {
-                        const mockFile = {
-                            name: file.original_filename || file.filename,
-                            size: file.size,
-                            id: file.id,
-                            url: file.url,
-                            preview_url: file.preview_url,
-                            is_image: file.is_image,
-                            type: file.mime_type,
-                            status: Dropzone.SUCCESS,
-                            accepted: true
-                        };
-                        
-                        dz.emit('addedfile', mockFile);
-                        
-                        // Add thumbnail for images
-                        if (file.is_image && file.preview_url) {
-                            dz.emit('thumbnail', mockFile, file.preview_url);
-                        } else {
-                            // Add file icon using Material Design Icons
-                            const iconClass = this.getFileIconClass(file.mime_type);
-                            mockFile.previewElement.querySelector('.dz-image').innerHTML = 
-                                `<i class="mdi ${iconClass}" style="font-size: 48px; color: #6c757d;"></i>`;
-                        }
-                        
-                        dz.emit('complete', mockFile);
-                        dz.files.push(mockFile);
-                        
-                        // Store existing file ID
-                        this.options.existingFileIds.push(file.id);
-                        this.updateHiddenInputs();
-                    });
-                }
-            }.bind(this),
         };
 
         // Initialize Dropzone
@@ -110,10 +70,14 @@ class DropzoneUploadHandler {
         this.dropzone.on('addedfile', (file) => {
             // For non-image files, replace thumbnail with icon
             if (file.type && !file.type.startsWith('image/') && file.previewElement) {
-                const iconClass = this.getFileIconClass(file.type);
+                const iconName = this.getFileIconClass(file.type);
                 const imageElement = file.previewElement.querySelector('.dz-image');
                 if (imageElement) {
-                    imageElement.innerHTML = `<i class="mdi ${iconClass}" style="font-size: 48px; color: #6c757d;"></i>`;
+                    imageElement.innerHTML = `<i data-feather="${iconName}" style="width: 48px; height: 48px; color: #6c757d;"></i>`;
+                    // Initialize Feather icons
+                    if (typeof feather !== 'undefined') {
+                        feather.replace();
+                    }
                 }
             }
         });
@@ -128,10 +92,14 @@ class DropzoneUploadHandler {
                 
                 // Update thumbnail for non-image files
                 if (!response.is_image && file.previewElement) {
-                    const iconClass = this.getFileIconClass(response.mime_type);
+                    const iconName = this.getFileIconClass(response.mime_type);
                     const imageElement = file.previewElement.querySelector('.dz-image');
                     if (imageElement) {
-                        imageElement.innerHTML = `<i class="mdi ${iconClass}" style="font-size: 48px; color: #6c757d;"></i>`;
+                        imageElement.innerHTML = `<i data-feather="${iconName}" style="width: 48px; height: 48px; color: #6c757d;"></i>`;
+                        // Initialize Feather icons
+                        if (typeof feather !== 'undefined') {
+                            feather.replace();
+                        }
                     }
                 }
                 
@@ -244,34 +212,34 @@ class DropzoneUploadHandler {
     }
 
     getFileIconClass(mimeType) {
-        // Return Material Design Icon class based on mime type
+        // Return Feather icon name based on mime type
         if (!mimeType) {
-            return 'mdi-file-document';
+            return 'file';
         }
         
         if (mimeType.includes('pdf')) {
-            return 'mdi-file-pdf-box';
+            return 'file-text';
         }
         if (mimeType.includes('word') || mimeType.includes('document')) {
-            return 'mdi-file-word';
+            return 'file-text';
         }
         if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) {
-            return 'mdi-file-excel';
+            return 'file-text';
         }
         if (mimeType.includes('zip') || mimeType.includes('compressed') || mimeType.includes('rar')) {
-            return 'mdi-folder-zip';
+            return 'archive';
         }
         if (mimeType.includes('video')) {
-            return 'mdi-file-video';
+            return 'video';
         }
         if (mimeType.includes('audio')) {
-            return 'mdi-file-music';
+            return 'music';
         }
         if (mimeType.includes('text')) {
-            return 'mdi-file-document-outline';
+            return 'file-text';
         }
         
-        return 'mdi-file-document';
+        return 'file';
     }
 
     getUploadedFileIds() {
