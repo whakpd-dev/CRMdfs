@@ -42,7 +42,7 @@ class DropzoneUploadHandler {
             maxFilesize: this.options.maxFileSize,
             maxFiles: this.options.maxFiles,
             acceptedFiles: this.options.acceptedFiles,
-            addRemoveLinks: true,
+            addRemoveLinks: false,
             timeout: 300000, // 5 minutes (300000ms) - increased from default 30 seconds
             dictDefaultMessage: 'Перетащите файлы сюда или нажмите для выбора',
             dictRemoveFile: 'Удалить',
@@ -74,11 +74,12 @@ class DropzoneUploadHandler {
                 const imageElement = file.previewElement.querySelector('.dz-image');
                 if (imageElement) {
                     imageElement.innerHTML = `<i data-feather="${iconName}" style="width: 48px; height: 48px; color: #6c757d;"></i>`;
-                    // Initialize Feather icons
-                    if (typeof feather !== 'undefined') {
-                        feather.replace();
-                    }
                 }
+            }
+            
+            // Initialize Feather icons for all preview elements
+            if (typeof feather !== 'undefined') {
+                feather.replace();
             }
         });
 
@@ -96,16 +97,17 @@ class DropzoneUploadHandler {
                     const imageElement = file.previewElement.querySelector('.dz-image');
                     if (imageElement) {
                         imageElement.innerHTML = `<i data-feather="${iconName}" style="width: 48px; height: 48px; color: #6c757d;"></i>`;
-                        // Initialize Feather icons
-                        if (typeof feather !== 'undefined') {
-                            feather.replace();
-                        }
                     }
                 }
                 
                 // Add to uploaded files array
                 this.uploadedFileIds.push(response.id);
                 this.updateHiddenInputs();
+                
+                // Initialize Feather icons (for success mark and file icon)
+                if (typeof feather !== 'undefined') {
+                    feather.replace();
+                }
                 
                 if (this.options.onSuccess) {
                     this.options.onSuccess(file, response);
@@ -116,6 +118,11 @@ class DropzoneUploadHandler {
         // Error handler
         this.dropzone.on('error', (file, errorMessage, xhr) => {
             console.error('Upload error:', errorMessage);
+            
+            // Initialize Feather icons (for error mark)
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
             
             if (this.options.onError) {
                 this.options.onError(file, errorMessage);
@@ -202,10 +209,10 @@ class DropzoneUploadHandler {
                     </div>
                 </div>
                 <div class="dz-error-message"><span data-dz-errormessage></span></div>
-                <div class="dz-success-mark"><i class="mdi mdi-check-circle"></i></div>
-                <div class="dz-error-mark"><i class="mdi mdi-close-circle"></i></div>
+                <div class="dz-success-mark"><i data-feather="check-circle"></i></div>
+                <div class="dz-error-mark"><i data-feather="x-circle"></i></div>
                 <a class="dz-remove" href="javascript:undefined;" data-dz-remove>
-                    <i class="mdi mdi-delete"></i> Удалить
+                    <i data-feather="trash-2"></i> Удалить
                 </a>
             </div>
         `;

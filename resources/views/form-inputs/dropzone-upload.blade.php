@@ -348,8 +348,13 @@
             position: absolute;
             top: 10px;
             right: 10px;
-            font-size: 24px;
             display: none;
+        }
+
+        .dropzone .dz-preview .dz-success-mark i,
+        .dropzone .dz-preview .dz-error-mark i {
+            width: 24px;
+            height: 24px;
         }
 
         .dropzone .dz-preview.dz-success .dz-success-mark {
@@ -363,7 +368,9 @@
         }
 
         .dropzone .dz-preview .dz-remove {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
             margin-top: 8px;
             padding: 4px 8px;
             font-size: 11px;
@@ -380,7 +387,8 @@
         }
 
         .dropzone .dz-preview .dz-remove i {
-            margin-right: 4px;
+            width: 14px;
+            height: 14px;
         }
 
         /* Hide progress for completed files */
