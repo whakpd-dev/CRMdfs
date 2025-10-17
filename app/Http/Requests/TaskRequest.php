@@ -84,6 +84,8 @@ class TaskRequest extends FormRequest
             'needs_review' => 'nullable|boolean',
             'files' => 'nullable|array',
             'files.*' => 'nullable|file',
+            'uploaded_file_ids' => 'nullable|array',
+            'uploaded_file_ids.*' => 'nullable|integer|exists:pending_file_uploads,id',
             'subtasks' => 'nullable|array',
             'subtasks.*.title' => 'nullable|string',
             // Scheduling fields

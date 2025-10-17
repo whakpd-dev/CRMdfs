@@ -13,6 +13,7 @@ use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\NotificationSettingsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\EditorImageUploadController;
+use App\Http\Controllers\Api\FileUploadController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -94,6 +95,11 @@ Route::middleware(['auth'])
 
         // TinyMCE Editor uploads
         Route::post('editor/images/upload', [EditorImageUploadController::class, 'store'])->name('editor.images.upload');
+
+        // File uploads (Dropzone)
+        Route::post('files/upload', [FileUploadController::class, 'upload'])->name('files.upload');
+        Route::get('files/{id}', [FileUploadController::class, 'show'])->name('files.show');
+        Route::delete('files/{id}', [FileUploadController::class, 'destroy'])->name('files.destroy');
 
         // subtasks
         Route::patch('subtasks/{subtask}', [\App\Http\Controllers\SubtaskController::class, 'update'])->name('subtasks.update');

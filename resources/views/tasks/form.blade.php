@@ -114,13 +114,27 @@
                                     'classes' => 'tinymce2',
                                 ])
 
-                                @include('form-inputs.images', [
+                                {{-- Old file upload component (commented out) --}}
+                                {{-- @include('form-inputs.images', [
                                     'inputName' => 'files',
                                     'label' => 'Вложения',
                                     'required' => false,
                                     'multiple' => true,
                                     'inputId' => 'task_files',
                                     'files' => isset($task) ? $task->getMedia('tasks') : [],
+                                ]) --}}
+
+                                {{-- New Dropzone upload component with immediate upload --}}
+                                @include('form-inputs.dropzone-upload', [
+                                    'inputName' => 'task_files',
+                                    'label' => 'Вложения',
+                                    'required' => false,
+                                    'multiple' => true,
+                                    'inputId' => 'task_files_dropzone',
+                                    'files' => isset($task) ? $task->getMedia('tasks') : [],
+                                    'maxFileSize' => null, // No limit
+                                    'maxFiles' => null, // No limit
+                                    'acceptedFiles' => null, // All file types
                                 ])
 
                                 @include('tasks.form.subtasks')
