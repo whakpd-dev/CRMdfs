@@ -59,10 +59,10 @@
         <div class="col-12 col-md-6 my-3 mb-md-0">
             <div class="d-flex align-items-center gap-3">
                 <span class="text-muted small">Сортировка:</span>
-                <button type="button" class="btn btn-link p-0 sort-btn" id="sort-finished-at" data-sort="finished_at"
+                <button type="button" class="btn btn-link p-0 sort-btn" id="sort-completion-date" data-sort="completion_date"
                     data-state="off">
-                    <i data-feather="check-circle" class="icon-sm mr-1"></i>
-                    <span>Дата завершения</span>
+                    <i data-feather="calendar" class="icon-sm mr-1"></i>
+                    <span>Плановая дата завершения</span>
                     <i class="sort-icon ml-1" data-feather="minus" style="display: none;"></i>
                 </button>
                 <button type="button" class="btn btn-link p-0 sort-btn" id="sort-priority" data-sort="priority"

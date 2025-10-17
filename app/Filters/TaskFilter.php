@@ -135,7 +135,7 @@ class TaskFilter extends QueryFilter
     public function sortBy($value)
     {
         if (!empty($value)) {
-            $validSortOptions = ['finished_at', 'priority', 'created_at'];
+            $validSortOptions = ['completion_date', 'priority', 'created_at'];
             
             if (in_array($value, $validSortOptions)) {
                 // Store sort field for use in sortDirection method

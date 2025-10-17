@@ -207,8 +207,8 @@
             }
         }
 
-        // Global variables for table sorting - default to finished_at DESC (updated from completed_at)
-        let currentSortColumn = 'finished_at';
+        // Global variables for table sorting - default to completion_date DESC
+        let currentSortColumn = 'completion_date';
         let currentSortDirection = 'desc';
 
         // Function to update sort icons for table
