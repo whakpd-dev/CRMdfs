@@ -75,13 +75,6 @@ class EloquentTaskRepository implements TaskRepository
     {
         $data = $request->validated();
 
-        Log::info('EloquentTaskRepository::store - Request received', [
-            'has_files' => isset($data['files']),
-            'has_uploaded_file_ids' => isset($data['uploaded_file_ids']),
-            'uploaded_file_ids' => $data['uploaded_file_ids'] ?? null,
-            'all_keys' => array_keys($data),
-        ]);
-
         // Convert completion_date string to Carbon instance if provided
         if (!empty($data['completion_date'])) {
             $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
