@@ -42,7 +42,9 @@ class UserController extends Controller
         $roles = Role::where('name', '!=', 'Super-Admin')->get();
         $departments = Department::all()->sortBy('ancestor_names')->values();
         $subdivisions = Subdivision::orderBy('name')->get();
-        return view('users.form', compact('roles', 'departments', 'subdivisions'));
+        $currentUser = User::find(Auth::id());
+        $canEditAll = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+        return view('users.form', compact('roles', 'departments', 'subdivisions', 'canEditAll'));
     }
 
     /**
@@ -118,7 +120,7 @@ class UserController extends Controller
     {
         $currentUser = User::find(Auth::id());
         $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
-
+        // dd($isAdmin);
         // Non-admins can only edit themselves
         if (!$isAdmin && $user->id !== $currentUser->id) {
             abort(403, 'Недостаточно прав для редактирования этого пользователя');
