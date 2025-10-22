@@ -504,16 +504,33 @@
                             if (comment.mediaItems && comment.mediaItems.length > 0) {
                                 mediaHtml = '<div class="comment-attachments mt-2">';
                                 comment.mediaItems.forEach(media => {
+                                    // Show delete button only for comment author
+                                    let deleteBtn = '';
+                                    if (comment.user.id === currentUserId) {
+                                        deleteBtn = `<button class="btn btn-sm btn-link text-danger p-0 ml-2 delete-media-btn" 
+                                            data-comment-id="${comment.id}" 
+                                            data-media-id="${media.id}" 
+                                            title="Удалить файл">
+                                            <i data-feather="x" class="icon-sm"></i>
+                                        </button>`;
+                                    }
+                                    
                                     if (media.is_image) {
-                                        mediaHtml +=
-                                            `<div class="mt-1"><a href="${media.url}" target="_blank"><img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;"></a></div>`;
+                                        mediaHtml += `
+                                        <div class="mt-1 d-flex align-items-start">
+                                            <a href="${media.url}" target="_blank">
+                                                <img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;">
+                                            </a>
+                                            ${deleteBtn}
+                                        </div>`;
                                     } else {
                                         mediaHtml += `
-                                        <div class="mt-1">
+                                        <div class="mt-1 d-flex align-items-center">
                                             <a href="${media.url}" target="_blank" class="d-flex align-items-center text-decoration-none">
                                                 <i data-feather="file" class="icon-sm mr-2"></i>
                                                 <span>${media.file_name} (${formatFileSize(media.size)})</span>
                                             </a>
+                                            ${deleteBtn}
                                         </div>`;
                                     }
                                 });
@@ -1325,6 +1342,59 @@
                     error: function(error) {
                         console.error('Error adding subtask comment:', error);
                         alert('Ошибка при добавлении комментария');
+                    }
+                });
+            }
+        });
+
+        // Event listener for deleting comment media
+        $(document).on('click', '.delete-media-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const commentId = $(this).data('comment-id');
+            const mediaId = $(this).data('media-id');
+            
+            // Show confirmation dialog
+            if (confirm('Вы уверены, что хотите удалить этот файл?')) {
+                const deleteUrl = "{{ route('comments.media.destroy', ['commentId' => ':commentId', 'mediaId' => ':mediaId']) }}"
+                    .replace(':commentId', commentId)
+                    .replace(':mediaId', mediaId);
+                
+                $.ajax({
+                    url: deleteUrl,
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            // Find which task or subtask this comment belongs to
+                            const taskId = $('#task-title').data('task-id');
+                            
+                            // Check if this is a task comment or subtask comment
+                            const isTaskComment = $('#task-comments-container').find(`[data-comment-id="${commentId}"]`).length > 0;
+                            
+                            if (isTaskComment) {
+                                // Reload task comments
+                                loadTaskComments(taskId);
+                            } else {
+                                // Find subtask id and reload subtask comments
+                                $('[id^="subtask-comments-"]').each(function() {
+                                    if ($(this).find(`[data-comment-id="${commentId}"]`).length > 0) {
+                                        const subtaskId = $(this).attr('id').replace('subtask-comments-', '');
+                                        loadSubtaskComments(subtaskId);
+                                    }
+                                });
+                            }
+                            
+                            // Show success message (optional)
+                            // alert(response.message);
+                        }
+                    },
+                    error: function(xhr) {
+                        const errorMsg = xhr.responseJSON?.message || 'Ошибка при удалении файла';
+                        alert(errorMsg);
                     }
                 });
             }

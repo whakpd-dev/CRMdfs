@@ -110,6 +110,7 @@ Route::middleware(['auth'])
         Route::get('comments/subtask/{subtaskId}', [\App\Http\Controllers\CommentController::class, 'getSubtaskComments'])->name('comments.subtask');
         Route::put('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'update'])->name('comments.update');
         Route::delete('comments/{comment}', [\App\Http\Controllers\CommentController::class, 'destroy'])->name('comments.destroy');
+        Route::delete('comments/{commentId}/media/{mediaId}', [\App\Http\Controllers\CommentController::class, 'deleteMedia'])->name('comments.media.destroy');
 
         // delete media
         Route::delete('media/{media}', [MediaController::class, 'destroy'])->name('media.destroy');

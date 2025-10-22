@@ -449,17 +449,34 @@
                         if (comment.mediaItems && comment.mediaItems.length > 0) {
                             mediaHtml = '<div class="comment-attachments mt-2">';
                             comment.mediaItems.forEach(media => {
+                                // Show delete button only for comment author
+                                let deleteBtn = '';
+                                if (comment.user.id === currentUserId) {
+                                    deleteBtn = `<button class="btn btn-sm btn-link text-danger p-0 ml-2 delete-media-btn" 
+                                        data-comment-id="${comment.id}" 
+                                        data-media-id="${media.id}" 
+                                        title="Удалить файл">
+                                        <i data-feather="x" class="icon-sm"></i>
+                                    </button>`;
+                                }
+                                
                                 if (media.is_image) {
-                                    mediaHtml +=
-                                        `<div class="mt-1"> <a href="${media.url}" target="_blank"><img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;"></a></div>`;
+                                    mediaHtml += `
+                                    <div class="mt-1 d-flex align-items-start">
+                                        <a href="${media.url}" target="_blank">
+                                            <img src="${media.url}" class="img-fluid rounded" style="max-height: 150px;">
+                                        </a>
+                                        ${deleteBtn}
+                                    </div>`;
                                 } else {
                                     mediaHtml += `
-                                        <div class="mt-1">
-                                            <a href="${media.url}" target="_blank" class="d-flex align-items-center text-decoration-none">
-                                                <i data-feather="file" class="icon-sm mr-2"></i>
-                                                <span>${media.file_name} </span>
-                                            </a>
-                                        </div>`;
+                                    <div class="mt-1 d-flex align-items-center">
+                                        <a href="${media.url}" target="_blank" class="d-flex align-items-center text-decoration-none">
+                                            <i data-feather="file" class="icon-sm mr-2"></i>
+                                            <span>${media.file_name} </span>
+                                        </a>
+                                        ${deleteBtn}
+                                    </div>`;
                                 }
                             });
                             mediaHtml += '</div>';

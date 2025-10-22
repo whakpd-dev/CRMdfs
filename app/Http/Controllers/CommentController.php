@@ -159,4 +159,46 @@ class CommentController extends Controller
             'message' => 'Не удалось удалить комментарий'
         ], 403);
     }
+
+    /**
+     * Delete a media attachment from a comment
+     */
+    public function deleteMedia(Request $request, $commentId, $mediaId)
+    {
+        try {
+            $comment = Comment::findOrFail($commentId);
+
+            // Check if user owns the comment
+            if ($comment->user_id !== Auth::id()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'У вас нет прав на удаление этого файла'
+                ], 403);
+            }
+
+            // Find and delete the media
+            $media = $comment->getMedia('comment_attachments')->where('id', $mediaId)->first();
+            
+            if ($media) {
+                $media->delete();
+                
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Файл успешно удален'
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Файл не найден'
+            ], 404);
+            
+        } catch (\Exception $e) {
+            Log::error('Error deleting comment media: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при удалении файла'
+            ], 500);
+        }
+    }
 }
