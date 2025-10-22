@@ -91,6 +91,7 @@ class TaskRequest extends FormRequest
             // Scheduling fields
             'mode' => 'nullable|in:every_n_days,on_specific_dates,on_month_days',
             'cycle' => 'nullable|integer',
+            'every_n_days_time' => 'nullable|date_format:H:i',
             'month_time' => 'nullable|date_format:H:i',
             'default_time' => 'nullable|date_format:H:i',
             'month_days_text' => 'nullable|string',
@@ -100,7 +101,7 @@ class TaskRequest extends FormRequest
             'dates.*.date' => 'nullable|date_format:Y-m-d',
             'dates.*.time' => 'nullable|date_format:H:i',
             'dates.*.selected' => 'nullable|boolean',
-            'days_to_complete' => 'nullable|integer|min:1|max:365',
+            'days_to_complete' => 'nullable|integer|min:0|max:365',
             'user_id' => 'nullable|exists:users,id',
         ];
     }

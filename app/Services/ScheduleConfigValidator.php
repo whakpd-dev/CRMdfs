@@ -23,6 +23,7 @@ class ScheduleConfigValidator
 
         $mode = $data['mode'] ?? null;
         $cycle = $data['cycle'] ?? null;
+        $everyNDaysTime = $data['every_n_days_time'] ?? null;
         $monthDays = $data['month_days'] ?? null;
         $monthTime = $data['month_time'] ?? null;
         $defaultTime = $data['default_time'] ?? null;
@@ -63,8 +64,8 @@ class ScheduleConfigValidator
                 $errors['days_to_complete'][] = 'Days to complete must be a number.';
             } else {
                 $daysToComplete = (int) $daysToComplete;
-                if ($daysToComplete < 1 || $daysToComplete > 365) {
-                    $errors['days_to_complete'][] = 'Days to complete must be between 1 and 365.';
+                if ($daysToComplete < 0 || $daysToComplete > 365) {
+                    $errors['days_to_complete'][] = 'Days to complete must be between 0 and 365.';
                 }
             }
         }
@@ -80,6 +81,11 @@ class ScheduleConfigValidator
                 if ($cycle < 1) {
                     $errors['cycle'][] = 'Cycle must be >= 1.';
                 }
+            }
+            // Validate time for every_n_days mode
+            $everyNDaysTimeValue = $everyNDaysTime ?: config('scheduling.default_time', '14:00');
+            if (!$this->isValidTime($everyNDaysTimeValue)) {
+                $errors['every_n_days_time'][] = 'Invalid time format. Expected HH:MM (24-hour).';
             }
         } elseif ($mode === 'on_specific_dates') {
             if (!is_array($dates)) {
@@ -157,7 +163,7 @@ class ScheduleConfigValidator
             'month_days' => $mode === 'on_month_days' ? $monthDays : [],
             'time' => $mode === 'on_specific_dates'
                 ? ($defaultTime ?: config('scheduling.default_time', '14:00'))
-                : ($mode === 'on_month_days' ? $monthTimeValue : null),
+                : ($mode === 'on_month_days' ? $monthTimeValue : ($mode === 'every_n_days' ? ($everyNDaysTime ?: config('scheduling.default_time', '14:00')) : null)),
             'dates' => $mode === 'on_specific_dates' ? $normalizedDates : [],
             'days_to_complete' => $daysToComplete,
         ];

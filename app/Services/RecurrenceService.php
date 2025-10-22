@@ -166,7 +166,7 @@ class RecurrenceService
                 $newTask->is_template = false; // Generated tasks are not templates
 
                 // Set completion_date if days_to_complete is specified
-                if ($schedule->days_to_complete) {
+                if ($schedule->days_to_complete !== null) {
                     $tz = $schedule->timezone ?: config('app.timezone');
 
                     // Extract time from template's completion_date, or default to 18:00
@@ -182,11 +182,17 @@ class RecurrenceService
                     // Log::info($hour);
                     // Log::info($minute);
 
-                    $completionDate = $occurrenceUtc->copy()
-                        ->setTimezone($tz)
-                        ->addDays($schedule->days_to_complete)
-                        ->setTime($hour, $minute, 0);
-
+                    // When days_to_complete is 0, set completion_date equal to scheduled_for with template's time
+                    if ($schedule->days_to_complete === 0) {
+                        $completionDate = $occurrenceUtc->copy()
+                            ->setTimezone($tz)
+                            ->setTime($hour, $minute, 0);
+                    } else {
+                        $completionDate = $occurrenceUtc->copy()
+                            ->setTimezone($tz)
+                            ->addDays($schedule->days_to_complete)
+                            ->setTime($hour, $minute, 0);
+                    }
 
                     // Log::info($completionDate);
                     $newTask->completion_date = $completionDate;

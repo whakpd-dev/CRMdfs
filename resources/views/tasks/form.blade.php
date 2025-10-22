@@ -274,6 +274,18 @@
                                                 'type' => 'number',
                                                 'inputId' => 'cycle',
                                             ])
+
+                                            @include('form-inputs.input', [
+                                                'inputName' => 'every_n_days_time',
+                                                'attrName' => 'every_n_days_time',
+                                                'attrValue' => isset($task)
+                                                    ? $task->schedule?->time
+                                                    : request('every_n_days_time') ?? '14:00',
+                                                'label' => 'Время (чч:мм)',
+                                                'required' => false,
+                                                'type' => 'text',
+                                                'inputId' => 'every_n_days_time',
+                                            ])
                                         </div>
 
                                         <div id="section-monthdays" class="schedule-mode-section" style="display:none">
@@ -375,7 +387,7 @@
                                             'required' => false,
                                             'type' => 'number',
                                             'inputId' => 'days_to_complete',
-                                            'min' => 1,
+                                            'min' => 0,
                                             'max' => 365,
                                             'placeholder' => 'Количество дней для завершения задачи',
                                         ])

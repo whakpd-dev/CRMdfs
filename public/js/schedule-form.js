@@ -300,6 +300,7 @@
         }
 
         function initGlobalTimePickers() {
+            initSingleTimePicker('#every_n_days_time');
             initSingleTimePicker('#month_time');
             initSingleTimePicker('#default_specific_time');
         }
