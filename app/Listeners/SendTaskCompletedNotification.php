@@ -13,10 +13,10 @@ class SendTaskCompletedNotification
     public function handle(TaskCompleted $event): void
     {
         $task = $event->task;
-        
+
         // Ensure observers relationship is loaded
         $task->load(['user', 'responsible', 'observers']);
-        
+
         $users = collect([$task->user]);
         $users = $users->merge($task->observers);
 
@@ -24,7 +24,7 @@ class SendTaskCompletedNotification
 
         // Build plain text similar to Telegram message (without HTML)
         // $plainText = "Выполнена задача: {$task->title}. Ответственный: {$task->responsible?->name}.";
-        $text = "✅ Выполнена задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id, 'completed' => true]) . "\"><b>{$task->title}</b></a>.\nОтветственный: {$task->responsible?->name}.";
+        $text = "✅ Выполнена задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id, 'completed' => true]) . "\"><b>{$task->title}</b></a>.\nОтветственный: {$task->responsible?->name} {$task->responsible?->surname} {$task->responsible?->position}.";
 
         // Internal notification
         \inotify($recipients, 'task_completed', [
