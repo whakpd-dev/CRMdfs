@@ -1,3 +1,34 @@
+<style>
+    .upload-progress-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.9);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+    }
+    
+    .progress-circle {
+        position: relative;
+        width: 50px;
+        height: 50px;
+    }
+    
+    .progress-text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 12px;
+        font-weight: bold;
+        color: #007bff;
+    }
+</style>
+
 <script>
     // Store current user ID for access in JavaScript
     const currentUserId = {{ auth()->id() }};
@@ -728,56 +759,143 @@
         // Event listener for task comment attachment selection
         $(document).on('change', '#task-comment-attachment', function() {
             const file = this.files[0];
-            if (file) {
-                const previewContainer = $('#task-attachment-preview');
-                previewContainer.removeClass('d-none');
+            if (!file) return;
 
-                if (file.type.startsWith('image/')) {
-                    // Preview image
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        previewContainer.html(`
-                            <div class="d-flex align-items-center">
-                                <img src="${e.target.result}" class="img-thumbnail" style="max-height: 100px; max-width: 100px;">
-                                <div class="ml-2">
-                                    <p class="mb-0">${file.name}</p>
-                                    <small class="text-muted">${formatFileSize(file.size)}</small>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-link ml-auto" id="task-attachment-remove">
-                                    <i data-feather="x" class="icon-sm text-danger"></i>
-                                </button>
-                            </div>
-                        `);
+            const previewContainer = $('#task-attachment-preview');
+            previewContainer.removeClass('d-none');
+
+            // Show initial preview with progress bar
+            const isImage = file.type.startsWith('image/');
+            let previewImage = '';
+            
+            if (isImage) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    $('#task-preview-img').attr('src', e.target.result);
+                };
+                reader.readAsDataURL(file);
+                previewImage = `<div class="position-relative" style="width: 100px; height: 100px;">
+                    <img id="task-preview-img" src="" class="img-thumbnail" style="width: 100%; height: 100%; object-fit: cover;">
+                    <div class="upload-progress-overlay">
+                        <div class="progress-circle">
+                            <svg width="50" height="50" viewBox="0 0 50 50">
+                                <circle cx="25" cy="25" r="20" fill="none" stroke="#e0e0e0" stroke-width="4"/>
+                                <circle id="task-progress-circle" cx="25" cy="25" r="20" fill="none" stroke="#007bff" 
+                                    stroke-width="4" stroke-dasharray="126" stroke-dashoffset="126" 
+                                    style="transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 0.3s;"/>
+                            </svg>
+                            <span id="task-progress-text" class="progress-text">0%</span>
+                        </div>
+                    </div>
+                </div>`;
+            } else {
+                previewImage = `<div class="position-relative d-flex align-items-center justify-content-center" style="width: 100px; height: 100px; background: #f8f9fa; border-radius: 8px;">
+                    <i data-feather="file" class="icon-lg text-muted"></i>
+                    <div class="upload-progress-overlay">
+                        <div class="progress-circle">
+                            <svg width="50" height="50" viewBox="0 0 50 50">
+                                <circle cx="25" cy="25" r="20" fill="none" stroke="#e0e0e0" stroke-width="4"/>
+                                <circle id="task-progress-circle" cx="25" cy="25" r="20" fill="none" stroke="#007bff" 
+                                    stroke-width="4" stroke-dasharray="126" stroke-dashoffset="126" 
+                                    style="transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 0.3s;"/>
+                            </svg>
+                            <span id="task-progress-text" class="progress-text">0%</span>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            previewContainer.html(`
+                <div class="d-flex align-items-center">
+                    ${previewImage}
+                    <div class="ml-3 flex-grow-1">
+                        <p class="mb-0 font-weight-bold">${file.name}</p>
+                        <small class="text-muted">${formatFileSize(file.size)}</small>
+                        <div id="task-upload-status" class="mt-1">
+                            <small class="text-primary">Загрузка...</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-link ml-auto d-none" id="task-attachment-remove">
+                        <i data-feather="x" class="icon-sm text-danger"></i>
+                    </button>
+                </div>
+            `);
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+
+            // Upload file immediately
+            const formData = new FormData();
+            formData.append('file', file);
+
+            $.ajax({
+                url: '{{ route('files.upload') }}',
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                data: formData,
+                processData: false,
+                contentType: false,
+                xhr: function() {
+                    const xhr = new XMLHttpRequest();
+                    xhr.upload.addEventListener('progress', function(e) {
+                        if (e.lengthComputable) {
+                            const percentComplete = Math.round((e.loaded / e.total) * 100);
+                            const circumference = 126;
+                            const offset = circumference - (percentComplete / 100) * circumference;
+                            $('#task-progress-circle').css('stroke-dashoffset', offset);
+                            $('#task-progress-text').text(percentComplete + '%');
+                        }
+                    });
+                    return xhr;
+                },
+                success: function(response) {
+                    if (response.success && response.id) {
+                        // Store media_id (pending upload id)
+                        $('#task-comment-media-id').val(response.id);
+                        
+                        // Update status and show remove button
+                        $('#task-upload-status').html('<small class="text-success"><i data-feather="check-circle" class="icon-sm"></i> Загружено</small>');
+                        $('#task-attachment-remove').removeClass('d-none');
+                        $('.upload-progress-overlay').fadeOut(300);
+                        
                         if (typeof feather !== 'undefined') {
                             feather.replace();
                         }
-                    };
-                    reader.readAsDataURL(file);
-                } else {
-                    // Preview file
-                    previewContainer.html(`
-                        <div class="d-flex align-items-center">
-                            <i data-feather="file" class="icon-md mr-2"></i>
-                            <div>
-                                <p class="mb-0">${file.name}</p>
-                                <small class="text-muted">${formatFileSize(file.size)}</small>
-                            </div>
-                            <button type="button" class="btn btn-sm btn-link ml-auto" id="task-attachment-remove">
-                                <i data-feather="x" class="icon-sm text-danger"></i>
-                            </button>
-                        </div>
-                    `);
+                    }
+                },
+                error: function(error) {
+                    console.error('Upload error:', error);
+                    $('#task-upload-status').html('<small class="text-danger"><i data-feather="alert-circle" class="icon-sm"></i> Ошибка загрузки</small>');
+                    $('#task-attachment-remove').removeClass('d-none');
+                    
                     if (typeof feather !== 'undefined') {
                         feather.replace();
                     }
                 }
-            }
+            });
         });
 
         // Event listener to remove task attachment
         $(document).on('click', '#task-attachment-remove', function() {
+            const mediaId = $('#task-comment-media-id').val();
+            
+            // Delete uploaded file if exists
+            if (mediaId) {
+                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id', mediaId);
+                $.ajax({
+                    url: deleteUrl,
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+            }
+            
             $('#task-attachment-preview').addClass('d-none').html('');
             $('#task-comment-attachment').val('');
+            $('#task-comment-media-id').val('');
         });
 
         // Event listener for task comment submit button
@@ -794,7 +912,7 @@
             } else {
                 content = $('#task-comment-input').val().trim();
             }
-            const fileInput = document.getElementById('task-comment-attachment');
+            const mediaId = $('#task-comment-media-id').val();
 
             if (!content) {
                 alert('Пожалуйста, введите комментарий');
@@ -807,8 +925,9 @@
                 formData.append('commentable_id', taskId);
                 formData.append('commentable_type', 'task');
 
-                if (fileInput.files.length > 0) {
-                    formData.append('attachment', fileInput.files[0]);
+                // Send media_id if file was uploaded
+                if (mediaId) {
+                    formData.append('media_id', mediaId);
                 }
 
                 $.ajax({
@@ -830,6 +949,7 @@
                                 $('#task-comment-input').val('');
                             }
                             $('#task-comment-attachment').val('');
+                            $('#task-comment-media-id').val('');
                             $('#task-attachment-preview').addClass('d-none').html('');
 
                             // Reload comments to show the new one
@@ -994,57 +1114,144 @@
         $(document).on('change', '.subtask-comment-attachment', function() {
             const subtaskId = $(this).data('subtask-id');
             const file = this.files[0];
-            if (file) {
-                const previewContainer = $(`#subtask-attachment-preview-${subtaskId}`);
-                previewContainer.removeClass('d-none');
+            if (!file) return;
 
-                if (file.type.startsWith('image/')) {
-                    // Preview image
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        previewContainer.html(`
-                            <div class="d-flex align-items-center">
-                                <img src="${e.target.result}" class="img-thumbnail" style="max-height: 100px; max-width: 100px;">
-                                <div class="ml-2">
-                                    <p class="mb-0">${file.name}</p>
-                                    <small class="text-muted">${formatFileSize(file.size)}</small>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-link ml-auto subtask-attachment-remove" data-subtask-id="${subtaskId}">
-                                    <i data-feather="x" class="icon-sm text-danger"></i>
-                                </button>
-                            </div>
-                        `);
+            const previewContainer = $(`#subtask-attachment-preview-${subtaskId}`);
+            previewContainer.removeClass('d-none');
+
+            // Show initial preview with progress bar
+            const isImage = file.type.startsWith('image/');
+            let previewImage = '';
+            
+            if (isImage) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    $(`#subtask-preview-img-${subtaskId}`).attr('src', e.target.result);
+                };
+                reader.readAsDataURL(file);
+                previewImage = `<div class="position-relative" style="width: 100px; height: 100px;">
+                    <img id="subtask-preview-img-${subtaskId}" src="" class="img-thumbnail" style="width: 100%; height: 100%; object-fit: cover;">
+                    <div class="upload-progress-overlay">
+                        <div class="progress-circle">
+                            <svg width="50" height="50" viewBox="0 0 50 50">
+                                <circle cx="25" cy="25" r="20" fill="none" stroke="#e0e0e0" stroke-width="4"/>
+                                <circle id="subtask-progress-circle-${subtaskId}" cx="25" cy="25" r="20" fill="none" stroke="#007bff" 
+                                    stroke-width="4" stroke-dasharray="126" stroke-dashoffset="126" 
+                                    style="transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 0.3s;"/>
+                            </svg>
+                            <span id="subtask-progress-text-${subtaskId}" class="progress-text">0%</span>
+                        </div>
+                    </div>
+                </div>`;
+            } else {
+                previewImage = `<div class="position-relative d-flex align-items-center justify-content-center" style="width: 100px; height: 100px; background: #f8f9fa; border-radius: 8px;">
+                    <i data-feather="file" class="icon-lg text-muted"></i>
+                    <div class="upload-progress-overlay">
+                        <div class="progress-circle">
+                            <svg width="50" height="50" viewBox="0 0 50 50">
+                                <circle cx="25" cy="25" r="20" fill="none" stroke="#e0e0e0" stroke-width="4"/>
+                                <circle id="subtask-progress-circle-${subtaskId}" cx="25" cy="25" r="20" fill="none" stroke="#007bff" 
+                                    stroke-width="4" stroke-dasharray="126" stroke-dashoffset="126" 
+                                    style="transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 0.3s;"/>
+                            </svg>
+                            <span id="subtask-progress-text-${subtaskId}" class="progress-text">0%</span>
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            previewContainer.html(`
+                <div class="d-flex align-items-center">
+                    ${previewImage}
+                    <div class="ml-3 flex-grow-1">
+                        <p class="mb-0 font-weight-bold">${file.name}</p>
+                        <small class="text-muted">${formatFileSize(file.size)}</small>
+                        <div id="subtask-upload-status-${subtaskId}" class="mt-1">
+                            <small class="text-primary">Загрузка...</small>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-link ml-auto d-none subtask-attachment-remove" data-subtask-id="${subtaskId}">
+                        <i data-feather="x" class="icon-sm text-danger"></i>
+                    </button>
+                </div>
+            `);
+            if (typeof feather !== 'undefined') {
+                feather.replace();
+            }
+
+            // Upload file immediately
+            const formData = new FormData();
+            formData.append('file', file);
+
+            $.ajax({
+                url: '{{ route('files.upload') }}',
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                data: formData,
+                processData: false,
+                contentType: false,
+                xhr: function() {
+                    const xhr = new XMLHttpRequest();
+                    xhr.upload.addEventListener('progress', function(e) {
+                        if (e.lengthComputable) {
+                            const percentComplete = Math.round((e.loaded / e.total) * 100);
+                            const circumference = 126;
+                            const offset = circumference - (percentComplete / 100) * circumference;
+                            $(`#subtask-progress-circle-${subtaskId}`).css('stroke-dashoffset', offset);
+                            $(`#subtask-progress-text-${subtaskId}`).text(percentComplete + '%');
+                        }
+                    });
+                    return xhr;
+                },
+                success: function(response) {
+                    if (response.success && response.id) {
+                        // Store media_id (pending upload id)
+                        $(`#subtask-comment-media-id-${subtaskId}`).val(response.id);
+                        
+                        // Update status and show remove button
+                        $(`#subtask-upload-status-${subtaskId}`).html('<small class="text-success"><i data-feather="check-circle" class="icon-sm"></i> Загружено</small>');
+                        $(`.subtask-attachment-remove[data-subtask-id="${subtaskId}"]`).removeClass('d-none');
+                        $(`#subtask-attachment-preview-${subtaskId} .upload-progress-overlay`).fadeOut(300);
+                        
                         if (typeof feather !== 'undefined') {
                             feather.replace();
                         }
-                    };
-                    reader.readAsDataURL(file);
-                } else {
-                    // Preview file
-                    previewContainer.html(`
-                        <div class="d-flex align-items-center">
-                            <i data-feather="file" class="icon-md mr-2"></i>
-                            <div>
-                                <p class="mb-0">${file.name}</p>
-                                <small class="text-muted">${formatFileSize(file.size)}</small>
-                            </div>
-                            <button type="button" class="btn btn-sm btn-link ml-auto subtask-attachment-remove" data-subtask-id="${subtaskId}">
-                                <i data-feather="x" class="icon-sm text-danger"></i>
-                            </button>
-                        </div>
-                    `);
+                    }
+                },
+                error: function(error) {
+                    console.error('Upload error:', error);
+                    $(`#subtask-upload-status-${subtaskId}`).html('<small class="text-danger"><i data-feather="alert-circle" class="icon-sm"></i> Ошибка загрузки</small>');
+                    $(`.subtask-attachment-remove[data-subtask-id="${subtaskId}"]`).removeClass('d-none');
+                    
                     if (typeof feather !== 'undefined') {
                         feather.replace();
                     }
                 }
-            }
+            });
         });
 
         // Event listener to remove subtask attachment
         $(document).on('click', '.subtask-attachment-remove', function() {
             const subtaskId = $(this).data('subtask-id');
+            const mediaId = $(`#subtask-comment-media-id-${subtaskId}`).val();
+            
+            // Delete uploaded file if exists
+            if (mediaId) {
+                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id', mediaId);
+                $.ajax({
+                    url: deleteUrl,
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+            }
+            
             $(`#subtask-attachment-preview-${subtaskId}`).addClass('d-none').html('');
             $(`#subtask-comment-attachment-${subtaskId}`).val('');
+            $(`#subtask-comment-media-id-${subtaskId}`).val('');
         });
 
         // Event listener for subtask comment submit button
@@ -1063,7 +1270,7 @@
             } else {
                 content = inputField.val().trim();
             }
-            const fileInput = $(`#subtask-comment-attachment-${subtaskId}`)[0];
+            const mediaId = $(`#subtask-comment-media-id-${subtaskId}`).val();
 
             if (!content) {
                 console.log('Пожалуйста, введите комментарий, или приложите файл');
@@ -1078,8 +1285,9 @@
                 formData.append('commentable_id', subtaskId);
                 formData.append('commentable_type', 'subtask');
 
-                if (fileInput && fileInput.files.length > 0) {
-                    formData.append('attachment', fileInput.files[0]);
+                // Send media_id if file was uploaded
+                if (mediaId) {
+                    formData.append('media_id', mediaId);
                 }
 
                 $.ajax({
@@ -1105,11 +1313,10 @@
                             } else {
                                 inputField.val('');
                             }
-                            if (fileInput) {
-                                fileInput.value = '';
-                                $(`#subtask-attachment-preview-${subtaskId}`).addClass(
-                                    'd-none').html('');
-                            }
+                            $(`#subtask-comment-attachment-${subtaskId}`).val('');
+                            $(`#subtask-comment-media-id-${subtaskId}`).val('');
+                            $(`#subtask-attachment-preview-${subtaskId}`).addClass(
+                                'd-none').html('');
 
                             // Reload comments to show the new one
                             loadSubtaskComments(subtaskId);

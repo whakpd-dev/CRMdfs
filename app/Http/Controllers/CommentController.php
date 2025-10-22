@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CommentRequest;
 use App\Models\Comment;
+use App\Models\PendingFileUpload;
 use App\Models\Task;
 use App\Models\Subtask;
 use App\Repositories\Comment\CommentRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class CommentController extends Controller
 {
@@ -26,8 +28,30 @@ class CommentController extends Controller
     {
         $comment = $this->commentRepository->store($request);
 
-        // Handle file attachments if present
-        if ($request->hasFile('attachment')) {
+        // Handle file attachments
+        if ($request->has('media_id')) {
+            // If media_id provided, transfer pending upload to comment
+            try {
+                $pendingUpload = PendingFileUpload::find($request->media_id);
+                if ($pendingUpload) {
+                    // Get the media from pending upload
+                    $media = $pendingUpload->getFirstMedia('pending_files');
+                    if ($media) {
+                        // Transfer media to comment
+                        $media->model_type = get_class($comment);
+                        $media->model_id = $comment->id;
+                        $media->collection_name = 'comment_attachments';
+                        $media->save();
+                        
+                        // Delete the pending upload record
+                        $pendingUpload->delete();
+                    }
+                }
+            } catch (\Exception $e) {
+                Log::error('Error associating media with comment: ' . $e->getMessage());
+            }
+        } elseif ($request->hasFile('attachment')) {
+            // Backward compatibility: handle direct file upload
             $comment->addMediaFromRequest('attachment')
                 ->toMediaCollection('comment_attachments');
         }

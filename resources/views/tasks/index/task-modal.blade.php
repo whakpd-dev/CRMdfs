@@ -162,6 +162,7 @@
                                         <i data-feather="paperclip" class="icon-sm text-muted"></i>
                                     </button>
                                     <input type="file" id="task-comment-attachment" class="d-none">
+                                    <input type="hidden" id="task-comment-media-id" value="">
                                     <div id="task-attachment-preview" class="mt-2 d-none"></div>
                                 </div>
                                 <button class="btn btn-primary btn-block" id="task-comment-submit">Отправить

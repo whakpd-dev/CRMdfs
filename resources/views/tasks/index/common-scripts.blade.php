@@ -14,6 +14,43 @@
                 // Update browser history without reloading the page
                 window.history.pushState({}, '', url);
             }
+
+            // Clean up orphaned file uploads
+            // Check task comment attachment
+            const taskMediaId = $('#task-comment-media-id').val();
+            if (taskMediaId) {
+                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id', taskMediaId);
+                $.ajax({
+                    url: deleteUrl,
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    }
+                });
+                $('#task-comment-media-id').val('');
+            }
+
+            // Check all subtask comment attachments
+            $('[id^="subtask-comment-media-id-"]').each(function() {
+                const subtaskMediaId = $(this).val();
+                if (subtaskMediaId) {
+                    const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id', subtaskMediaId);
+                    $.ajax({
+                        url: deleteUrl,
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        }
+                    });
+                    $(this).val('');
+                }
+            });
+
+            // Clear preview containers
+            $('#task-attachment-preview').addClass('d-none').html('');
+            $('#task-comment-attachment').val('');
+            $('[id^="subtask-attachment-preview-"]').addClass('d-none').html('');
+            $('[id^="subtask-comment-attachment-"]').val('');
         });
     });
 
@@ -269,6 +306,7 @@
                                                     <i data-feather="paperclip" class="icon-sm text-muted"></i>
                                                 </button>
                                                 <input type="file" id="subtask-comment-attachment-${subtask.id}" class="subtask-comment-attachment d-none" data-subtask-id="${subtask.id}">
+                                                <input type="hidden" id="subtask-comment-media-id-${subtask.id}" value="">
                                                 <div id="subtask-attachment-preview-${subtask.id}" class="mt-2 d-none"></div>
                                             </div>
                                             <button class="btn btn-primary btn-block subtask-comment-submit" data-subtask-id="${subtask.id}">Отправить комментарий</button>
