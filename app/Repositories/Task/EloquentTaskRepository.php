@@ -109,6 +109,7 @@ class EloquentTaskRepository implements TaskRepository
         $scheduleInput = [
             'mode' => $data['mode'] ?? null,
             'cycle' => $data['cycle'] ?? null,
+            'every_n_days_time' => $data['every_n_days_time'] ?? null,
             'month_time' => $data['month_time'] ?? null,
             'default_time' => $data['default_time'] ?? null,
             'month_days' => $data['month_days'] ?? null,
@@ -119,7 +120,7 @@ class EloquentTaskRepository implements TaskRepository
         $observers = $data['observers'] ?? [];
         unset($data['observers']);
 
-        unset($data['mode'], $data['cycle'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text']);
+        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text']);
 
         // VALIDATE SCHEDULE FIRST - before creating any task
         $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
@@ -241,6 +242,7 @@ class EloquentTaskRepository implements TaskRepository
         $scheduleInput = [
             'mode' => $data['mode'] ?? null,
             'cycle' => $data['cycle'] ?? null,
+            'every_n_days_time' => $data['every_n_days_time'] ?? null,
             'month_time' => $data['month_time'] ?? null,
             'default_time' => $data['default_time'] ?? null,
             'month_days' => $data['month_days'] ?? null,
@@ -251,7 +253,7 @@ class EloquentTaskRepository implements TaskRepository
         $observers = $data['observers'] ?? [];
         unset($data['observers']);
 
-        unset($data['mode'], $data['cycle'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete']);
+        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete']);
 
         // Now update the task with cleaned data
         $task->update($data);
