@@ -13,10 +13,10 @@ class SendTaskInTestingNotification
     public function handle(TaskInTesting $event): void
     {
         $task = $event->task;
-        
+
         // Ensure observers relationship is loaded
         $task->load(['user', 'responsible', 'observers']);
-        
+
         $users = collect([$task->user]);
         $users = $users->merge($task->observers);
         $recipients = $this->service->filterUsers($users, 'task_in_testing');
@@ -24,10 +24,10 @@ class SendTaskInTestingNotification
         // Build plain text similar to Telegram message (without HTML)
         // $plainText = "Задача {$task->title} отправлена на проверку";
         $text = "Задача <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\">{$task->title}</a> отправлена на проверку";
-        
+
         // Add responsible user information
         if ($task->responsible) {
-            $text .= "\nОтветственный: " . $task->responsible->name;
+            $text .= "\nОтветственный: " . $task->responsible->name . ' ' . $task->responsible->surname . ' ' . $task->responsible->position;
         }
 
         // Internal notification
