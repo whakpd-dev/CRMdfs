@@ -103,6 +103,7 @@
                         height: 400,
                         theme: 'silver',
                         language: 'ru',
+                        browser_spellcheck: true,
                         plugins: [
                             'lists advlist image paste link',
                         ],
@@ -228,6 +229,7 @@
                             height: 400,
                             theme: 'silver',
                             language: 'ru',
+                            browser_spellcheck: true,
                             plugins: [
                                 'lists advlist image paste link',
                             ],

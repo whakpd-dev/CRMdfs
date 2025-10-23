@@ -32,7 +32,8 @@
          @if ($type === 'password') autocomplete="new-password" @endif
          @if ($attrName === 'username') autocomplete="username" @endif
          @if ($inputName === 'phone') data-inputmask="'mask': '+7 (999) 999-99-99'" @endif
-         @if ($attrName == 'email') data-inputmask="'alias': 'email'" @endif>
+         @if ($attrName == 'email') data-inputmask="'alias': 'email'" @endif
+         @if ($type === 'text') spellcheck="true" @endif>
 
      @if ($errors->has($inputName))
          <div class="invalid-feedback">

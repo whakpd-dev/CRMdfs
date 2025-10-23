@@ -62,6 +62,7 @@
                     branding: false,
                     language: 'ru',
                     theme: 'silver',
+                    browser_spellcheck: true,
                     plugins: 'lists link image paste code table colorpicker textcolor contextmenu',
                     toolbar: 'bold italic | formatselect | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | undo redo | forecolor backcolor',
                     formats: {
@@ -660,6 +661,7 @@
                         height: 200,
                         theme: 'silver',
                         language: 'ru',
+                        browser_spellcheck: true,
                         plugins: [
                             'lists advlist image paste link',
                         ],
@@ -1000,6 +1002,7 @@
                             height: 200,
                             theme: 'silver',
                             language: 'ru',
+                            browser_spellcheck: true,
                             plugins: [
                                 'lists advlist image paste link',
                             ],
