@@ -63,7 +63,8 @@
                     language: 'ru',
                     theme: 'silver',
                     browser_spellcheck: true,
-                    plugins: 'lists link image paste code table colorpicker textcolor contextmenu',
+                    contextmenu: false,
+                    plugins: 'lists link image paste code table colorpicker textcolor',
                     toolbar: 'bold italic | formatselect | alignleft aligncenter alignright alignjustify | bullist numlist outdent indent | undo redo | forecolor backcolor',
                     formats: {
                         h1: {
@@ -662,6 +663,7 @@
                         theme: 'silver',
                         language: 'ru',
                         browser_spellcheck: true,
+                        contextmenu: false,
                         plugins: [
                             'lists advlist image paste link',
                         ],
@@ -1003,6 +1005,7 @@
                             theme: 'silver',
                             language: 'ru',
                             browser_spellcheck: true,
+                            contextmenu: false,
                             plugins: [
                                 'lists advlist image paste link',
                             ],

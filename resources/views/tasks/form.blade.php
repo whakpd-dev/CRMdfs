@@ -429,6 +429,7 @@
                     theme: 'silver',
                     language: 'ru',
                     browser_spellcheck: true,
+                    contextmenu: false,
                     plugins: [
                         'lists advlist image paste link',
                     ],
