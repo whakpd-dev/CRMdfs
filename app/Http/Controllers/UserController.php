@@ -44,7 +44,12 @@ class UserController extends Controller
         $subdivisions = Subdivision::orderBy('name')->get();
         $currentUser = User::find(Auth::id());
         $canEditAll = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
-        return view('users.form', compact('roles', 'departments', 'subdivisions', 'canEditAll'));
+        
+        // Set default role "Сотрудник" for new users
+        $defaultRole = Role::where('name', 'Сотрудник')->first();
+        $defaultRoleId = $defaultRole ? [$defaultRole->id] : [];
+        
+        return view('users.form', compact('roles', 'departments', 'subdivisions', 'canEditAll', 'defaultRoleId'));
     }
 
     /**

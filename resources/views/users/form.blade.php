@@ -230,7 +230,7 @@
                             <div class="col-md-6">
                                 @if (isset($canEditAll) && $canEditAll)
                                     @include('form-inputs.role-select', [
-                                        'attrValue' => isset($user) ? $user->roles->pluck('id')->toArray() : [],
+                                        'attrValue' => isset($user) ? $user->roles->pluck('id')->toArray() : ($defaultRoleId ?? []),
                                         'readonly' => false,
                                     ])
 
