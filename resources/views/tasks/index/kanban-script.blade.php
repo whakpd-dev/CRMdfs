@@ -18,41 +18,78 @@
         }
     }
 
+    // ---------- Debounce utility ----------
+    function debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
+    // Global flag to prevent loadTasks during initialization
+    let isInitializingFilters = true;
+
     $(function() {
-        // ---------------- Restore saved filters ----------------
-        const savedFilters = loadSavedKanbanFilters();
+        // ---------------- Centralized Filter Initialization ----------------
+        function initializeFilters() {
+            const savedFilters = loadSavedKanbanFilters();
 
-        if (savedFilters.department_id) {
-            $('#department_id').val(savedFilters.department_id).trigger('change');
+            // Restore department filter (without triggering change)
+            if (savedFilters.department_id) {
+                $('#department_id').val(savedFilters.department_id);
+                $('#department_id').trigger('change.select2'); // Only update Select2 display
 
-            // Get the "New Task" button
-            const newTaskButton = $('a[href*="tasks/create"]');
+                // Update "New Task" button URL
+                const newTaskButton = $('a[href*="tasks/create"]');
+                if (newTaskButton.length > 0) {
+                    const baseUrl = '{{ route('tasks.create') }}';
+                    newTaskButton.attr('href', baseUrl + '?departments=' + savedFilters.department_id);
+                }
 
-            if (newTaskButton.length > 0) {
-                // Get the base URL (without query parameters)
-                const baseUrl = '{{ route('tasks.create') }}';
-
-                // Update the URL with the selected department, if any
-                newTaskButton.attr('href', baseUrl + '?departments=' + savedFilters.department_id);
-
+                // Populate users select to match department (synchronously if possible)
+                if (typeof updateUserSelects === 'function') {
+                    updateUserSelects(savedFilters.department_id, function() {
+                        // After user lists are populated, restore user filters
+                        if (savedFilters.responsible_id) {
+                            $('#responsible_id').val(savedFilters.responsible_id);
+                            $('#responsible_id').trigger('change.select2');
+                        }
+                        if (savedFilters.user_id) {
+                            $('#user_id').val(savedFilters.user_id);
+                            $('#user_id').trigger('change.select2');
+                        }
+                    });
+                }
+            } else {
+                // No department filter, restore user filters immediately
+                if (savedFilters.responsible_id) {
+                    $('#responsible_id').val(savedFilters.responsible_id);
+                    $('#responsible_id').trigger('change.select2');
+                }
+                if (savedFilters.user_id) {
+                    $('#user_id').val(savedFilters.user_id);
+                    $('#user_id').trigger('change.select2');
+                }
             }
 
-            // Populate users select to match department
-            if (typeof updateUserSelects === 'function') {
-                updateUserSelects(savedFilters.department_id);
+            // Restore show completed checkbox (without triggering change)
+            if (typeof savedFilters.showCompleted !== 'undefined') {
+                $('#show_completed').prop('checked', savedFilters.showCompleted);
+                // Manually trigger the date range visibility
+                if (typeof handleCompletedModeToggle === 'function') {
+                    handleCompletedModeToggle();
+                }
             }
-        }
 
-        if (typeof savedFilters.showCompleted !== 'undefined') {
-            $('#show_completed').prop('checked', savedFilters.showCompleted);
-        }
-
-        // Restore sorting filters
-        if (savedFilters.sort_field && savedFilters.sort_direction) {
-            const sortButton = $(`.sort-btn[data-sort="${savedFilters.sort_field}"]`);
-            if (sortButton.length) {
-                // Use setTimeout to ensure the updateSortButton function is available
-                setTimeout(function() {
+            // Restore sorting filters (without triggering change)
+            if (savedFilters.sort_field && savedFilters.sort_direction) {
+                const sortButton = $(`.sort-btn[data-sort="${savedFilters.sort_field}"]`);
+                if (sortButton.length) {
                     if (typeof window.updateSortButton === 'function') {
                         window.updateSortButton(sortButton, savedFilters.sort_direction);
                     } else {
@@ -66,23 +103,32 @@
                         }
                         feather.replace();
                     }
-                }, 200);
+                }
             }
+
+            // Mark initialization as complete
+            isInitializingFilters = false;
+
+            // Load tasks ONCE after all filters are restored
+            loadTasks();
         }
 
-        // Defer selection of responsible & poster until user lists are populated (after AJAX)
-        setTimeout(function() {
-            if (savedFilters.responsible_id) {
-                $('#responsible_id').val(savedFilters.responsible_id).trigger('change');
+        // Debounced version of loadTasks for filter changes (300ms delay)
+        const debouncedLoadTasks = debounce(function() {
+            if (!isInitializingFilters) {
+                loadTasks();
             }
-            if (savedFilters.user_id) {
-                $('#user_id').val(savedFilters.user_id).trigger('change');
-            }
-        }, 100);
+        }, 300);
+        
+        // Make debouncedLoadTasks globally accessible
+        window.debouncedLoadTasks = debouncedLoadTasks;
 
-        // Save filters on any change
+        // Save filters on any change (with debounced reload)
         $('#department_id, #responsible_id, #user_id, #show_completed').on('change', function() {
             saveCurrentFilters();
+            if (!isInitializingFilters) {
+                debouncedLoadTasks();
+            }
         });
 
         // Function to save current filters including sorting
@@ -167,7 +213,9 @@
                         function(error) {
                             // Error callback
                             showNotification('Ошибка при обновлении статуса', 'danger');
-                            loadTasks();
+                            if (!isInitializingFilters) {
+                                debouncedLoadTasks();
+                            }
                         }
                     );
 
@@ -262,15 +310,19 @@
             // Update visual indicators
             updateSortIcons(currentSortColumn, currentSortDirection);
 
-            // Reload tasks with new table sorting
-            loadTasks();
+            // Reload tasks immediately (no debounce for table sorting)
+            if (!isInitializingFilters) {
+                loadTasks();
+            }
         });
 
-        // Initialize - check URL parameters and load tasks
+        // Initialize - check URL parameters and set initial sort icons
         checkUrlForCompleted();
         // Set initial sort icons for default sorting
         updateSortIcons(currentSortColumn, currentSortDirection);
-        loadTasks();
+        
+        // Initialize filters and load tasks ONCE
+        initializeFilters();
 
         // Function to load tasks
         function loadTasks() {
@@ -482,19 +534,6 @@
             }
         }
 
-        // Add change event to all filter controls
-        $('#department_id, #responsible_id, #user_id, #show_completed').on('change', function() {
-            // Trigger task reload if loadTasks function exists
-            if (typeof loadTasks === 'function') {
-                loadTasks();
-            }
-        });
-
-
-
-        // Auto-refresh tasks every 30 seconds
-        // setInterval(function() {
-        //     loadTasks();
-        // }, 30000);
+        // Note: Filter change handlers are now set up in initializeFilters() with debouncing
     });
 </script>

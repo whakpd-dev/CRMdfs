@@ -146,17 +146,12 @@
             // Function to trigger task reload with delay
             function triggerTaskReload() {
                 saveCompletedDateFilters();
-                // Use setTimeout to ensure loadTasks is available
-                setTimeout(function() {
-                    if (typeof loadTasks === 'function') {
-                        loadTasks();
-                    } else if (typeof window.loadTasks === 'function') {
-                        window.loadTasks();
-                    } else {
-                        // Fallback: trigger change on any filter to reload tasks
-                        $('#department_id').trigger('change');
-                    }
-                }, 100);
+                // Directly call debounced loadTasks if available
+                if (typeof window.debouncedLoadTasks === 'function') {
+                    window.debouncedLoadTasks();
+                } else if (typeof loadTasks === 'function') {
+                    loadTasks();
+                }
             }
 
             // Initialize Flatpickr for date inputs
@@ -190,63 +185,61 @@
 
             // Clear individual date buttons
             $('#clear-from-date').on('click', function() {
-                fromDatePicker.clear();
+                fromDatePicker.setDate(null, false); // false = don't trigger onChange
                 toDatePicker.set('minDate', null);
                 saveCompletedDateFilters();
-                if (typeof loadTasks === 'function') {
-                    loadTasks();
+                if (typeof window.debouncedLoadTasks === 'function') {
+                    window.debouncedLoadTasks();
                 }
             });
 
             $('#clear-to-date').on('click', function() {
-                toDatePicker.clear();
+                toDatePicker.setDate(null, false); // false = don't trigger onChange
                 fromDatePicker.set('maxDate', null);
                 saveCompletedDateFilters();
-                if (typeof loadTasks === 'function') {
-                    loadTasks();
+                if (typeof window.debouncedLoadTasks === 'function') {
+                    window.debouncedLoadTasks();
                 }
             });
 
             // Clear both dates button
             $('#clear-date-range').on('click', function() {
-                fromDatePicker.clear();
-                toDatePicker.clear();
+                fromDatePicker.setDate(null, false); // false = don't trigger onChange
+                toDatePicker.setDate(null, false); // false = don't trigger onChange
                 fromDatePicker.set('maxDate', null);
                 toDatePicker.set('minDate', null);
                 saveCompletedDateFilters();
-                if (typeof loadTasks === 'function') {
-                    loadTasks();
+                if (typeof window.debouncedLoadTasks === 'function') {
+                    window.debouncedLoadTasks();
                 }
             });
 
-            // Function to handle completed mode toggle
-            function handleCompletedModeToggle() {
+            // Function to handle completed mode toggle (made global for initialization)
+            window.handleCompletedModeToggle = function() {
                 const isCompleted = $('#show_completed').is(':checked');
                 const dateRangeRow = $('#date-range-filter-row');
 
                 if (isCompleted) {
                     dateRangeRow.show();
-                    // Load saved date filters for completed mode
+                    // Load saved date filters for completed mode (without triggering onChange)
                     loadCompletedDateFilters();
                 } else {
                     dateRangeRow.hide();
-                    // Clear date filters when switching to kanban mode
+                    // Clear date filters when switching to kanban mode (without triggering onChange)
                     if (fromDatePicker && toDatePicker) {
-                        fromDatePicker.clear();
-                        toDatePicker.clear();
+                        // Use silent clear to avoid triggering onChange events
+                        fromDatePicker.setDate(null, false); // false = don't trigger onChange
+                        toDatePicker.setDate(null, false);
                         fromDatePicker.set('maxDate', null);
                         toDatePicker.set('minDate', null);
                     }
                 }
-            }
+            };
 
             // Show/hide date range filter based on completed mode
-            $('#show_completed').on('change', handleCompletedModeToggle);
+            $('#show_completed').on('change', window.handleCompletedModeToggle);
 
-            // Initialize date range filter visibility on page load - with delay to allow localStorage restoration
-            setTimeout(function() {
-                handleCompletedModeToggle();
-            }, 150);
+            // Note: handleCompletedModeToggle is now called during initializeFilters() in kanban-script
 
             // Sorting button functionality
             let currentSortField = null;
@@ -302,12 +295,13 @@
 
                 updateSortButton(button, newState);
 
-                // Save filters if function is available
+                // Save filters and trigger debounced reload
                 if (typeof window.saveCurrentFilters === 'function') {
                     window.saveCurrentFilters();
                 }
-
-                triggerTaskReload();
+                if (typeof window.debouncedLoadTasks === 'function') {
+                    window.debouncedLoadTasks();
+                }
             });
 
             // Prevent dropdown from opening when clear button is clicked
@@ -401,13 +395,17 @@
         /**
          * Update Responsible and Poster selects according to selected department
          * @param {string|null} departmentId
+         * @param {function} callback - Optional callback to execute after users are loaded
          */
-        function updateUserSelects(departmentId) {
+        function updateUserSelects(departmentId, callback) {
             // If no department selected – restore original options
             if (!departmentId) {
                 $('#responsible_id').html(initialResponsibleOptions);
                 $('#user_id').html(initialUserOptions);
                 $('#responsible_id, #user_id').prop('disabled', false).trigger('change.select2');
+                if (typeof callback === 'function') {
+                    callback();
+                }
                 return;
             }
 
@@ -440,25 +438,20 @@
                         });
                     }
 
-                    // Auto-select saved responsible and user if stored in localStorage
-                    try {
-                        const saved = JSON.parse(localStorage.getItem('kanbanTaskFilters') || '{}');
-                        if (saved.responsible_id) {
-                            $('#responsible_id').val(saved.responsible_id).trigger('change.select2');
-                        }
-                        if (saved.user_id) {
-                            $('#user_id').val(saved.user_id).trigger('change.select2');
-                        }
-                    } catch (e) {
-                        console.warn('Cannot parse saved kanban filters:', e);
-                    }
-
                     // Re-enable and refresh Select2
                     $('#responsible_id, #user_id').prop('disabled', false).trigger('change.select2');
+
+                    // Execute callback after users are loaded
+                    if (typeof callback === 'function') {
+                        callback();
+                    }
                 },
                 error: function(xhr, status, error) {
                     console.error('Error fetching users by departments:', error);
                     $('#responsible_id, #user_id').prop('disabled', false);
+                    if (typeof callback === 'function') {
+                        callback();
+                    }
                 }
             });
         }
