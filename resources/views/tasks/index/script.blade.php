@@ -363,9 +363,8 @@
                                 location.reload();
                             },
                             function(error) {
-                                Swal.fire('Ошибка!',
-                                    'Не удалось обновить статус задачи.',
-                                    'error');
+                                const errorMessage = error.responseJSON?.message || error.message || 'Не удалось обновить статус задачи.';
+                                Swal.fire('Ошибка!', errorMessage, 'error');
                             }
                         );
                     }
@@ -424,9 +423,8 @@
                                     location.reload();
                                 },
                                 function(error) {
-                                    Swal.fire('Ошибка!',
-                                        'Не удалось обновить статус задачи.',
-                                        'error');
+                                    const errorMessage = error.responseJSON?.message || error.message || 'Не удалось обновить статус задачи.';
+                                    Swal.fire('Ошибка!', errorMessage, 'error');
                                 }
                             );
                         }
@@ -453,9 +451,8 @@
                                     location.reload();
                                 },
                                 function(error) {
-                                    Swal.fire('Ошибка!',
-                                        'Не удалось обновить статус задачи.',
-                                        'error');
+                                    const errorMessage = error.responseJSON?.message || error.message || 'Не удалось обновить статус задачи.';
+                                    Swal.fire('Ошибка!', errorMessage, 'error');
                                 }
                             );
                         }
