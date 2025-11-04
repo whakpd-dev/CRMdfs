@@ -12,7 +12,7 @@
                     прочитанными</button>
             </div>
         </div>
-        <div class="dropdown-body" style="max-height: 100% !important" id="notif-list">
+        <div class="dropdown-body" style="max-height: 65vh !important; overflow: auto" id="notif-list">
             <p class="text-muted small px-3 mb-2" id="notif-empty">Нет уведомлений</p>
         </div>
         <div class="dropdown-footer d-flex align-items-center justify-content-center">
