@@ -87,7 +87,7 @@ class TaskRequest extends FormRequest
             'uploaded_file_ids' => 'nullable|array',
             'uploaded_file_ids.*' => 'nullable|integer|exists:pending_file_uploads,id',
             'subtasks' => 'nullable|array',
-            'subtasks.*.title' => 'nullable|string',
+            'subtasks.*.title' => 'required|string|min:1',
             // Scheduling fields
             'mode' => 'nullable|in:every_n_days,on_specific_dates,on_month_days',
             'cycle' => 'nullable|integer',
@@ -103,6 +103,17 @@ class TaskRequest extends FormRequest
             'dates.*.selected' => 'nullable|boolean',
             'days_to_complete' => 'nullable|integer|min:0|max:365',
             'user_id' => 'nullable|exists:users,id',
+        ];
+    }
+
+    /**
+     * Get custom validation messages
+     */
+    public function messages(): array
+    {
+        return [
+            'subtasks.*.title.required' => 'Введите текст подзадачи',
+            'subtasks.*.title.min' => 'Введите текст подзадачи',
         ];
     }
 }

@@ -55,6 +55,10 @@
         background: #f8f9fa;
     }
 
+    .subtask-textarea.is-invalid {
+        border-bottom: 1.5px solid #dc3545;
+    }
+
     .remove-subtask {
         border: none;
         background: none;
@@ -73,14 +77,24 @@
         border-radius: 50%;
         opacity: 1;
     }
+
+    .subtask-error {
+        color: #dc3545;
+        font-size: 0.875rem;
+        margin-top: 0.25rem;
+        display: block;
+    }
 </style>
 
 <div id="subtasks-list">
     @foreach ($subtasks as $i => $subtask)
-        <div class="subtask-item mb-1 d-flex">
-            <textarea name="subtasks[{{ $i }}][title]" class="subtask-textarea tinymce2" rows="8"
-                placeholder="Название подзадачи">{{ $subtask['title'] ?? '' }}</textarea>
-            <button type="button" class="remove-subtask" title="Удалить подзадачу">&times;</button>
+        <div class="subtask-item mb-3">
+            <div class="d-flex">
+                <textarea name="subtasks[{{ $i }}][title]" class="subtask-textarea tinymce2" rows="8"
+                    placeholder="Название подзадачи">{{ $subtask['title'] ?? '' }}</textarea>
+                <button type="button" class="remove-subtask" title="Удалить подзадачу">&times;</button>
+            </div>
+            <span class="subtask-error" style="display: none;">Введите текст подзадачи</span>
         </div>
     @endforeach
 </div>
@@ -213,10 +227,13 @@
 
             addBtn.addEventListener('click', function() {
                 let wrapper = document.createElement('div');
-                wrapper.className = 'subtask-item mb-1 d-flex';
+                wrapper.className = 'subtask-item mb-3';
                 wrapper.innerHTML = `
-                <textarea name="subtasks[${subtaskIndex}][title]" class="subtask-textarea tinymce2" rows="8" placeholder="Название подзадачи"></textarea>
-                <button type="button" class="remove-subtask" title="Удалить подзадачу">&times;</button>
+                <div class="d-flex">
+                    <textarea name="subtasks[${subtaskIndex}][title]" class="subtask-textarea tinymce2" rows="8" placeholder="Название подзадачи"></textarea>
+                    <button type="button" class="remove-subtask" title="Удалить подзадачу">&times;</button>
+                </div>
+                <span class="subtask-error" style="display: none;">Введите текст подзадачи</span>
             `;
                 subtasksList.appendChild(wrapper);
                 subtaskIndex++;
@@ -348,9 +365,103 @@
 
             subtasksList.addEventListener('click', function(e) {
                 if (e.target.classList.contains('remove-subtask')) {
-                    e.target.parentElement.remove();
+                    e.target.closest('.subtask-item').remove();
                 }
             });
+
+            // Form validation for subtasks
+            const form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    let hasEmptySubtask = false;
+
+                    // Get all subtask items
+                    const subtaskItems = document.querySelectorAll('#subtasks-list .subtask-item');
+
+                    subtaskItems.forEach(function(item) {
+                        const textarea = item.querySelector('textarea.subtask-textarea');
+                        const errorSpan = item.querySelector('.subtask-error');
+
+                        if (!textarea) return;
+
+                        let content = '';
+
+                        // Check if TinyMCE is initialized for this textarea
+                        const editorId = textarea.id;
+                        const editor = editorId ? tinymce.get(editorId) : null;
+
+                        if (editor) {
+                            // Get content from TinyMCE editor
+                            content = editor.getContent({
+                                format: 'text'
+                            }).trim();
+                        } else {
+                            // Fallback to textarea value
+                            content = textarea.value.trim();
+                        }
+
+                        // Check if content is empty
+                        if (content === '' || content === '<p></p>' || content === '<p><br></p>') {
+                            hasEmptySubtask = true;
+                            textarea.classList.add('is-invalid');
+                            if (errorSpan) {
+                                errorSpan.style.display = 'block';
+                            }
+
+                            // Scroll to first error
+                            if (!document.querySelector('.subtask-textarea.is-invalid:first-of-type')) {
+                                textarea.scrollIntoView({
+                                    behavior: 'smooth',
+                                    block: 'center'
+                                });
+                            }
+                        } else {
+                            // Clear error state
+                            textarea.classList.remove('is-invalid');
+                            if (errorSpan) {
+                                errorSpan.style.display = 'none';
+                            }
+                        }
+                    });
+
+                    if (hasEmptySubtask) {
+                        e.preventDefault();
+                        return false;
+                    }
+                });
+
+                // Clear error on input
+                subtasksList.addEventListener('input', function(e) {
+                    if (e.target.classList.contains('subtask-textarea')) {
+                        const item = e.target.closest('.subtask-item');
+                        const errorSpan = item ? item.querySelector('.subtask-error') : null;
+
+                        e.target.classList.remove('is-invalid');
+                        if (errorSpan) {
+                            errorSpan.style.display = 'none';
+                        }
+                    }
+                });
+
+                // Clear error on TinyMCE change
+                if (typeof tinymce !== 'undefined') {
+                    document.addEventListener('tinymce-change', function(e) {
+                        const editor = e.detail ? e.detail.editor : null;
+                        if (editor) {
+                            const textarea = document.getElementById(editor.id);
+                            if (textarea && textarea.classList.contains('subtask-textarea')) {
+                                const item = textarea.closest('.subtask-item');
+                                const errorSpan = item ? item.querySelector('.subtask-error') : null;
+
+                                textarea.classList.remove('is-invalid');
+                                if (errorSpan) {
+                                    errorSpan.style.display = 'none';
+                                }
+                            }
+                        }
+                    });
+                }
+            }
         });
     </script>
 @endpush
