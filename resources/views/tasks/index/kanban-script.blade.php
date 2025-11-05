@@ -10,7 +10,7 @@
     }
 
     function saveKanbanFilters(filters) {
-        const hasAny = filters.department_id || filters.responsible_id || filters.user_id || filters.showCompleted || filters.sort_field || filters.sort_direction;
+        const hasAny = filters.department_id || filters.responsible_id || filters.user_id || filters.observer_id || filters.showCompleted || filters.sort_field || filters.sort_direction;
         if (hasAny) {
             localStorage.setItem('kanbanTaskFilters', JSON.stringify(filters));
         } else {
@@ -63,6 +63,10 @@
                             $('#user_id').val(savedFilters.user_id);
                             $('#user_id').trigger('change.select2');
                         }
+                        if (savedFilters.observer_id) {
+                            $('#observer_id').val(savedFilters.observer_id);
+                            $('#observer_id').trigger('change.select2');
+                        }
                     });
                 }
             } else {
@@ -74,6 +78,10 @@
                 if (savedFilters.user_id) {
                     $('#user_id').val(savedFilters.user_id);
                     $('#user_id').trigger('change.select2');
+                }
+                if (savedFilters.observer_id) {
+                    $('#observer_id').val(savedFilters.observer_id);
+                    $('#observer_id').trigger('change.select2');
                 }
             }
 
@@ -124,7 +132,7 @@
         window.debouncedLoadTasks = debouncedLoadTasks;
 
         // Save filters on any change (with debounced reload)
-        $('#department_id, #responsible_id, #user_id, #show_completed').on('change', function() {
+        $('#department_id, #responsible_id, #user_id, #observer_id, #show_completed').on('change', function() {
             saveCurrentFilters();
             if (!isInitializingFilters) {
                 debouncedLoadTasks();
@@ -149,6 +157,7 @@
                 department_id: $('#department_id').val() || null,
                 responsible_id: $('#responsible_id').val() || null,
                 user_id: $('#user_id').val() || null,
+                observer_id: $('#observer_id').val() || null,
                 showCompleted: $('#show_completed').is(':checked'),
                 sort_field: sortField,
                 sort_direction: sortDirection
@@ -349,6 +358,7 @@
                 department_id: $('#department_id').val(),
                 responsible_id: $('#responsible_id').val(),
                 user_id: $('#user_id').val(),
+                observer_id: $('#observer_id').val(),
                 showCompleted: showCompleted,
                 sort_by: sortBy,
                 sort_direction_new: sortDirection

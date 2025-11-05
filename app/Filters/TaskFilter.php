@@ -86,6 +86,15 @@ class TaskFilter extends QueryFilter
         }
     }
 
+    public function observerId($value)
+    {
+        if (!empty($value)) {
+            $this->builder->whereHas('observers', function ($query) use ($value) {
+                $query->where('users.id', $value);
+            });
+        }
+    }
+
     public function showCompleted($value)
     {
         // Convert various input formats to boolean

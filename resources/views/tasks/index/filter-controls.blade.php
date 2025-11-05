@@ -2,7 +2,7 @@
 
     <form id="filter-form" class="row mb-3">
 
-        <div class="col-6 col-md-3 mb-3 mb-md-0">
+        <div class="col-6 col-md-2 mb-3 mb-md-0">
             <div class="form-group mb-0">
                 <select class="form-control s2" id="department_id" name="department_id">
                     <option value="">Доски задач</option>
@@ -12,7 +12,7 @@
                 </select>
             </div>
         </div>
-        <div class="col-6 col-md-3 mb-3 mb-md-0">
+        <div class="col-6 col-md-2 mb-3 mb-md-0">
             <div class="form-group mb-0">
                 <select class="form-control s2" id="responsible_id" name="responsible_id">
                     <option value="">Ответственный</option>
@@ -30,7 +30,7 @@
             </div>
         </div>
 
-        <div class="col-6 col-md-3 mb-3 mb-md-0">
+        <div class="col-6 col-md-2 mb-3 mb-md-0">
             <div class="form-group mb-0">
                 <select class="form-control s2" id="user_id" name="user_id">
                     <option value="">Постановщик</option>
@@ -47,7 +47,25 @@
                 </select>
             </div>
         </div>
-        <div class="col-6 col-md-3 mb-3 mb-md-0 d-flex align-items-center">
+
+        <div class="col-6 col-md-2 mb-3 mb-md-0">
+            <div class="form-group mb-0">
+                <select class="form-control s2" id="observer_id" name="observer_id">
+                    <option value="">Наблюдатель</option>
+                    @foreach ($users as $user)
+                        <option value="{{ $user->id }}">
+                            @php
+                                $roleNames = $user->position;
+                                $displayName = $user->name . ' ' . $user->surname . ' ';
+                                $displayName .= $roleNames ? $roleNames : '';
+                            @endphp
+                            {{ $displayName }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+        <div class="col-6 col-md-2 mb-3 mb-md-0 d-flex align-items-center">
 
             <div class="custom-control custom-checkbox  ">
                 <input type="checkbox" class="custom-control-input" id="show_completed" name="show_completed">
@@ -59,8 +77,8 @@
         <div class="col-12 col-md-6 my-3 mb-md-0">
             <div class="d-flex align-items-center gap-3">
                 <span class="text-muted small">Сортировка:</span>
-                <button type="button" class="btn btn-link p-0 sort-btn" id="sort-completion-date" data-sort="completion_date"
-                    data-state="off">
+                <button type="button" class="btn btn-link p-0 sort-btn" id="sort-completion-date"
+                    data-sort="completion_date" data-state="off">
                     <i data-feather="calendar" class="icon-sm mr-1"></i>
                     <span>Плановая дата завершения</span>
                     <i class="sort-icon ml-1" data-feather="minus" style="display: none;"></i>
@@ -127,6 +145,7 @@
     <script>
         let initialResponsibleOptions;
         let initialUserOptions;
+        let initialObserverOptions;
         let fromDatePicker, toDatePicker;
 
         $(document).ready(function() {
@@ -138,6 +157,10 @@
             $('#responsible_id').select2({
                 allowClear: true,
                 placeholder: 'Ответственный',
+            });
+            $('#observer_id').select2({
+                allowClear: true,
+                placeholder: 'Наблюдатель',
             });
             // $('#department_id').select2({
 
@@ -305,7 +328,7 @@
             });
 
             // Prevent dropdown from opening when clear button is clicked
-            ['#user_id', '#responsible_id', '#department_id'].forEach(function(selector) {
+            ['#user_id', '#responsible_id', '#observer_id', '#department_id'].forEach(function(selector) {
                 $(selector).on('select2:clear', function(e) {
                     // Add a one-time event handler to prevent the dropdown from opening
                     $(this).one('select2:opening', function(e) {
@@ -390,10 +413,11 @@
         $(document).ready(function() {
             initialResponsibleOptions = $('#responsible_id').html();
             initialUserOptions = $('#user_id').html();
+            initialObserverOptions = $('#observer_id').html();
         });
 
         /**
-         * Update Responsible and Poster selects according to selected department
+         * Update Responsible, Poster, and Observer selects according to selected department
          * @param {string|null} departmentId
          * @param {function} callback - Optional callback to execute after users are loaded
          */
@@ -402,7 +426,8 @@
             if (!departmentId) {
                 $('#responsible_id').html(initialResponsibleOptions);
                 $('#user_id').html(initialUserOptions);
-                $('#responsible_id, #user_id').prop('disabled', false).trigger('change.select2');
+                $('#observer_id').html(initialObserverOptions);
+                $('#responsible_id, #user_id, #observer_id').prop('disabled', false).trigger('change.select2');
                 if (typeof callback === 'function') {
                     callback();
                 }
@@ -410,7 +435,7 @@
             }
 
             // Disable selects while loading
-            $('#responsible_id, #user_id').prop('disabled', true);
+            $('#responsible_id, #user_id, #observer_id').prop('disabled', true);
 
             $.ajax({
                 url: '{{ route('tasks.users-by-departments') }}',
@@ -422,10 +447,12 @@
                     // Clear current options
                     $('#responsible_id').empty();
                     $('#user_id').empty();
+                    $('#observer_id').empty();
 
                     // Add placeholders
                     $('#responsible_id').append('<option value="">Ответственный</option>');
                     $('#user_id').append('<option value="">Постановщик</option>');
+                    $('#observer_id').append('<option value="">Наблюдатель</option>');
 
                     if (response.users && response.users.length) {
                         response.users.forEach(function(user) {
@@ -435,11 +462,14 @@
                                 displayName + '</option>');
                             $('#user_id').append('<option value="' + user.id + '">' + displayName +
                                 '</option>');
+                            $('#observer_id').append('<option value="' + user.id + '">' + displayName +
+                                '</option>');
                         });
                     }
 
                     // Re-enable and refresh Select2
-                    $('#responsible_id, #user_id').prop('disabled', false).trigger('change.select2');
+                    $('#responsible_id, #user_id, #observer_id').prop('disabled', false).trigger(
+                        'change.select2');
 
                     // Execute callback after users are loaded
                     if (typeof callback === 'function') {
@@ -448,7 +478,7 @@
                 },
                 error: function(xhr, status, error) {
                     console.error('Error fetching users by departments:', error);
-                    $('#responsible_id, #user_id').prop('disabled', false);
+                    $('#responsible_id, #user_id, #observer_id').prop('disabled', false);
                     if (typeof callback === 'function') {
                         callback();
                     }
