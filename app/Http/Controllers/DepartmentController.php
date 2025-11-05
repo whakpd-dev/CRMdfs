@@ -292,4 +292,36 @@ class DepartmentController extends Controller
         $department->delete();
         return redirect()->back()->with('success', 'Доска задач успешно удалена');
     }
+
+    /**
+     * Get custom uploader settings for selected departments.
+     */
+    public function getCustomUploaderSettings(Request $request)
+    {
+        $departmentIds = $request->input('department_ids', []);
+
+        if (empty($departmentIds)) {
+            return response()->json([
+                'enabled' => false,
+                'label' => null,
+            ]);
+        }
+
+        // Check if any of the selected departments has custom uploader enabled
+        $department = Department::whereIn('id', $departmentIds)
+            ->where('custom_uploader_enabled', true)
+            ->first();
+
+        if ($department) {
+            return response()->json([
+                'enabled' => true,
+                'label' => $department->custom_uploader_label ?? 'Загрузите необходимые файлы',
+            ]);
+        }
+
+        return response()->json([
+            'enabled' => false,
+            'label' => null,
+        ]);
+    }
 }

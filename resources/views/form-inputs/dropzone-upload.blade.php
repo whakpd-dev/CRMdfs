@@ -28,7 +28,7 @@
 
 <div class="form-group">
     <label for="{{ $inputId }}">
-        {{ $label }}
+        {!! $label !!}
         @if ($required)
             <span class="text-danger">*</span>
         @endif
@@ -48,18 +48,37 @@
                         <a href="{{ $fileUrl }}" target="_blank" class="file-link">
                             <div class="file-preview">
                                 @if ($isImage)
-                                    <img src="{{ $fileUrl }}" alt="{{ $file->name ?? $file->file_name }}" class="existing-file-thumbnail">
+                                    <img src="{{ $fileUrl }}" alt="{{ $file->name ?? $file->file_name }}"
+                                        class="existing-file-thumbnail">
                                 @else
                                     @php
                                         $mime = $file->mime_type ?? '';
                                         $iconName = 'file';
-                                        if (strpos($mime, 'pdf') !== false) $iconName = 'file-text';
-                                        elseif (strpos($mime, 'word') !== false || strpos($mime, 'document') !== false) $iconName = 'file-text';
-                                        elseif (strpos($mime, 'excel') !== false || strpos($mime, 'spreadsheet') !== false) $iconName = 'file-text';
-                                        elseif (strpos($mime, 'zip') !== false || strpos($mime, 'rar') !== false || strpos($mime, 'compressed') !== false) $iconName = 'archive';
-                                        elseif (strpos($mime, 'text') !== false) $iconName = 'file-text';
-                                        elseif (strpos($mime, 'video') !== false) $iconName = 'video';
-                                        elseif (strpos($mime, 'audio') !== false) $iconName = 'music';
+                                        if (strpos($mime, 'pdf') !== false) {
+                                            $iconName = 'file-text';
+                                        } elseif (
+                                            strpos($mime, 'word') !== false ||
+                                            strpos($mime, 'document') !== false
+                                        ) {
+                                            $iconName = 'file-text';
+                                        } elseif (
+                                            strpos($mime, 'excel') !== false ||
+                                            strpos($mime, 'spreadsheet') !== false
+                                        ) {
+                                            $iconName = 'file-text';
+                                        } elseif (
+                                            strpos($mime, 'zip') !== false ||
+                                            strpos($mime, 'rar') !== false ||
+                                            strpos($mime, 'compressed') !== false
+                                        ) {
+                                            $iconName = 'archive';
+                                        } elseif (strpos($mime, 'text') !== false) {
+                                            $iconName = 'file-text';
+                                        } elseif (strpos($mime, 'video') !== false) {
+                                            $iconName = 'video';
+                                        } elseif (strpos($mime, 'audio') !== false) {
+                                            $iconName = 'music';
+                                        }
                                     @endphp
                                     <i data-feather="{{ $iconName }}" class="existing-file-icon"></i>
                                 @endif
@@ -71,7 +90,8 @@
                                 <div class="file-size">{{ number_format($file->size / 1024, 2) }} KB</div>
                             </div>
                         </a>
-                        <button type="button" class="btn-remove-existing" onclick="removeExistingFile({{ $file->id }}, this, event)">
+                        <button type="button" class="btn-remove-existing"
+                            onclick="removeExistingFile({{ $file->id }}, this, event)">
                             <i data-feather="x"></i>
                         </button>
                     </div>
@@ -413,41 +433,42 @@
                 event.preventDefault();
                 event.stopPropagation();
             }
-            
+
             if (confirm('Вы уверены, что хотите удалить этот файл?')) {
                 const fileItem = buttonElement.closest('.existing-file-item');
-                
+
                 // Call delete API (use media.destroy route for existing files)
                 fetch(`{{ url('media') }}/${fileId}`, {
-                    method: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
-                        'Accept': 'application/json',
-                    }
-                })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        // Remove from DOM with animation
-                        fileItem.style.opacity = '0';
-                        fileItem.style.transform = 'scale(0.8)';
-                        setTimeout(() => {
-                            fileItem.remove();
-                            
-                            // Check if container is empty
-                            const container = document.querySelector('.existing-files-grid');
-                            if (container && container.children.length === 0) {
-                                document.querySelector('.existing-files-container').remove();
-                            }
-                        }, 300);
-                    } else {
-                        alert('Ошибка удаления файла: ' + (data.error || 'Неизвестная ошибка'));
-                    }
-                })
-                .catch(error => {
-                    console.error('Error:', error);
-                    alert('Ошибка при удалении файла');
-                });
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute(
+                                'content'),
+                            'Accept': 'application/json',
+                        }
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            // Remove from DOM with animation
+                            fileItem.style.opacity = '0';
+                            fileItem.style.transform = 'scale(0.8)';
+                            setTimeout(() => {
+                                fileItem.remove();
+
+                                // Check if container is empty
+                                const container = document.querySelector('.existing-files-grid');
+                                if (container && container.children.length === 0) {
+                                    document.querySelector('.existing-files-container').remove();
+                                }
+                            }, 300);
+                        } else {
+                            alert('Ошибка удаления файла: ' + (data.error || 'Неизвестная ошибка'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Ошибка при удалении файла');
+                    });
             }
         };
 
@@ -460,6 +481,7 @@
                     maxFileSize: {{ $maxFileSize ?? 'null' }},
                     maxFiles: {{ $maxFiles ?? 'null' }},
                     acceptedFiles: {!! $acceptedFiles ? "'" . $acceptedFiles . "'" : 'null' !!},
+                    fieldName: '{{ $inputName }}_ids',
                     onSuccess: function(file, response) {
                         console.log('File uploaded successfully:', response);
                     },
@@ -471,7 +493,7 @@
             // Store reference globally if needed
             window['dropzoneHandler_{{ str_replace(['-', '.'], '_', $inputId) }}'] =
                 dropzoneHandler_{{ str_replace(['-', '.'], '_', $inputId) }};
-            
+
             // Initialize Feather icons
             if (typeof feather !== 'undefined') {
                 feather.replace();

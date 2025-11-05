@@ -69,9 +69,10 @@ Route::middleware(['auth'])
         Route::resource('roles', RoleController::class);
 
         // departments
-        Route::resource('departments', DepartmentController::class);
-        Route::post('departments/{department}/move', [DepartmentController::class, 'move'])->name('departments.move');
+        Route::get('departments/custom-uploader-settings', [DepartmentController::class, 'getCustomUploaderSettings'])->name('departments.custom-uploader-settings');
         Route::get('departments/dropdown/data', [DepartmentController::class, 'getForDropdown'])->name('departments.dropdown.data');
+        Route::post('departments/{department}/move', [DepartmentController::class, 'move'])->name('departments.move');
+        Route::resource('departments', DepartmentController::class);
 
         // subdivisions
         Route::resource('subdivisions', SubdivisionController::class);
@@ -89,6 +90,7 @@ Route::middleware(['auth'])
         Route::get('tasks/get-cycling-tasks', [TaskController::class, 'getCyclingTasks'])->name('tasks.get-cycling-tasks');
         Route::delete('tasks/schedule/{scheduleId}', [TaskController::class, 'deleteSchedule'])->name('tasks.schedule.delete');
         Route::get('tasks/{task}/files', [TaskController::class, 'getTaskFiles'])->name('tasks.files');
+        Route::get('tasks/{task}/custom-files', [TaskController::class, 'getCustomDepartmentFiles'])->name('tasks.custom-files');
         Route::get('tasks/{task}/department-users', [TaskController::class, 'getDepartmentUsers'])->name('tasks.department-users');
         Route::post('tasks/{task}/delegate', [TaskController::class, 'delegate'])->name('tasks.delegate');
         Route::resource('tasks', TaskController::class);

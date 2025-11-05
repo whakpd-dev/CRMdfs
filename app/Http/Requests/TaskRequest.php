@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Log;
 
 class TaskRequest extends FormRequest
 {
@@ -86,6 +87,10 @@ class TaskRequest extends FormRequest
             'files.*' => 'nullable|file',
             'uploaded_file_ids' => 'nullable|array',
             'uploaded_file_ids.*' => 'nullable|integer|exists:pending_file_uploads,id',
+            'task_files_ids' => 'nullable|array',
+            'task_files_ids.*' => 'nullable|integer|exists:pending_file_uploads,id',
+            'custom_department_files_ids' => 'nullable|array',
+            'custom_department_files_ids.*' => 'nullable|integer|exists:pending_file_uploads,id',
             'subtasks' => 'nullable|array',
             'subtasks.*.title' => 'required|string|min:1',
             // Scheduling fields
@@ -114,6 +119,57 @@ class TaskRequest extends FormRequest
         return [
             'subtasks.*.title.required' => 'Введите текст подзадачи',
             'subtasks.*.title.min' => 'Введите текст подзадачи',
+            'custom_department_files_required' => 'Загрузите необходимые файлы',
         ];
+    }
+
+    /**
+     * Configure the validator instance.
+     */
+    public function withValidator($validator)
+    {
+        $validator->after(function ($validator) {
+            // Check if custom department files are required
+            $departmentIds = $this->input('departments', []);
+
+            // Debug logging
+            Log::info('TaskRequest validation', [
+                'departments' => $departmentIds,
+                'custom_department_files_ids' => $this->input('custom_department_files_ids', []),
+                'all_input' => $this->all()
+            ]);
+
+            if (!empty($departmentIds)) {
+                // Check if any selected department has custom uploader enabled
+                $department = \App\Models\Department::whereIn('id', $departmentIds)
+                    ->where('custom_uploader_enabled', true)
+                    ->first();
+
+                if ($department) {
+                    // Custom uploader is required, check if files are provided
+                    // Field name is based on inputName: custom_department_files_ids[]
+                    $customFiles = $this->input('custom_department_files_ids', []);
+
+                    Log::info('Custom uploader validation', [
+                        'department' => $department->id,
+                        'custom_files' => $customFiles,
+                        'is_edit' => $this->isMethod('PUT') || $this->isMethod('PATCH')
+                    ]);
+
+                    // For edit mode, also check if task already has custom files
+                    $hasExistingFiles = false;
+                    if ($this->isMethod('PUT') || $this->isMethod('PATCH')) {
+                        $task = $this->route('task');
+                        if ($task) {
+                            $hasExistingFiles = $task->getMedia('custom_department_files')->count() > 0;
+                        }
+                    }
+
+                    if (empty($customFiles) && !$hasExistingFiles) {
+                        $validator->errors()->add('custom_department_files', 'Загрузите необходимые файлы');
+                    }
+                }
+            }
+        });
     }
 }

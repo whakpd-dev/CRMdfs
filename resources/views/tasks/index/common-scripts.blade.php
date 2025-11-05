@@ -270,6 +270,9 @@
 
                 // Load task files
                 loadTaskFiles(taskId);
+                
+                // Load custom department files
+                loadCustomDepartmentFiles(taskId);
 
                 if (response.subtasks && response.subtasks.length > 0) {
                     const subtasksHtml = response.subtasks.map(subtask => {
@@ -429,6 +432,87 @@
             error: function(error) {
                 console.error('Error loading task files:', error);
                 $('#task-files').html('<em>Ошибка загрузки файлов</em>');
+            }
+        });
+    }
+
+    // Function to load custom department files
+    function loadCustomDepartmentFiles(taskId) {
+        $.ajax({
+            url: "{{ route('tasks.custom-files', ':id') }}".replace(':id', taskId),
+            method: 'GET',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+            },
+            success: function(response) {
+                if (response.files && response.files.length > 0) {
+                    // Show the section
+                    $('#custom-department-files-section').show();
+                    
+                    // Update label if provided
+                    if (response.label) {
+                        $('#custom-department-files-label').text(response.label);
+                    }
+                    
+                    // Clear previous files
+                    $('#custom-department-files').empty();
+                    
+                    response.files.forEach(function(file) {
+                        // Determine file type for icon
+                        let fileIcon = 'file-text';
+                        if (file.mime_type) {
+                            if (file.mime_type.startsWith('image/')) {
+                                fileIcon = 'image';
+                            } else if (file.mime_type.startsWith('video/')) {
+                                fileIcon = 'video';
+                            } else if (file.mime_type.includes('pdf')) {
+                                fileIcon = 'file-text';
+                            } else if (file.mime_type.includes('spreadsheet') || file
+                                .mime_type.includes('excel')) {
+                                fileIcon = 'grid';
+                            } else if (file.mime_type.includes('document') || file
+                                .mime_type.includes('word')) {
+                                fileIcon = 'file-text';
+                            }
+                        }
+
+                        // Create file card
+                        const fileCard = `
+                                <a href="${file.url}" target="_blank" title="Открыть файл в новой вкладке" class="text-decoration-none">
+                                    <div class="file-preview rounded overflow-hidden bg-white shadow-sm mb-2 mr-2" 
+                                         style="height: 100px; width: 100px; transition: all 0.2s ease; cursor: pointer;">
+                                        ${file.mime_type && file.mime_type.startsWith('image/') ?
+                                            `<div class="h-100 d-flex align-items-center justify-content-center">
+                                                <img src="${file.url}" alt="${file.file_name}" class="img-fluid" style="max-height: 100px; object-fit: cover;">
+                                            </div>` :
+                                            `<div class="h-100 d-flex flex-column align-items-center justify-content-center p-2">
+                                                <span class="mb-1" style="color: #6c757d;">
+                                                    <i data-feather="${fileIcon}" style="width: 24px; height: 24px;"></i>
+                                                </span>
+                                                <div class="small text-center text-truncate w-100" style="font-size: 0.7rem; color: #6c757d;">
+                                                    ${file.file_name.length > 15 ? file.file_name.substring(0, 15) + '...' : file.file_name}
+                                                </div>
+                                            </div>`
+                                        }
+                                    </div>
+                                </a>
+                            `;
+
+                        $('#custom-department-files').append(fileCard);
+                    });
+
+                    // Reinitialize Feather icons
+                    if (typeof feather !== 'undefined') {
+                        feather.replace();
+                    }
+                } else {
+                    // Hide the section if no custom files
+                    $('#custom-department-files-section').hide();
+                }
+            },
+            error: function(error) {
+                console.error('Error loading custom department files:', error);
+                $('#custom-department-files-section').hide();
             }
         });
     }

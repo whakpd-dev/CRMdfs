@@ -381,6 +381,51 @@ class TaskController extends Controller
     }
 
     /**
+     * Get custom department files associated with a task
+     *
+     * @param Task $task
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getCustomDepartmentFiles(Task $task)
+    {
+        try {
+            $files = $task->getMedia('custom_department_files');
+            $fileData = [];
+
+            foreach ($files as $file) {
+                $fileData[] = [
+                    'id' => $file->id,
+                    'file_name' => $file->file_name,
+                    'mime_type' => $file->mime_type,
+                    'size' => $file->size,
+                    'url' => $file->getUrl(),
+                ];
+            }
+
+            // Get the custom uploader label from the first department that has it enabled
+            $label = null;
+            $department = $task->departments()
+                ->where('custom_uploader_enabled', true)
+                ->first();
+            
+            if ($department) {
+                $label = $department->custom_uploader_label ?? 'Дополнительные файлы';
+            }
+
+            return response()->json([
+                'success' => true,
+                'files' => $fileData,
+                'label' => $label
+            ]);
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ошибка при загрузке файлов: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
      * Get users from the same department as the current responsible user
      */
     public function getDepartmentUsers(Task $task)

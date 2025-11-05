@@ -59,6 +59,13 @@ return [
             'visibility' => 'public',
         ],
 
+        'custom_department_files' => [
+            'driver' => 'local',
+            'root' => storage_path('app/public/custom_department_files'),
+            'url' => env('APP_URL') . '/storage/custom_department_files',
+            'visibility' => 'public',
+        ],
+
         'comment_attachments' => [
             'driver' => 'local',
             'root' => storage_path('app/public/comment_attachments'),

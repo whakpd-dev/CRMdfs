@@ -107,6 +107,9 @@ class Task extends Model implements HasMedia
     {
         $this->addMediaCollection('tasks')
             ->useDisk('tasks');
+        
+        $this->addMediaCollection('custom_department_files')
+            ->useDisk('custom_department_files');
     }
 
     public function schedule()

@@ -67,6 +67,14 @@
                                 </div>
                             </div>
 
+                            <!-- Custom Department Files Section -->
+                            <div class="mb-4" id="custom-department-files-section" style="display: none;">
+                                <h6 class="text-muted font-weight-bold mb-3" id="custom-department-files-label">Дополнительные файлы</h6>
+                                <div id="custom-department-files" class="d-flex flex-wrap gap-3 my-3">
+                                    <!-- Custom department files will be loaded here dynamically -->
+                                </div>
+                            </div>
+
                             <!-- Subtasks Section -->
                             <div class="mb-4">
                                 <h6 class="text-muted mb-3">Подзадачи</h6>

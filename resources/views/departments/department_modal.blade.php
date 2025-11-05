@@ -25,6 +25,26 @@
                                 class="department-form-input form-control" value="{{ old('name') }}"
                                 form="department_create_form">
                         </div>
+
+                        <div class="col-md-12 mb-3">
+                            <div class="form-check row ml-2">
+                                <label class="form-check-label d-inline-block">
+                                    <input type="checkbox" name="custom_uploader_enabled" id="custom_uploader_enabled" 
+                                        class="form-check-input department-form-input" value="1"
+                                        form="department_create_form">
+                                    Включить дополнительный загрузчик файлов
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-12 mb-2" id="custom_uploader_label_section" style="display: none;">
+                            <label for="custom_uploader_label">Текст для загрузчика файлов</label>
+                            <textarea name="custom_uploader_label" id="custom_uploader_label" rows="2"
+                                class="department-form-input form-control" 
+                                placeholder="Например: Загрузите фото дефектов"
+                                form="department_create_form">{{ old('custom_uploader_label') }}</textarea>
+                            <small class="form-text text-muted">Этот текст будет отображаться над загрузчиком файлов при создании/редактировании задач</small>
+                        </div>
                     </div>
 
                     <input type="hidden" name="parent_id" id="parent_id" class="department-form-input"

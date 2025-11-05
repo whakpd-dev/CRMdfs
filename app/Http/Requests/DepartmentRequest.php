@@ -24,6 +24,8 @@ class DepartmentRequest extends FormRequest
         return [
             'name' => 'required|string',
             'parent_id' => 'nullable|exists:departments,id',
+            'custom_uploader_enabled' => 'nullable|boolean',
+            'custom_uploader_label' => 'nullable|string|max:500',
         ];
     }
 }

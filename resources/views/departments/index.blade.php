@@ -71,6 +71,11 @@
             $('.department-form-input#submit').text("Добавить");
             $('.modal-title').text("Добавить доску задач");
 
+            // Reset custom uploader fields
+            $('#custom_uploader_enabled').prop('checked', false);
+            $('#custom_uploader_label').val('');
+            $('#custom_uploader_label_section').hide();
+
             $('#departments-modal').modal('show');
         });
 
@@ -86,6 +91,33 @@
             $('#department_edit_form').attr('action', url);
             $('.department-form-input#submit').text("Изменить");
             $('.modal-title').text("Изменить доску задач" + "#" + departmentId);
+
+            // Load department data via AJAX to get custom uploader settings
+            $.ajax({
+                url: `${baseUrl}/departments/${departmentId}`,
+                method: 'GET',
+                success: function(response) {
+                    if (response.success && response.data.department) {
+                        const dept = response.data.department;
+                        $('#custom_uploader_enabled').prop('checked', dept.custom_uploader_enabled || false);
+                        $('#custom_uploader_label').val(dept.custom_uploader_label || '');
+                        
+                        // Show/hide label section based on enabled state
+                        if (dept.custom_uploader_enabled) {
+                            $('#custom_uploader_label_section').show();
+                        } else {
+                            $('#custom_uploader_label_section').hide();
+                        }
+                    }
+                },
+                error: function() {
+                    // If error, just reset fields
+                    $('#custom_uploader_enabled').prop('checked', false);
+                    $('#custom_uploader_label').val('');
+                    $('#custom_uploader_label_section').hide();
+                }
+            });
+
             $('#departments-modal').modal('show');
         });
 
@@ -305,5 +337,14 @@
             $('#departmentDetailsError').show();
             $('#departmentDetailsContent').hide();
         }
+
+        // Toggle custom uploader label section visibility
+        $('#custom_uploader_enabled').on('change', function() {
+            if ($(this).is(':checked')) {
+                $('#custom_uploader_label_section').slideDown();
+            } else {
+                $('#custom_uploader_label_section').slideUp();
+            }
+        });
     </script>
 @endpush

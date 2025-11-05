@@ -3,7 +3,8 @@
  * Handles immediate file upload with individual progress tracking
  */
 
-class DropzoneUploadHandler {
+if (typeof DropzoneUploadHandler === 'undefined') {
+    window.DropzoneUploadHandler = class DropzoneUploadHandler {
     constructor(elementId, options = {}) {
         this.elementId = elementId;
         this.options = {
@@ -13,6 +14,7 @@ class DropzoneUploadHandler {
             maxFiles: options.maxFiles || null, // null = no limit
             acceptedFiles: options.acceptedFiles || null, // null = all files
             existingFiles: options.existingFiles || [],
+            fieldName: options.fieldName || 'uploaded_file_ids', // Custom field name for hidden inputs
             onSuccess: options.onSuccess || null,
             onError: options.onError || null,
             ...options
@@ -187,7 +189,7 @@ class DropzoneUploadHandler {
         allFileIds.forEach(fileId => {
             const input = document.createElement('input');
             input.type = 'hidden';
-            input.name = 'uploaded_file_ids[]';
+            input.name = `${this.options.fieldName}[]`;
             input.value = fileId;
             container.appendChild(input);
         });
@@ -259,7 +261,5 @@ class DropzoneUploadHandler {
         this.existingFileIds = [];
         this.updateHiddenInputs();
     }
+    };
 }
-
-// Make it globally accessible
-window.DropzoneUploadHandler = DropzoneUploadHandler;

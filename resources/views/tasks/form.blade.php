@@ -137,6 +137,21 @@
                                     'acceptedFiles' => null, // All file types
                                 ])
 
+                                {{-- Custom Department File Uploader (conditionally shown) --}}
+                                <div id="custom_department_uploader_section" style="display: none;">
+                                    @include('form-inputs.dropzone-upload', [
+                                        'inputName' => 'custom_department_files',
+                                        'label' => '<span id="custom_uploader_label_text">Дополнительные файлы</span>',
+                                        'required' => true,
+                                        'multiple' => true,
+                                        'inputId' => 'custom_department_files_dropzone',
+                                        'files' => isset($task) ? $task->getMedia('custom_department_files') : [],
+                                        'maxFileSize' => null,
+                                        'maxFiles' => null,
+                                        'acceptedFiles' => null,
+                                    ])
+                                </div>
+
                                 @include('tasks.form.subtasks')
                             </div>
 
@@ -544,6 +559,37 @@
                 window.__updateScheduleSections();
             }
 
+            // Function to check and update custom uploader visibility
+            function updateCustomUploaderVisibility() {
+                const departmentIds = $('#departments').val();
+
+                if (!departmentIds || departmentIds.length === 0) {
+                    $('#custom_department_uploader_section').hide();
+                    return;
+                }
+
+                // Check if any selected department has custom uploader enabled
+                $.ajax({
+                    url: '{{ route('departments.custom-uploader-settings') }}',
+                    type: 'GET',
+                    data: {
+                        department_ids: departmentIds
+                    },
+                    success: function(response) {
+                        if (response.enabled) {
+                            // Show custom uploader with the label from the department
+                            $('#custom_uploader_label_text').html(response.label || 'Дополнительные файлы');
+                            $('#custom_department_uploader_section').slideDown();
+                        } else {
+                            $('#custom_department_uploader_section').slideUp();
+                        }
+                    },
+                    error: function() {
+                        $('#custom_department_uploader_section').hide();
+                    }
+                });
+            }
+
             // Function to update user selects based on selected departments
             function updateUserSelects() {
                 const departmentIds = $('#departments').val();
@@ -617,12 +663,57 @@
             }
 
             // Attach change event to departments select
-            $('#departments').on('change', updateUserSelects);
+            $('#departments').on('change', function() {
+                updateUserSelects();
+                updateCustomUploaderVisibility();
+            });
 
             // Initial update if departments are pre-selected
             if ($('#departments').val() && $('#departments').val().length > 0) {
                 updateUserSelects();
+                updateCustomUploaderVisibility();
             }
+
+            // Form validation before submission
+            $('form').on('submit', function(e) {
+                // Debug: Log all form data
+                const formData = new FormData(this);
+                console.log('Form submission - All fields:');
+                for (let [key, value] of formData.entries()) {
+                    if (key.includes('file') || key.includes('uploaded')) {
+                        console.log(key + ':', value);
+                    }
+                }
+                
+                // Check if custom uploader section is visible
+                if ($('#custom_department_uploader_section').is(':visible')) {
+                    // Get the dropzone handler for custom files
+                    const dropzoneHandler = window['dropzoneHandler_custom_department_files_dropzone'];
+                    
+                    // Count uploaded files (new files in dropzone)
+                    let newFilesCount = 0;
+                    if (dropzoneHandler && dropzoneHandler.dropzone) {
+                        newFilesCount = dropzoneHandler.dropzone.getAcceptedFiles().length;
+                    }
+                    
+                    // Count existing files (for edit mode)
+                    const existingFilesCount = $('#custom_department_uploader_section .existing-file-item').length;
+                    
+                    const totalFiles = newFilesCount + existingFilesCount;
+                    
+                    console.log('Custom uploader validation:', {
+                        newFilesCount,
+                        existingFilesCount,
+                        totalFiles
+                    });
+                    
+                    if (totalFiles === 0) {
+                        e.preventDefault();
+                        alert('Загрузите необходимые файлы');
+                        return false;
+                    }
+                }
+            });
         });
     </script>
 @endpush

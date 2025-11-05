@@ -88,8 +88,17 @@ class EloquentTaskRepository implements TaskRepository
 
         // Handle both old files array and new uploaded_file_ids
         $files = $data['files'] ?? [];
-        $uploadedFileIds = $data['uploaded_file_ids'] ?? [];
-        unset($data['files'], $data['uploaded_file_ids']);
+        $uploadedFileIds = $data['uploaded_file_ids'] ?? $data['task_files_ids'] ?? [];
+        $customDepartmentFileIds = $data['custom_department_files_ids'] ?? [];
+        
+        // Debug logging
+        Log::info('EloquentTaskRepository@store - File IDs', [
+            'uploaded_file_ids' => $data['uploaded_file_ids'] ?? null,
+            'task_files_ids' => $data['task_files_ids'] ?? null,
+            'custom_department_files_ids' => $customDepartmentFileIds
+        ]);
+        
+        unset($data['files'], $data['uploaded_file_ids'], $data['task_files_ids'], $data['custom_department_files_ids']);
 
         $departments = $data['departments'] ?? [];
         unset($data['departments']);
@@ -144,6 +153,11 @@ class EloquentTaskRepository implements TaskRepository
             // Finalize pending file uploads
             if (!empty($uploadedFileIds)) {
                 app(FileUploadService::class)->finalizeFiles($uploadedFileIds, $task, 'tasks');
+            }
+
+            // Finalize custom department file uploads
+            if (!empty($customDepartmentFileIds)) {
+                app(FileUploadService::class)->finalizeFiles($customDepartmentFileIds, $task, 'custom_department_files');
             }
 
             if (!empty($departments)) {
@@ -221,8 +235,18 @@ class EloquentTaskRepository implements TaskRepository
 
         // Handle both old files array and new uploaded_file_ids
         $files = $data['files'] ?? [];
-        $uploadedFileIds = $data['uploaded_file_ids'] ?? [];
-        unset($data['files'], $data['uploaded_file_ids']);
+        $uploadedFileIds = $data['uploaded_file_ids'] ?? $data['task_files_ids'] ?? [];
+        $customDepartmentFileIds = $data['custom_department_files_ids'] ?? [];
+        
+        // Debug logging
+        Log::info('EloquentTaskRepository@update - File IDs', [
+            'task_id' => $task->id,
+            'uploaded_file_ids' => $data['uploaded_file_ids'] ?? null,
+            'task_files_ids' => $data['task_files_ids'] ?? null,
+            'custom_department_files_ids' => $customDepartmentFileIds
+        ]);
+        
+        unset($data['files'], $data['uploaded_file_ids'], $data['task_files_ids'], $data['custom_department_files_ids']);
 
         $departments = $data['departments'] ?? [];
         unset($data['departments']);
@@ -267,7 +291,15 @@ class EloquentTaskRepository implements TaskRepository
 
         // Finalize pending file uploads
         if (!empty($uploadedFileIds)) {
+            Log::info('Finalizing regular task files', ['ids' => $uploadedFileIds]);
             app(FileUploadService::class)->finalizeFiles($uploadedFileIds, $task, 'tasks');
+        }
+
+        // Finalize custom department file uploads
+        if (!empty($customDepartmentFileIds)) {
+            Log::info('Finalizing custom department files', ['ids' => $customDepartmentFileIds, 'task_id' => $task->id]);
+            app(FileUploadService::class)->finalizeFiles($customDepartmentFileIds, $task, 'custom_department_files');
+            Log::info('Custom department files finalized', ['count' => $task->getMedia('custom_department_files')->count()]);
         }
 
         if (!empty($departments)) {

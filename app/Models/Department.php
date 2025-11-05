@@ -16,6 +16,8 @@ class Department extends Model
         'order',
         'root',
         'leaf',
+        'custom_uploader_enabled',
+        'custom_uploader_label',
     ];
 
     public function scopeOrdered($q)
