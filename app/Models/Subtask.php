@@ -11,6 +11,7 @@ class Subtask extends Model
         'title',
         'task_id',
         'is_completed',
+        'requires_media_confirmation',
     ];
 
     public function task()

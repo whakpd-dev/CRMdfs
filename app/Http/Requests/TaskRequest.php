@@ -38,6 +38,17 @@ class TaskRequest extends FormRequest
             $this->merge(['needs_review' => false]);
         }
 
+        // Handle subtask requires_media_confirmation checkboxes
+        if ($this->has('subtasks')) {
+            $subtasks = $this->input('subtasks', []);
+            foreach ($subtasks as $index => $subtask) {
+                if (!isset($subtask['requires_media_confirmation'])) {
+                    $subtasks[$index]['requires_media_confirmation'] = false;
+                }
+            }
+            $this->merge(['subtasks' => $subtasks]);
+        }
+
         if (!$this->isMethod('PUT') && !$this->isMethod('PATCH')) {
             $this->merge(['user_id' => auth()->id()]);
             $this->merge(['status' => 'created']);
@@ -93,6 +104,7 @@ class TaskRequest extends FormRequest
             'custom_department_files_ids.*' => 'nullable|integer|exists:pending_file_uploads,id',
             'subtasks' => 'nullable|array',
             'subtasks.*.title' => 'required|string|min:1',
+            'subtasks.*.requires_media_confirmation' => 'nullable|boolean',
             // Scheduling fields
             'mode' => 'nullable|in:every_n_days,on_specific_dates,on_month_days',
             'cycle' => 'nullable|integer',

@@ -19,7 +19,7 @@
         return $html;
     };
 
-    $subtasks = old('subtasks', isset($task) ? $task->subtasks->map(fn($s) => ['title' => $s->title])->toArray() : []);
+    $subtasks = old('subtasks', isset($task) ? $task->subtasks->map(fn($s) => ['title' => $s->title, 'requires_media_confirmation' => $s->requires_media_confirmation])->toArray() : []);
     if (is_array($subtasks)) {
         foreach ($subtasks as $k => $s) {
             if (is_array($s) && array_key_exists('title', $s)) {
@@ -93,6 +93,14 @@
                 <textarea name="subtasks[{{ $i }}][title]" class="subtask-textarea tinymce2" rows="8"
                     placeholder="Название подзадачи">{{ $subtask['title'] ?? '' }}</textarea>
                 <button type="button" class="remove-subtask" title="Удалить подзадачу">&times;</button>
+            </div>
+            <div class="d-flex align-items-center ml-2 mt-2">
+                <label class="mb-0 mr-3">Требует медиа подтверждения</label>
+                <div class="custom-control custom-switch">
+                    <input type="checkbox" name="subtasks[{{ $i }}][requires_media_confirmation]" class="custom-control-input" id="subtask-toggle-{{ $i }}" value="1"
+                        {{ old("subtasks.{$i}.requires_media_confirmation", $subtask['requires_media_confirmation'] ?? false) ? 'checked' : '' }}>
+                    <label class="custom-control-label" for="subtask-toggle-{{ $i }}"></label>
+                </div>
             </div>
             <span class="subtask-error" style="display: none;">Введите текст подзадачи</span>
         </div>
@@ -232,6 +240,13 @@
                 <div class="d-flex">
                     <textarea name="subtasks[${subtaskIndex}][title]" class="subtask-textarea tinymce2" rows="8" placeholder="Название подзадачи"></textarea>
                     <button type="button" class="remove-subtask" title="Удалить подзадачу">&times;</button>
+                </div>
+                <div class="d-flex align-items-center ml-2 mt-2">
+                    <label class="mb-0 mr-3">Требует медиа подтверждения</label>
+                    <div class="custom-control custom-switch">
+                        <input type="checkbox" name="subtasks[${subtaskIndex}][requires_media_confirmation]" class="custom-control-input" id="subtask-toggle-${subtaskIndex}" value="1">
+                        <label class="custom-control-label" for="subtask-toggle-${subtaskIndex}"></label>
+                    </div>
                 </div>
                 <span class="subtask-error" style="display: none;">Введите текст подзадачи</span>
             `;

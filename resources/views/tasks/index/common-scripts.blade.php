@@ -279,16 +279,20 @@
                         return `
                             <div class="subtask-item mb-3" style="border-radius: 10px; padding: 8px 12px; background: #00AAFF1A; box-shadow: 0px 1px 5px 0px #3C3A3A40;">
                                 <div class="d-flex justify-content-between align-items-start">
-                                    <div class="form-check ml-2 my-0">
-                                        <label class="form-check-label ml-0 d-inline-block" style="position: relative; padding-left: 30px; cursor: pointer;">
-                                            <input type="checkbox" class="subtask-checkbox" 
-                                                   data-subtask-id="${subtask.id}" 
-                                                   ${subtask.is_completed ? 'checked' : ''}
-                                                   style="position: absolute; opacity: 0;">
-                                            <span style="position: absolute; top: 2px; left: 0; height: 20px; width: 20px; background-color: #fff; border: 1px solid #ddd; border-radius: 3px;"></span>
-                                            <span style="position: absolute; top: 5px; left: 7px; width: 6px; height: 12px; border: solid #00AAFF; border-width: 0 2px 2px 0; transform: rotate(45deg); display: ${subtask.is_completed ? 'block' : 'none'};"></span>
-                                            ${subtask.title}
-                                        </label>
+                                    <div class="d-flex align-items-center">
+                                        <div class="form-check ml-2 my-0">
+                                            <label class="form-check-label ml-0 d-inline-block" style="position: relative; padding-left: 30px; cursor: pointer;">
+                                                <input type="checkbox" class="subtask-checkbox" 
+                                                       data-subtask-id="${subtask.id}" 
+                                                       data-requires-media="${subtask.requires_media_confirmation ? '1' : '0'}"
+                                                       ${subtask.is_completed ? 'checked' : ''}
+                                                       style="position: absolute; opacity: 0;">
+                                                <span style="position: absolute; top: 2px; left: 0; height: 20px; width: 20px; background-color: #fff; border: 1px solid #ddd; border-radius: 3px;"></span>
+                                                <span style="position: absolute; top: 5px; left: 7px; width: 6px; height: 12px; border: solid #00AAFF; border-width: 0 2px 2px 0; transform: rotate(45deg); display: ${subtask.is_completed ? 'block' : 'none'};"></span>
+                                                ${subtask.title}
+                                            </label>
+                                        </div>
+                                        ${subtask.requires_media_confirmation ? '<span class="badge badge-warning ml-2" style="font-size: 0.7rem;">Требует медиа</span>' : ''}
                                     </div>
                                     <button class="btn btn-sm btn-icon subtask-comment-toggle" data-subtask-id="${subtask.id}">
                                         <i data-feather="message-square" class="icon-sm text-muted"></i>

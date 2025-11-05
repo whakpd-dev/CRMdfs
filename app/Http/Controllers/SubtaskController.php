@@ -23,6 +23,21 @@ class SubtaskController extends Controller
                 'is_completed' => 'required|boolean',
             ]);
 
+            // Check if subtask requires media confirmation and user is trying to complete it
+            if ($request->is_completed && $subtask->requires_media_confirmation) {
+                // Check if subtask has any comments with media attachments
+                $hasMediaInComments = $subtask->comments()
+                    ->whereHas('media')
+                    ->exists();
+
+                if (!$hasMediaInComments) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Прикрепите медиафайлы'
+                    ], 422);
+                }
+            }
+
             $subtask->update([
                 'is_completed' => $request->is_completed,
             ]);

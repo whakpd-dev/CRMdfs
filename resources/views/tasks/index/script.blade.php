@@ -611,8 +611,9 @@
             const subtaskId = $(this).data('subtask-id');
             const isCompleted = $(this).is(':checked');
             const checkmarkSpan = $(this).siblings('span:last-of-type');
+            const checkbox = $(this);
 
-            // Update the checkmark visibility
+            // Update the checkmark visibility immediately for better UX
             checkmarkSpan.css('display', isCompleted ? 'block' : 'none');
 
             if (subtaskId) {
@@ -627,14 +628,27 @@
                         _method: 'PATCH'
                     },
                     success: function(response) {
-                        // Success handling if needed
+                        console.log('Subtask updated successfully:', response);
+                        // Keep checkbox in the new state
                     },
                     error: function(error) {
+                        console.error('Error updating subtask:', error);
+                        console.log('Error response:', error.responseJSON);
+                        
                         // Revert checkbox state if update failed
-                        $(this).prop('checked', !isCompleted);
+                        checkbox.prop('checked', !isCompleted);
                         checkmarkSpan.css('display', !isCompleted ? 'block' : 'none');
-                        console.error('Error updating subtask status:', error);
-                    }.bind(this)
+                        
+                        // Show SweetAlert2 notification for validation errors
+                        const errorMessage = error.responseJSON?.message || error.message || 'Ошибка при обновлении подзадачи';
+                        
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Внимание',
+                            text: errorMessage,
+                            confirmButtonText: 'OK'
+                        });
+                    }
                 });
             }
         });
