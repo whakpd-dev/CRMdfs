@@ -102,6 +102,9 @@ class DepartmentController extends Controller
         $data['leaf'] = true;
         $data['root'] = !isset($data['parent_id']);
         $data['order'] = (Department::whereParentId($data['parent_id'])->max('order') ?? 0) + 1;
+        
+        // Explicitly handle checkbox - set to false if not present in request
+        $data['custom_uploader_enabled'] = $request->has('custom_uploader_enabled');
 
         $department = Department::create($data);
 
@@ -119,6 +122,9 @@ class DepartmentController extends Controller
         $data = $request->validated();
 
         unset($data['parent_id']);
+
+        // Explicitly handle checkbox - set to false if not present in request
+        $data['custom_uploader_enabled'] = $request->has('custom_uploader_enabled');
 
         $department->update($data);
 
