@@ -303,6 +303,12 @@
                                         <h6 class="text-muted mb-3">Комментарии к подзадаче</h6>
                                         <div class="subtask-comments-container mb-3">
                                             <!-- Subtask comments will be loaded here -->
+                                            <div class="subtask-comments-loading text-center py-2">
+                                                <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                                    <span class="sr-only">Загрузка...</span>
+                                                </div>
+                                                <p class="text-muted mt-2 mb-0 small">Загрузка комментариев...</p>
+                                            </div>
                                         </div>
                                         <div class="subtask-comment-form d-none">
                                             <div class="form-group position-relative">
@@ -524,12 +530,22 @@
 
     // Function to load subtask comments
     function loadSubtaskComments(subtaskId) {
+        const container = $(`#subtask-comments-${subtaskId} .subtask-comments-container`);
+        
+        // Show loading state immediately
+        container.html(`
+            <div class="subtask-comments-loading text-center py-2">
+                <div class="spinner-border spinner-border-sm text-primary" role="status">
+                    <span class="sr-only">Загрузка...</span>
+                </div>
+                <p class="text-muted mt-2 mb-0 small">Загрузка комментариев...</p>
+            </div>
+        `);
+
         $.ajax({
             url: '{{ route('comments.subtask', ':subtaskId') }}'.replace(':subtaskId', subtaskId),
             method: 'GET',
             success: function(response) {
-                const container = $(
-                    `#subtask-comments-${subtaskId} .subtask-comments-container`);
                 if (response.success && response.comments.length > 0) {
                     const commentsHtml = response.comments.map(comment => {
                         // Get media attachments for this comment
@@ -621,9 +637,23 @@
             },
             error: function(error) {
                 console.error('Error loading subtask comments:', error);
-                const container = $(
-                    `#subtask-comments-${subtaskId} .subtask-comments-container`);
-                container.html('<p class="text-danger">Ошибка при загрузке комментариев</p>');
+                container.html(`
+                    <div class="subtask-comments-error text-center py-2">
+                        <p class="text-danger mb-2 small">
+                            <i data-feather="alert-circle" class="icon-sm"></i>
+                            Ошибка при загрузке комментариев
+                        </p>
+                        <button class="btn btn-sm btn-outline-primary btn-sm" onclick="loadSubtaskComments(${subtaskId})">
+                            <i data-feather="refresh-cw" class="icon-sm"></i>
+                            Повторить
+                        </button>
+                    </div>
+                `);
+                
+                // Initialize Feather icons for error state
+                if (typeof feather !== 'undefined') {
+                    feather.replace();
+                }
             }
         });
     }

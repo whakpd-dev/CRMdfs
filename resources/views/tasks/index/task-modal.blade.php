@@ -160,6 +160,12 @@
                                 <h6 class="text-muted mb-3">Комментарии к задаче</h6>
                                 <div id="task-comments-container" class="mb-3">
                                     <!-- Task comments will be loaded here -->
+                                    <div class="task-comments-loading text-center py-3">
+                                        <div class="spinner-border spinner-border-sm text-primary" role="status">
+                                            <span class="sr-only">Загрузка...</span>
+                                        </div>
+                                        <p class="text-muted mt-2 mb-0">Загрузка комментариев...</p>
+                                    </div>
                                 </div>
                                 <div class="form-group position-relative">
                                     <textarea class="form-control tinymce2" id="task-comment-input" rows="3"

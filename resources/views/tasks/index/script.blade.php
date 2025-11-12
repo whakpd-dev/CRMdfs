@@ -492,6 +492,16 @@
 
         // Function to load task comments
         function loadTaskComments(taskId) {
+            // Show loading state immediately
+            $('#task-comments-container').html(`
+                <div class="task-comments-loading text-center py-3">
+                    <div class="spinner-border spinner-border-sm text-primary" role="status">
+                        <span class="sr-only">Загрузка...</span>
+                    </div>
+                    <p class="text-muted mt-2 mb-0">Загрузка комментариев...</p>
+                </div>
+            `);
+
             $.ajax({
                 url: '{{ route('comments.task', ':taskId') }}'.replace(':taskId', taskId),
                 method: 'GET',
@@ -588,8 +598,23 @@
                 },
                 error: function(error) {
                     console.error('Error loading task comments:', error);
-                    $('#task-comments-container').html(
-                        '<p class="text-danger">Ошибка при загрузке комментариев</p>');
+                    $('#task-comments-container').html(`
+                        <div class="task-comments-error text-center py-3">
+                            <p class="text-danger mb-2">
+                                <i data-feather="alert-circle" class="icon-sm"></i>
+                                Ошибка при загрузке комментариев
+                            </p>
+                            <button class="btn btn-sm btn-outline-primary" onclick="loadTaskComments(${taskId})">
+                                <i data-feather="refresh-cw" class="icon-sm"></i>
+                                Повторить попытку
+                            </button>
+                        </div>
+                    `);
+                    
+                    // Initialize Feather icons for error state
+                    if (typeof feather !== 'undefined') {
+                        feather.replace();
+                    }
                 }
             });
         }
