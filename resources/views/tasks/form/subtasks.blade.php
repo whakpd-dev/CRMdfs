@@ -19,7 +19,11 @@
         return $html;
     };
 
-    $subtasks = old('subtasks', isset($task) ? $task->subtasks->map(fn($s) => ['title' => $s->title, 'requires_media_confirmation' => $s->requires_media_confirmation])->toArray() : []);
+    $subtasks = old('subtasks', isset($task) ? $task->subtasks->map(fn($s) => [
+        'id' => $s->id,
+        'title' => $s->title,
+        'requires_media_confirmation' => $s->requires_media_confirmation
+    ])->toArray() : []);
     if (is_array($subtasks)) {
         foreach ($subtasks as $k => $s) {
             if (is_array($s) && array_key_exists('title', $s)) {
@@ -89,6 +93,9 @@
 <div id="subtasks-list">
     @foreach ($subtasks as $i => $subtask)
         <div class="subtask-item mb-3">
+            @if(isset($subtask['id']))
+                <input type="hidden" name="subtasks[{{ $i }}][id]" value="{{ $subtask['id'] }}">
+            @endif
             <div class="d-flex">
                 <textarea name="subtasks[{{ $i }}][title]" class="subtask-textarea tinymce2" rows="8"
                     placeholder="Название подзадачи">{{ $subtask['title'] ?? '' }}</textarea>

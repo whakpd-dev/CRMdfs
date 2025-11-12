@@ -103,6 +103,7 @@ class TaskRequest extends FormRequest
             'custom_department_files_ids' => 'nullable|array',
             'custom_department_files_ids.*' => 'nullable|integer|exists:pending_file_uploads,id',
             'subtasks' => 'nullable|array',
+            'subtasks.*.id' => 'nullable|integer|exists:subtasks,id',
             'subtasks.*.title' => 'required|string|min:1',
             'subtasks.*.requires_media_confirmation' => 'nullable|boolean',
             // Scheduling fields
@@ -141,6 +142,24 @@ class TaskRequest extends FormRequest
     public function withValidator($validator)
     {
         $validator->after(function ($validator) {
+            // Validate subtask IDs belong to the task being edited
+            if (($this->isMethod('PUT') || $this->isMethod('PATCH')) && $this->has('subtasks')) {
+                $task = $this->route('task');
+                if ($task) {
+                    $taskSubtaskIds = $task->subtasks()->pluck('id')->toArray();
+                    $subtasks = $this->input('subtasks', []);
+                    
+                    foreach ($subtasks as $index => $subtask) {
+                        if (isset($subtask['id']) && !in_array($subtask['id'], $taskSubtaskIds)) {
+                            $validator->errors()->add(
+                                "subtasks.{$index}.id",
+                                'Подзадача не принадлежит этой задаче'
+                            );
+                        }
+                    }
+                }
+            }
+            
             // Check if custom department files are required
             $departmentIds = $this->input('departments', []);
 

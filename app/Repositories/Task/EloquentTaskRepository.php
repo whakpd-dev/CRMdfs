@@ -310,12 +310,49 @@ class EloquentTaskRepository implements TaskRepository
         $task->observers()->sync($observers);
 
         if (!empty($subtasks)) {
-            $task->subtasks()->delete();
-            foreach ($subtasks as $subtask) {
-                if ($subtask['title']) {
-                    $task->subtasks()->create($subtask);
+            // Smart sync: update existing, create new, delete removed
+            $submittedIds = [];
+            
+            foreach ($subtasks as $subtaskData) {
+                // Skip empty subtasks
+                if (empty($subtaskData['title'])) {
+                    continue;
+                }
+                
+                if (!empty($subtaskData['id'])) {
+                    // Existing subtask - update it
+                    $existingSubtask = $task->subtasks()->find($subtaskData['id']);
+                    
+                    if ($existingSubtask) {
+                        // Update only the fields that can change
+                        $existingSubtask->update([
+                            'title' => $subtaskData['title'],
+                            'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
+                        ]);
+                        
+                        $submittedIds[] = $existingSubtask->id;
+                    }
+                } else {
+                    // New subtask - create it
+                    $newSubtask = $task->subtasks()->create([
+                        'title' => $subtaskData['title'],
+                        'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
+                    ]);
+                    
+                    $submittedIds[] = $newSubtask->id;
                 }
             }
+            
+            // Delete subtasks that were removed from the form
+            if (!empty($submittedIds)) {
+                $task->subtasks()->whereNotIn('id', $submittedIds)->delete();
+            } else {
+                // If no subtasks submitted, delete all
+                $task->subtasks()->delete();
+            }
+        } else {
+            // If subtasks array is empty, delete all existing subtasks
+            $task->subtasks()->delete();
         }
 
         // Upsert or delete schedule
