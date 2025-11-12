@@ -8,7 +8,21 @@ if (!function_exists('customAsset')) {
      */
     function customAsset($path)
     {
-        return env('APP_URL') . '/' . ltrim($path, '/');
+        $url = env('APP_URL') . '/' . ltrim($path, '/');
+
+        // Add version parameter for JS and CSS files to help with cache busting
+        $extension = pathinfo($path, PATHINFO_EXTENSION);
+        if (in_array($extension, ['js', 'css'])) {
+            // Check if file exists in public directory
+            $filePath = public_path(ltrim($path, '/'));
+            if (file_exists($filePath)) {
+                // Use file modification time as version parameter
+                $timestamp = filemtime($filePath);
+                $url .= '?v=' . $timestamp;
+            }
+        }
+
+        return $url;
     }
 }
 
