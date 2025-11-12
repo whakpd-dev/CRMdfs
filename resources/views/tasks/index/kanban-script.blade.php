@@ -220,8 +220,9 @@
                             evt.item.setAttribute('data-status', newStatus);
                         },
                         function(error) {
-                            // Error callback
-                            showNotification('Ошибка при обновлении статуса', 'danger');
+                            // Error callback - extract message from backend response
+                            const errorMessage = error.responseJSON?.message || error.message || 'Ошибка при обновлении статуса';
+                            showNotification(errorMessage, 'danger');
                             if (!isInitializingFilters) {
                                 debouncedLoadTasks();
                             }

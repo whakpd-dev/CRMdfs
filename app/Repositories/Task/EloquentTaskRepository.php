@@ -640,6 +640,17 @@ class EloquentTaskRepository implements TaskRepository
                 }
             }
 
+            // Check if all subtasks are completed when trying to move to testing
+            if ($status === 'testing') {
+                $incompleteSubtasks = $task->subtasks()->where('is_completed', false)->count();
+                if ($incompleteSubtasks > 0) {
+                    return [
+                        'success' => false,
+                        'message' => 'Завершите все подзадачи перед отправкой на проверку'
+                    ];
+                }
+            }
+
             $previousStatus = $task->status;
 
             // Update task status
