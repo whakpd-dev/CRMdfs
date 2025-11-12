@@ -25,12 +25,25 @@ class SubtaskController extends Controller
 
             // Check if subtask requires media confirmation and user is trying to complete it
             if ($request->is_completed && $subtask->requires_media_confirmation) {
-                // Check if subtask has any comments with media attachments
-                $hasMediaInComments = $subtask->comments()
+                // Check if subtask has any comments with media attachments (file uploads)
+                $hasMediaAttachments = $subtask->comments()
                     ->whereHas('media')
                     ->exists();
 
-                if (!$hasMediaInComments) {
+                // Check if subtask has any comments with embedded images (TinyMCE uploads)
+                $hasEmbeddedImages = false;
+                if (!$hasMediaAttachments) {
+                    $comments = $subtask->comments()->get();
+                    foreach ($comments as $comment) {
+                        // Check if comment content contains <img> tags
+                        if (preg_match('/<img[^>]+src=["\']([^"\']+)["\'][^>]*>/i', $comment->content)) {
+                            $hasEmbeddedImages = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!$hasMediaAttachments && !$hasEmbeddedImages) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Прикрепите медиафайлы'
