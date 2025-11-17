@@ -53,7 +53,7 @@ class RecurrenceService
                         // Store as UTC for consistency
                         $occurrenceUtc = Carbon::parse($runAtTz)->utc();
                         $occurrences[] = $occurrenceUtc;
-                        
+
                         if ($latestOnly) {
                             // continue collecting to get the last; will slice later
                         }
@@ -211,6 +211,7 @@ class RecurrenceService
                     $newTask->subtasks()->create([
                         'title' => $subtask->title,
                         'is_completed' => false,
+                        'requires_media_confirmation' => $subtask->requires_media_confirmation ?? false,
                     ]);
                 }
 
