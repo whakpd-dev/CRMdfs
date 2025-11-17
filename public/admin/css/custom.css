@@ -1010,6 +1010,7 @@ img.fit-to-container {
 .navbar {
     width: 100%;
     left: 0;
+    z-index: 991;
 }
 
 .sidebar-folded .page-wrapper .navbar {
