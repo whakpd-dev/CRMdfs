@@ -31005,6 +31005,8 @@ address p {
   width: 30px;
   height: 30px;
   border-radius: 50%;
+  object-fit: cover;
+  object-position: center;
 }
 
 .navbar .navbar-content .navbar-nav .nav-item.nav-profile .dropdown-menu {
@@ -31031,6 +31033,8 @@ address p {
   height: 80px;
   border-radius: 50%;
   padding: 3px;
+  object-fit: cover;
+  object-position: center;
 }
 
 .navbar .navbar-content .navbar-nav .nav-item.nav-profile .dropdown-menu .dropdown-header .info .name {
