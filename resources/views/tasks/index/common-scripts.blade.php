@@ -19,7 +19,8 @@
             // Check task comment attachment
             const taskMediaId = $('#task-comment-media-id').val();
             if (taskMediaId) {
-                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id', taskMediaId);
+                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id',
+                    taskMediaId);
                 $.ajax({
                     url: deleteUrl,
                     method: 'DELETE',
@@ -34,7 +35,8 @@
             $('[id^="subtask-comment-media-id-"]').each(function() {
                 const subtaskMediaId = $(this).val();
                 if (subtaskMediaId) {
-                    const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id', subtaskMediaId);
+                    const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(
+                        ':id', subtaskMediaId);
                     $.ajax({
                         url: deleteUrl,
                         method: 'DELETE',
@@ -270,7 +272,7 @@
 
                 // Load task files
                 loadTaskFiles(taskId);
-                
+
                 // Load custom department files
                 loadCustomDepartmentFiles(taskId);
 
@@ -458,15 +460,15 @@
                 if (response.files && response.files.length > 0) {
                     // Show the section
                     $('#custom-department-files-section').show();
-                    
+
                     // Update label if provided
                     if (response.label) {
                         $('#custom-department-files-label').text(response.label);
                     }
-                    
+
                     // Clear previous files
                     $('#custom-department-files').empty();
-                    
+
                     response.files.forEach(function(file) {
                         // Determine file type for icon
                         let fileIcon = 'file-text';
@@ -531,7 +533,7 @@
     // Function to load subtask comments
     function loadSubtaskComments(subtaskId) {
         const container = $(`#subtask-comments-${subtaskId} .subtask-comments-container`);
-        
+
         // Show loading state immediately
         container.html(`
             <div class="subtask-comments-loading text-center py-2">
@@ -548,6 +550,17 @@
             success: function(response) {
                 if (response.success && response.comments.length > 0) {
                     const commentsHtml = response.comments.map(comment => {
+                        // Handle null or deleted user
+                        const userId = comment.user?.id || null;
+                        const isUserDeleted = comment.user?.deleted_at !== null && comment.user
+                            ?.deleted_at !== undefined;
+                        const userName = comment.user ?
+                            (isUserDeleted ?
+                                `${comment.user.name} <small class="text-muted">(удалён)</small>` :
+                                comment.user.name) :
+                            'Удалённый пользователь';
+                        const isAuthor = userId === currentUserId;
+
                         // Get media attachments for this comment
                         let mediaHtml = '';
                         if (comment.mediaItems && comment.mediaItems.length > 0) {
@@ -555,7 +568,7 @@
                             comment.mediaItems.forEach(media => {
                                 // Show delete button only for comment author
                                 let deleteBtn = '';
-                                if (comment.user.id === currentUserId) {
+                                if (isAuthor) {
                                     deleteBtn = `<button class="btn btn-sm btn-link text-danger p-0 ml-2 delete-media-btn" 
                                         data-comment-id="${comment.id}" 
                                         data-media-id="${media.id}" 
@@ -563,7 +576,7 @@
                                         <i data-feather="x" class="icon-sm"></i>
                                     </button>`;
                                 }
-                                
+
                                 if (media.is_image) {
                                     mediaHtml += `
                                     <div class="mt-1 d-flex align-items-start">
@@ -595,7 +608,7 @@
 
                         // Show edit button only for comment author
                         let editButton = '';
-                        if (comment.user.id === currentUserId) {
+                        if (isAuthor) {
                             editButton =
                                 `<button class="btn btn-sm btn-link text-muted p-0 ml-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
                         }
@@ -604,7 +617,7 @@
                             <div class="comment-item mb-2 p-2" style="background-color: #f8f9fa; border-radius: 8px;" data-comment-id="${comment.id}">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div class="d-flex align-items-center">
-                                        <strong>${comment.user.name}</strong>
+                                        <strong>${userName}</strong>
                                         ${editButton}
                                     </div>
                                     <div class="d-flex flex-column align-items-end">
@@ -649,7 +662,7 @@
                         </button>
                     </div>
                 `);
-                
+
                 // Initialize Feather icons for error state
                 if (typeof feather !== 'undefined') {
                     feather.replace();
@@ -720,7 +733,9 @@
                     select.append('<option value="">Выберите пользователя...</option>');
 
                     response.users.forEach(user => {
-                        const displayName = `${user.name} ${user.surname || ''} ${user.position || ''}`.trim();
+                        const displayName =
+                            `${user.name} ${user.surname || ''} ${user.position || ''}`
+                            .trim();
                         select.append(`<option value="${user.id}">${displayName}</option>`);
                     });
 

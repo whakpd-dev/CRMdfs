@@ -11,13 +11,13 @@
         justify-content: center;
         border-radius: 8px;
     }
-    
+
     .progress-circle {
         position: relative;
         width: 50px;
         height: 50px;
     }
-    
+
     .progress-text {
         position: absolute;
         top: 50%;
@@ -363,7 +363,8 @@
                                 location.reload();
                             },
                             function(error) {
-                                const errorMessage = error.responseJSON?.message || error.message || 'Не удалось обновить статус задачи.';
+                                const errorMessage = error.responseJSON?.message || error
+                                    .message || 'Не удалось обновить статус задачи.';
                                 Swal.fire('Ошибка!', errorMessage, 'error');
                             }
                         );
@@ -423,7 +424,9 @@
                                     location.reload();
                                 },
                                 function(error) {
-                                    const errorMessage = error.responseJSON?.message || error.message || 'Не удалось обновить статус задачи.';
+                                    const errorMessage = error.responseJSON?.message ||
+                                        error.message ||
+                                        'Не удалось обновить статус задачи.';
                                     Swal.fire('Ошибка!', errorMessage, 'error');
                                 }
                             );
@@ -451,7 +454,9 @@
                                     location.reload();
                                 },
                                 function(error) {
-                                    const errorMessage = error.responseJSON?.message || error.message || 'Не удалось обновить статус задачи.';
+                                    const errorMessage = error.responseJSON?.message ||
+                                        error.message ||
+                                        'Не удалось обновить статус задачи.';
                                     Swal.fire('Ошибка!', errorMessage, 'error');
                                 }
                             );
@@ -508,6 +513,17 @@
                 success: function(response) {
                     if (response.success && response.comments.length > 0) {
                         const commentsHtml = response.comments.map(comment => {
+                            // Handle null or deleted user
+                            const userId = comment.user?.id || null;
+                            const isUserDeleted = comment.user?.deleted_at !== null &&
+                                comment.user?.deleted_at !== undefined;
+                            const userName = comment.user ?
+                                (isUserDeleted ?
+                                    `${comment.user.name} <small class="text-muted">(удалён)</small>` :
+                                    comment.user.name) :
+                                'Удалённый пользователь';
+                            const isAuthor = userId === currentUserId;
+
                             // Get media attachments for this comment
                             let mediaHtml = '';
                             if (comment.mediaItems && comment.mediaItems.length > 0) {
@@ -515,7 +531,7 @@
                                 comment.mediaItems.forEach(media => {
                                     // Show delete button only for comment author
                                     let deleteBtn = '';
-                                    if (comment.user.id === currentUserId) {
+                                    if (isAuthor) {
                                         deleteBtn = `<button class="btn btn-sm btn-link text-danger p-0 ml-2 delete-media-btn" 
                                             data-comment-id="${comment.id}" 
                                             data-media-id="${media.id}" 
@@ -523,7 +539,7 @@
                                             <i data-feather="x" class="icon-sm"></i>
                                         </button>`;
                                     }
-                                    
+
                                     if (media.is_image) {
                                         mediaHtml += `
                                         <div class="mt-1 d-flex align-items-start">
@@ -555,7 +571,7 @@
 
                             // Show edit button only for comment author
                             let editButton = '';
-                            if (comment.user.id === currentUserId) {
+                            if (isAuthor) {
                                 editButton =
                                     `<button class="btn btn-sm btn-link text-muted p-0 ml-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
                             }
@@ -564,7 +580,7 @@
                             <div class="comment-item mb-2 p-2" style="background-color: #f8f9fa; border-radius: 8px;" data-comment-id="${comment.id}">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div class="d-flex align-items-center">
-                                        <strong>${comment.user.name}</strong>
+                                        <strong>${userName}</strong>
                                         ${editButton}
                                     </div>
                                     <div class="d-flex flex-column align-items-end">
@@ -610,7 +626,7 @@
                             </button>
                         </div>
                     `);
-                    
+
                     // Initialize Feather icons for error state
                     if (typeof feather !== 'undefined') {
                         feather.replace();
@@ -659,14 +675,15 @@
                     error: function(error) {
                         console.error('Error updating subtask:', error);
                         console.log('Error response:', error.responseJSON);
-                        
+
                         // Revert checkbox state if update failed
                         checkbox.prop('checked', !isCompleted);
                         checkmarkSpan.css('display', !isCompleted ? 'block' : 'none');
-                        
+
                         // Show SweetAlert2 notification for validation errors
-                        const errorMessage = error.responseJSON?.message || error.message || 'Ошибка при обновлении подзадачи';
-                        
+                        const errorMessage = error.responseJSON?.message || error.message ||
+                            'Ошибка при обновлении подзадачи';
+
                         Swal.fire({
                             icon: 'warning',
                             title: 'Внимание',
@@ -824,7 +841,7 @@
             // Show initial preview with progress bar
             const isImage = file.type.startsWith('image/');
             let previewImage = '';
-            
+
             if (isImage) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
@@ -898,10 +915,13 @@
                     const xhr = new XMLHttpRequest();
                     xhr.upload.addEventListener('progress', function(e) {
                         if (e.lengthComputable) {
-                            const percentComplete = Math.round((e.loaded / e.total) * 100);
+                            const percentComplete = Math.round((e.loaded / e
+                                .total) * 100);
                             const circumference = 126;
-                            const offset = circumference - (percentComplete / 100) * circumference;
-                            $('#task-progress-circle').css('stroke-dashoffset', offset);
+                            const offset = circumference - (percentComplete / 100) *
+                                circumference;
+                            $('#task-progress-circle').css('stroke-dashoffset',
+                                offset);
                             $('#task-progress-text').text(percentComplete + '%');
                         }
                     });
@@ -911,12 +931,14 @@
                     if (response.success && response.id) {
                         // Store media_id (pending upload id)
                         $('#task-comment-media-id').val(response.id);
-                        
+
                         // Update status and show remove button
-                        $('#task-upload-status').html('<small class="text-success"><i data-feather="check-circle" class="icon-sm"></i> Загружено</small>');
+                        $('#task-upload-status').html(
+                            '<small class="text-success"><i data-feather="check-circle" class="icon-sm"></i> Загружено</small>'
+                            );
                         $('#task-attachment-remove').removeClass('d-none');
                         $('.upload-progress-overlay').fadeOut(300);
-                        
+
                         if (typeof feather !== 'undefined') {
                             feather.replace();
                         }
@@ -924,9 +946,11 @@
                 },
                 error: function(error) {
                     console.error('Upload error:', error);
-                    $('#task-upload-status').html('<small class="text-danger"><i data-feather="alert-circle" class="icon-sm"></i> Ошибка загрузки</small>');
+                    $('#task-upload-status').html(
+                        '<small class="text-danger"><i data-feather="alert-circle" class="icon-sm"></i> Ошибка загрузки</small>'
+                        );
                     $('#task-attachment-remove').removeClass('d-none');
-                    
+
                     if (typeof feather !== 'undefined') {
                         feather.replace();
                     }
@@ -937,10 +961,11 @@
         // Event listener to remove task attachment
         $(document).on('click', '#task-attachment-remove', function() {
             const mediaId = $('#task-comment-media-id').val();
-            
+
             // Delete uploaded file if exists
             if (mediaId) {
-                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id', mediaId);
+                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id',
+                    mediaId);
                 $.ajax({
                     url: deleteUrl,
                     method: 'DELETE',
@@ -949,7 +974,7 @@
                     }
                 });
             }
-            
+
             $('#task-attachment-preview').addClass('d-none').html('');
             $('#task-comment-attachment').val('');
             $('#task-comment-media-id').val('');
@@ -1181,7 +1206,7 @@
             // Show initial preview with progress bar
             const isImage = file.type.startsWith('image/');
             let previewImage = '';
-            
+
             if (isImage) {
                 const reader = new FileReader();
                 reader.onload = function(e) {
@@ -1255,11 +1280,15 @@
                     const xhr = new XMLHttpRequest();
                     xhr.upload.addEventListener('progress', function(e) {
                         if (e.lengthComputable) {
-                            const percentComplete = Math.round((e.loaded / e.total) * 100);
+                            const percentComplete = Math.round((e.loaded / e
+                                .total) * 100);
                             const circumference = 126;
-                            const offset = circumference - (percentComplete / 100) * circumference;
-                            $(`#subtask-progress-circle-${subtaskId}`).css('stroke-dashoffset', offset);
-                            $(`#subtask-progress-text-${subtaskId}`).text(percentComplete + '%');
+                            const offset = circumference - (percentComplete / 100) *
+                                circumference;
+                            $(`#subtask-progress-circle-${subtaskId}`).css(
+                                'stroke-dashoffset', offset);
+                            $(`#subtask-progress-text-${subtaskId}`).text(
+                                percentComplete + '%');
                         }
                     });
                     return xhr;
@@ -1268,12 +1297,16 @@
                     if (response.success && response.id) {
                         // Store media_id (pending upload id)
                         $(`#subtask-comment-media-id-${subtaskId}`).val(response.id);
-                        
+
                         // Update status and show remove button
-                        $(`#subtask-upload-status-${subtaskId}`).html('<small class="text-success"><i data-feather="check-circle" class="icon-sm"></i> Загружено</small>');
-                        $(`.subtask-attachment-remove[data-subtask-id="${subtaskId}"]`).removeClass('d-none');
-                        $(`#subtask-attachment-preview-${subtaskId} .upload-progress-overlay`).fadeOut(300);
-                        
+                        $(`#subtask-upload-status-${subtaskId}`).html(
+                            '<small class="text-success"><i data-feather="check-circle" class="icon-sm"></i> Загружено</small>'
+                            );
+                        $(`.subtask-attachment-remove[data-subtask-id="${subtaskId}"]`)
+                            .removeClass('d-none');
+                        $(`#subtask-attachment-preview-${subtaskId} .upload-progress-overlay`)
+                            .fadeOut(300);
+
                         if (typeof feather !== 'undefined') {
                             feather.replace();
                         }
@@ -1281,9 +1314,12 @@
                 },
                 error: function(error) {
                     console.error('Upload error:', error);
-                    $(`#subtask-upload-status-${subtaskId}`).html('<small class="text-danger"><i data-feather="alert-circle" class="icon-sm"></i> Ошибка загрузки</small>');
-                    $(`.subtask-attachment-remove[data-subtask-id="${subtaskId}"]`).removeClass('d-none');
-                    
+                    $(`#subtask-upload-status-${subtaskId}`).html(
+                        '<small class="text-danger"><i data-feather="alert-circle" class="icon-sm"></i> Ошибка загрузки</small>'
+                        );
+                    $(`.subtask-attachment-remove[data-subtask-id="${subtaskId}"]`)
+                        .removeClass('d-none');
+
                     if (typeof feather !== 'undefined') {
                         feather.replace();
                     }
@@ -1295,10 +1331,11 @@
         $(document).on('click', '.subtask-attachment-remove', function() {
             const subtaskId = $(this).data('subtask-id');
             const mediaId = $(`#subtask-comment-media-id-${subtaskId}`).val();
-            
+
             // Delete uploaded file if exists
             if (mediaId) {
-                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id', mediaId);
+                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id',
+                    mediaId);
                 $.ajax({
                     url: deleteUrl,
                     method: 'DELETE',
@@ -1307,7 +1344,7 @@
                     }
                 });
             }
-            
+
             $(`#subtask-attachment-preview-${subtaskId}`).addClass('d-none').html('');
             $(`#subtask-comment-attachment-${subtaskId}`).val('');
             $(`#subtask-comment-media-id-${subtaskId}`).val('');
@@ -1393,16 +1430,17 @@
         $(document).on('click', '.delete-media-btn', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            
+
             const commentId = $(this).data('comment-id');
             const mediaId = $(this).data('media-id');
-            
+
             // Show confirmation dialog
             if (confirm('Вы уверены, что хотите удалить этот файл?')) {
-                const deleteUrl = "{{ route('comments.media.destroy', ['commentId' => ':commentId', 'mediaId' => ':mediaId']) }}"
+                const deleteUrl =
+                    "{{ route('comments.media.destroy', ['commentId' => ':commentId', 'mediaId' => ':mediaId']) }}"
                     .replace(':commentId', commentId)
                     .replace(':mediaId', mediaId);
-                
+
                 $.ajax({
                     url: deleteUrl,
                     method: 'DELETE',
@@ -1413,29 +1451,34 @@
                         if (response.success) {
                             // Find which task or subtask this comment belongs to
                             const taskId = $('#task-title').data('task-id');
-                            
+
                             // Check if this is a task comment or subtask comment
-                            const isTaskComment = $('#task-comments-container').find(`[data-comment-id="${commentId}"]`).length > 0;
-                            
+                            const isTaskComment = $('#task-comments-container').find(
+                                `[data-comment-id="${commentId}"]`).length > 0;
+
                             if (isTaskComment) {
                                 // Reload task comments
                                 loadTaskComments(taskId);
                             } else {
                                 // Find subtask id and reload subtask comments
                                 $('[id^="subtask-comments-"]').each(function() {
-                                    if ($(this).find(`[data-comment-id="${commentId}"]`).length > 0) {
-                                        const subtaskId = $(this).attr('id').replace('subtask-comments-', '');
+                                    if ($(this).find(
+                                            `[data-comment-id="${commentId}"]`)
+                                        .length > 0) {
+                                        const subtaskId = $(this).attr('id')
+                                            .replace('subtask-comments-', '');
                                         loadSubtaskComments(subtaskId);
                                     }
                                 });
                             }
-                            
+
                             // Show success message (optional)
                             // alert(response.message);
                         }
                     },
                     error: function(xhr) {
-                        const errorMsg = xhr.responseJSON?.message || 'Ошибка при удалении файла';
+                        const errorMsg = xhr.responseJSON?.message ||
+                            'Ошибка при удалении файла';
                         alert(errorMsg);
                     }
                 });

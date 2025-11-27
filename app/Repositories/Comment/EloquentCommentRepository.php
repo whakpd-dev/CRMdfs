@@ -38,7 +38,9 @@ class EloquentCommentRepository implements CommentRepository
     public function getTaskComments($taskId)
     {
         $task = Task::findOrFail($taskId);
-        $comments = $task->comments()->with('user')->latest()->get();
+        $comments = $task->comments()->with(['user' => function ($query) {
+            $query->withTrashed();
+        }])->latest()->get();
         return $this->formatCommentsWithMedia($comments);
     }
 
@@ -48,7 +50,9 @@ class EloquentCommentRepository implements CommentRepository
     public function getSubtaskComments($subtaskId)
     {
         $subtask = Subtask::findOrFail($subtaskId);
-        $comments = $subtask->comments()->with('user')->latest()->get();
+        $comments = $subtask->comments()->with(['user' => function ($query) {
+            $query->withTrashed();
+        }])->latest()->get();
         return $this->formatCommentsWithMedia($comments);
     }
 
@@ -69,7 +73,9 @@ class EloquentCommentRepository implements CommentRepository
             'edited_at' => now()
         ]);
 
-        return $comment->fresh(['user']);
+        return $comment->fresh(['user' => function ($query) {
+            $query->withTrashed();
+        }]);
     }
 
     /**
