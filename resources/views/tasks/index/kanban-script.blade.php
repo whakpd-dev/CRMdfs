@@ -10,7 +10,8 @@
     }
 
     function saveKanbanFilters(filters) {
-        const hasAny = filters.department_id || filters.responsible_id || filters.user_id || filters.observer_id || filters.showCompleted || filters.sort_field || filters.sort_direction;
+        const hasAny = filters.department_id || filters.responsible_id || filters.user_id || filters.observer_id ||
+            filters.showCompleted || filters.sort_field || filters.sort_direction;
         if (hasAny) {
             localStorage.setItem('kanbanTaskFilters', JSON.stringify(filters));
         } else {
@@ -67,6 +68,12 @@
                             $('#observer_id').val(savedFilters.observer_id);
                             $('#observer_id').trigger('change.select2');
                         }
+
+                        // Mark initialization as complete AFTER all filters are restored
+                        isInitializingFilters = false;
+
+                        // Load tasks ONCE after all filters are restored
+                        loadTasks();
                     });
                 }
             } else {
@@ -114,11 +121,14 @@
                 }
             }
 
-            // Mark initialization as complete
-            isInitializingFilters = false;
-
-            // Load tasks ONCE after all filters are restored
-            loadTasks();
+            // If department filter exists, wait for AJAX callback to complete initialization
+            // Otherwise, mark initialization as complete and load tasks now
+            if (!savedFilters.department_id) {
+                isInitializingFilters = false;
+                loadTasks();
+            }
+            // Note: When department_id exists, isInitializingFilters = false and loadTasks()
+            // are called inside the updateUserSelects callback (see above)
         }
 
         // Debounced version of loadTasks for filter changes (300ms delay)
@@ -127,7 +137,7 @@
                 loadTasks();
             }
         }, 300);
-        
+
         // Make debouncedLoadTasks globally accessible
         window.debouncedLoadTasks = debouncedLoadTasks;
 
@@ -141,10 +151,15 @@
 
         // Function to save current filters including sorting
         function saveCurrentFilters() {
+            // Don't save during initialization to prevent overwriting with empty values
+            if (isInitializingFilters) {
+                return;
+            }
+
             // Get current sorting state
             let sortField = null;
             let sortDirection = null;
-            
+
             $('.sort-btn').each(function() {
                 const state = $(this).attr('data-state');
                 if (state !== 'off') {
@@ -221,7 +236,8 @@
                         },
                         function(error) {
                             // Error callback - extract message from backend response
-                            const errorMessage = error.responseJSON?.message || error.message || 'Ошибка при обновлении статуса';
+                            const errorMessage = error.responseJSON?.message || error
+                                .message || 'Ошибка при обновлении статуса';
                             showNotification(errorMessage, 'danger');
                             if (!isInitializingFilters) {
                                 debouncedLoadTasks();
@@ -330,7 +346,7 @@
         checkUrlForCompleted();
         // Set initial sort icons for default sorting
         updateSortIcons(currentSortColumn, currentSortDirection);
-        
+
         // Initialize filters and load tasks ONCE
         initializeFilters();
 
@@ -339,7 +355,7 @@
             const showCompleted = $('#show_completed').is(':checked');
             let sortBy = null;
             let sortDirection = null;
-            
+
             if (showCompleted) {
                 // For completed tasks table, use table column sorting
                 sortBy = currentSortColumn;
@@ -406,7 +422,8 @@
                         // Add completed tasks to the table in the correct order
                         if (completedTasks.length > 0) {
                             // Build HTML for all completed tasks at once to maintain server sorting order
-                            const tableHTML = completedTasks.map(task => task.table_html || task.html).join('');
+                            const tableHTML = completedTasks.map(task => task.table_html || task
+                                .html).join('');
                             $('#completed-tasks-tbody').html(tableHTML);
                         } else {
                             // No completed tasks found
@@ -432,7 +449,8 @@
                         // Add tasks to appropriate status groups
                         if (response.tasks && response.tasks.length > 0) {
                             response.tasks.forEach(task => {
-                                if (task.status !== 'completed' && tasksByStatus[task.status]) {
+                                if (task.status !== 'completed' && tasksByStatus[task
+                                        .status]) {
                                     tasksByStatus[task.status].push(task);
                                 }
                             });
@@ -463,7 +481,8 @@
                             const columnElement = document.getElementById(columnId);
                             if (columnElement && tasksByStatus[status].length > 0) {
                                 // Build HTML for all tasks in this column at once to maintain order
-                                const columnHTML = tasksByStatus[status].map(task => task.html).join('');
+                                const columnHTML = tasksByStatus[status].map(task => task
+                                    .html).join('');
                                 columnElement.innerHTML = columnHTML;
                             }
                         });
