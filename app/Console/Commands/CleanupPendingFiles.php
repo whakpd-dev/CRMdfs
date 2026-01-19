@@ -5,7 +5,6 @@ namespace App\Console\Commands;
 use App\Services\FileUploadService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class CleanupPendingFiles extends Command
@@ -81,73 +80,69 @@ class CleanupPendingFiles extends Command
     }
 
     /**
-     * Cleanup orphaned disk files that don't have corresponding media records
+     * Cleanup orphaned media records and their disk files
+     * Orphaned = media record exists but parent PendingFileUpload model was deleted
      */
     protected function cleanupOrphanedDiskFiles(bool $dryRun = false): int
     {
-        $disk = Storage::disk('pending_files');
         $deletedCount = 0;
+        $totalSize = 0;
 
-        // Get all directories in pending_files disk
-        $directories = $disk->directories();
+        // Get all media records that belong to PendingFileUpload model on pending_files disk
+        $pendingMedia = Media::where('disk', 'pending_files')
+            ->where('model_type', 'App\\Models\\PendingFileUpload')
+            ->get();
 
-        if (empty($directories)) {
-            $this->info("  No directories found in pending_files disk.");
+        $this->info("  Found " . $pendingMedia->count() . " media records for PendingFileUpload.");
+
+        // Get all existing PendingFileUpload IDs
+        $existingPendingIds = \App\Models\PendingFileUpload::pluck('id')->toArray();
+        $this->info("  Found " . count($existingPendingIds) . " existing PendingFileUpload records.");
+
+        // Find orphaned media (parent model deleted)
+        $orphanedMedia = $pendingMedia->filter(function ($media) use ($existingPendingIds) {
+            return !in_array($media->model_id, $existingPendingIds);
+        });
+
+        $this->info("  Found " . $orphanedMedia->count() . " orphaned media records.");
+
+        if ($orphanedMedia->isEmpty()) {
             return 0;
         }
 
-        $this->info("  Found " . count($directories) . " directories on disk.");
+        foreach ($orphanedMedia as $media) {
+            $size = $media->size ?? 0;
+            $totalSize += $size;
 
-        // Get all media IDs that use the pending_files disk
-        $validMediaIds = Media::where('disk', 'pending_files')
-            ->pluck('id')
-            ->map(fn($id) => (string) $id)
-            ->toArray();
+            $this->warn("  Orphaned media #{$media->id}: {$media->file_name} (" . $this->formatBytes($size) . ")");
 
-        $this->info("  Found " . count($validMediaIds) . " valid media records.");
-
-        foreach ($directories as $directory) {
-            // Directory names are typically media IDs (e.g., "1", "2", "123")
-            $dirName = basename($directory);
-
-            if (!in_array($dirName, $validMediaIds)) {
-                // This is an orphaned directory
-                $dirSize = $this->getDirectorySize($disk, $directory);
-                $this->warn("  Orphaned: {$directory} (" . $this->formatBytes($dirSize) . ")");
-
-                if (!$dryRun) {
-                    try {
-                        $disk->deleteDirectory($directory);
-                        $deletedCount++;
-                    } catch (\Exception $e) {
-                        $this->error("  Failed to delete {$directory}: " . $e->getMessage());
-                        Log::error('Failed to delete orphaned directory', [
-                            'directory' => $directory,
-                            'error' => $e->getMessage(),
-                        ]);
-                    }
-                } else {
+            if (!$dryRun) {
+                try {
+                    // Delete the media record and its files
+                    $media->delete();
                     $deletedCount++;
+
+                    Log::info('Deleted orphaned media', [
+                        'media_id' => $media->id,
+                        'file_name' => $media->file_name,
+                        'size' => $size,
+                        'model_id' => $media->model_id,
+                    ]);
+                } catch (\Exception $e) {
+                    $this->error("  Failed to delete media #{$media->id}: " . $e->getMessage());
+                    Log::error('Failed to delete orphaned media', [
+                        'media_id' => $media->id,
+                        'error' => $e->getMessage(),
+                    ]);
                 }
+            } else {
+                $deletedCount++;
             }
         }
 
+        $this->info("  Total size to free: " . $this->formatBytes($totalSize));
+
         return $deletedCount;
-    }
-
-    /**
-     * Get total size of a directory
-     */
-    protected function getDirectorySize($disk, string $directory): int
-    {
-        $size = 0;
-        $files = $disk->allFiles($directory);
-
-        foreach ($files as $file) {
-            $size += $disk->size($file);
-        }
-
-        return $size;
     }
 
     /**
