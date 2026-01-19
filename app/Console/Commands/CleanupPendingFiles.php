@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\FileUploadService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 class CleanupPendingFiles extends Command
@@ -80,69 +81,125 @@ class CleanupPendingFiles extends Command
     }
 
     /**
-     * Cleanup orphaned media records and their disk files
-     * Orphaned = media record exists but parent PendingFileUpload model was deleted
+     * Cleanup orphaned files in pending_files disk
+     * Two types of orphans:
+     * 1. Media records whose parent PendingFileUpload model was deleted
+     * 2. Directories on disk that have no media record at all
      */
     protected function cleanupOrphanedDiskFiles(bool $dryRun = false): int
     {
         $deletedCount = 0;
         $totalSize = 0;
 
-        // Get all media records that belong to PendingFileUpload model on pending_files disk
+        // === Part 1: Cleanup orphaned media records (parent model deleted) ===
+        $this->info("  [Part 1] Checking for orphaned media records...");
+
         $pendingMedia = Media::where('disk', 'pending_files')
             ->where('model_type', 'App\\Models\\PendingFileUpload')
             ->get();
 
-        $this->info("  Found " . $pendingMedia->count() . " media records for PendingFileUpload.");
+        $this->info("    Found " . $pendingMedia->count() . " media records for PendingFileUpload.");
 
-        // Get all existing PendingFileUpload IDs
         $existingPendingIds = \App\Models\PendingFileUpload::pluck('id')->toArray();
-        $this->info("  Found " . count($existingPendingIds) . " existing PendingFileUpload records.");
+        $this->info("    Found " . count($existingPendingIds) . " existing PendingFileUpload records.");
 
-        // Find orphaned media (parent model deleted)
         $orphanedMedia = $pendingMedia->filter(function ($media) use ($existingPendingIds) {
             return !in_array($media->model_id, $existingPendingIds);
         });
 
-        $this->info("  Found " . $orphanedMedia->count() . " orphaned media records.");
-
-        if ($orphanedMedia->isEmpty()) {
-            return 0;
-        }
+        $this->info("    Found " . $orphanedMedia->count() . " orphaned media records.");
 
         foreach ($orphanedMedia as $media) {
             $size = $media->size ?? 0;
             $totalSize += $size;
 
-            $this->warn("  Orphaned media #{$media->id}: {$media->file_name} (" . $this->formatBytes($size) . ")");
+            $this->warn("    Orphaned media #{$media->id}: {$media->file_name} (" . $this->formatBytes($size) . ")");
 
             if (!$dryRun) {
                 try {
-                    // Delete the media record and its files
                     $media->delete();
                     $deletedCount++;
-
                     Log::info('Deleted orphaned media', [
                         'media_id' => $media->id,
                         'file_name' => $media->file_name,
                         'size' => $size,
-                        'model_id' => $media->model_id,
                     ]);
                 } catch (\Exception $e) {
-                    $this->error("  Failed to delete media #{$media->id}: " . $e->getMessage());
-                    Log::error('Failed to delete orphaned media', [
-                        'media_id' => $media->id,
-                        'error' => $e->getMessage(),
-                    ]);
+                    $this->error("    Failed to delete media #{$media->id}: " . $e->getMessage());
                 }
             } else {
                 $deletedCount++;
             }
         }
 
+        // === Part 2: Cleanup orphaned directories (no media record at all) ===
+        $this->newLine();
+        $this->info("  [Part 2] Checking for orphaned directories on disk...");
+
+        $disk = Storage::disk('pending_files');
+        $directories = $disk->directories();
+
+        $this->info("    Found " . count($directories) . " directories on disk.");
+
+        // Get ALL media IDs that use pending_files disk (any model type)
+        $allMediaIds = Media::where('disk', 'pending_files')
+            ->pluck('id')
+            ->map(fn($id) => (string) $id)
+            ->toArray();
+
+        $this->info("    Found " . count($allMediaIds) . " total media records on pending_files disk.");
+
+        $orphanedDirCount = 0;
+        foreach ($directories as $directory) {
+            $dirName = basename($directory);
+
+            // Check if this directory ID exists in media table
+            if (!in_array($dirName, $allMediaIds)) {
+                $dirSize = $this->getDirectorySize($disk, $directory);
+                $totalSize += $dirSize;
+                $orphanedDirCount++;
+
+                $this->warn("    Orphaned dir: {$dirName}/ (" . $this->formatBytes($dirSize) . ")");
+
+                if (!$dryRun) {
+                    try {
+                        $disk->deleteDirectory($directory);
+                        $deletedCount++;
+                        Log::info('Deleted orphaned directory', [
+                            'directory' => $directory,
+                            'size' => $dirSize,
+                        ]);
+                    } catch (\Exception $e) {
+                        $this->error("    Failed to delete dir {$directory}: " . $e->getMessage());
+                    }
+                } else {
+                    $deletedCount++;
+                }
+            }
+        }
+
+        $this->info("    Found " . $orphanedDirCount . " orphaned directories.");
+        $this->newLine();
         $this->info("  Total size to free: " . $this->formatBytes($totalSize));
 
         return $deletedCount;
+    }
+
+    /**
+     * Get total size of a directory
+     */
+    protected function getDirectorySize($disk, string $directory): int
+    {
+        $size = 0;
+        try {
+            $files = $disk->allFiles($directory);
+            foreach ($files as $file) {
+                $size += $disk->size($file);
+            }
+        } catch (\Exception $e) {
+            // Ignore errors
+        }
+        return $size;
     }
 
     /**
