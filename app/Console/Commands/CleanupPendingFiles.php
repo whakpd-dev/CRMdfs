@@ -18,7 +18,8 @@ class CleanupPendingFiles extends Command
     protected $signature = 'files:cleanup-pending 
                             {--hours=24 : Delete files older than this many hours}
                             {--orphans : Also cleanup orphaned disk files without DB records}
-                            {--dry-run : Show what would be deleted without actually deleting}';
+                            {--migrate : Migrate Comment media from pending_files to comment_attachments disk}
+                            {--dry-run : Show what would be done without actually doing it}';
 
     /**
      * The console command description.
@@ -42,12 +43,14 @@ class CleanupPendingFiles extends Command
     {
         $hours = (int) $this->option('hours');
         $cleanOrphans = $this->option('orphans');
+        $migrateComments = $this->option('migrate');
         $dryRun = $this->option('dry-run');
 
         $this->info("=== Pending Files Cleanup ===");
         $this->info("Hours threshold: {$hours}");
         $this->info("Dry run: " . ($dryRun ? 'Yes' : 'No'));
         $this->info("Clean orphans: " . ($cleanOrphans ? 'Yes' : 'No'));
+        $this->info("Migrate comments: " . ($migrateComments ? 'Yes' : 'No'));
         $this->newLine();
 
         // Step 1: Cleanup DB-tracked pending files
@@ -66,10 +69,23 @@ class CleanupPendingFiles extends Command
             $this->newLine();
             $this->info("[Step 2] Cleaning up orphaned disk files...");
             $orphanedCount = $this->cleanupOrphanedDiskFiles($dryRun);
-            $this->info("  -> Deleted {$orphanedCount} orphaned folder(s).");
+            $this->info("  -> Deleted {$orphanedCount} orphaned item(s).");
 
             Log::info('Orphaned disk files cleanup completed', [
                 'deleted_count' => $orphanedCount,
+                'dry_run' => $dryRun,
+            ]);
+        }
+
+        // Step 3: Migrate Comment media from pending_files to comment_attachments disk (optional)
+        if ($migrateComments) {
+            $this->newLine();
+            $this->info("[Step 3] Migrating Comment media to correct disk...");
+            $migratedCount = $this->migrateCommentMedia($dryRun);
+            $this->info("  -> Migrated {$migratedCount} file(s).");
+
+            Log::info('Comment media migration completed', [
+                'migrated_count' => $migratedCount,
                 'dry_run' => $dryRun,
             ]);
         }
@@ -216,5 +232,80 @@ class CleanupPendingFiles extends Command
         }
 
         return round($bytes, 2) . ' ' . $units[$i];
+    }
+
+    /**
+     * Migrate Comment media from pending_files disk to comment_attachments disk
+     */
+    protected function migrateCommentMedia(bool $dryRun = false): int
+    {
+        $migratedCount = 0;
+        $totalSize = 0;
+
+        // Find all Comment media on wrong disk
+        $commentMedia = Media::where('disk', 'pending_files')
+            ->where('model_type', 'App\\Models\\Comment')
+            ->get();
+
+        $this->info("  Found " . $commentMedia->count() . " Comment media on pending_files disk.");
+
+        if ($commentMedia->isEmpty()) {
+            return 0;
+        }
+
+        $fromDisk = Storage::disk('pending_files');
+        $toDisk = Storage::disk('comment_attachments');
+
+        foreach ($commentMedia as $media) {
+            $size = $media->size ?? 0;
+            $totalSize += $size;
+
+            $oldPath = $media->id . '/' . $media->file_name;
+
+            $this->warn("  Migrating media #{$media->id}: {$media->file_name} (" . $this->formatBytes($size) . ")");
+
+            if (!$dryRun) {
+                try {
+                    // Check if source file exists
+                    if (!$fromDisk->exists($oldPath)) {
+                        $this->error("    Source file not found: {$oldPath}");
+                        continue;
+                    }
+
+                    // Copy to new disk
+                    $newPath = $media->id . '/' . $media->file_name;
+                    $fileContent = $fromDisk->get($oldPath);
+                    $toDisk->put($newPath, $fileContent);
+
+                    // Update media record
+                    $media->disk = 'comment_attachments';
+                    $media->save();
+
+                    // Delete from old disk
+                    $fromDisk->delete($oldPath);
+                    $fromDisk->deleteDirectory((string) $media->id);
+
+                    $migratedCount++;
+
+                    Log::info('Migrated comment media', [
+                        'media_id' => $media->id,
+                        'file_name' => $media->file_name,
+                        'size' => $size,
+                    ]);
+                } catch (\Exception $e) {
+                    $this->error("    Failed to migrate media #{$media->id}: " . $e->getMessage());
+                    Log::error('Failed to migrate comment media', [
+                        'media_id' => $media->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            } else {
+                $migratedCount++;
+            }
+        }
+
+        $this->info("  Total size to migrate: " . $this->formatBytes($totalSize));
+
+        return $migratedCount;
     }
 }

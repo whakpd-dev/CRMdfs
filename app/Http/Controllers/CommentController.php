@@ -37,12 +37,16 @@ class CommentController extends Controller
                     // Get the media from pending upload
                     $media = $pendingUpload->getFirstMedia('pending_files');
                     if ($media) {
-                        // Transfer media to comment
+                        // Transfer media to comment (update all fields including disk)
                         $media->model_type = get_class($comment);
                         $media->model_id = $comment->id;
                         $media->collection_name = 'comment_attachments';
+                        $media->disk = 'comment_attachments';
                         $media->save();
-                        
+
+                        // Move the physical file to the correct disk
+                        $this->moveMediaToDisk($media, 'pending_files', 'comment_attachments');
+
                         // Delete the pending upload record
                         $pendingUpload->delete();
                     }
@@ -178,10 +182,10 @@ class CommentController extends Controller
 
             // Find and delete the media
             $media = $comment->getMedia('comment_attachments')->where('id', $mediaId)->first();
-            
+
             if ($media) {
                 $media->delete();
-                
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Файл успешно удален'
@@ -192,13 +196,50 @@ class CommentController extends Controller
                 'success' => false,
                 'message' => 'Файл не найден'
             ], 404);
-            
         } catch (\Exception $e) {
             Log::error('Error deleting comment media: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
                 'message' => 'Ошибка при удалении файла'
             ], 500);
+        }
+    }
+
+    /**
+     * Move media file from one disk to another
+     */
+    protected function moveMediaToDisk($media, string $fromDisk, string $toDisk): bool
+    {
+        try {
+            $fromStorage = \Illuminate\Support\Facades\Storage::disk($fromDisk);
+            $toStorage = \Illuminate\Support\Facades\Storage::disk($toDisk);
+
+            $oldPath = $media->id . '/' . $media->file_name;
+            $newPath = $media->id . '/' . $media->file_name;
+
+            // Check if source file exists
+            if (!$fromStorage->exists($oldPath)) {
+                Log::warning('Source file not found for media move', ['media_id' => $media->id, 'path' => $oldPath]);
+                return false;
+            }
+
+            // Copy file to new disk
+            $fileContent = $fromStorage->get($oldPath);
+            $toStorage->put($newPath, $fileContent);
+
+            // Delete old file and directory
+            $fromStorage->delete($oldPath);
+            $fromStorage->deleteDirectory((string) $media->id);
+
+            return true;
+        } catch (\Exception $e) {
+            Log::error('Failed to move media between disks', [
+                'media_id' => $media->id,
+                'from_disk' => $fromDisk,
+                'to_disk' => $toDisk,
+                'error' => $e->getMessage()
+            ]);
+            return false;
         }
     }
 }
