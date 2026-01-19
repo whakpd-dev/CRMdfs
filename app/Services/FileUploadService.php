@@ -29,7 +29,7 @@ class FileUploadService
             $mimeType = $file->getMimeType();
             $fileSize = $file->getSize();
             $filePath = $file->getPathname(); // Get actual file path
-            
+
             // Create pending upload record
             $pendingUpload = $this->repository->create([
                 'user_id' => Auth::id(),
@@ -89,13 +89,13 @@ class FileUploadService
             try {
                 // Get the media from pending upload
                 $media = $pendingUpload->getFirstMedia('pending_files');
-                
+
                 if ($media) {
                     // Copy file to final model
                     $model->addMedia($media->getPath())
                         ->usingFileName($media->file_name)
                         ->toMediaCollection($collection);
-                    
+
                     $count++;
                 }
 
@@ -115,10 +115,26 @@ class FileUploadService
     /**
      * Cleanup abandoned files (older than specified hours or marked for deletion)
      */
-    public function cleanupAbandonedFiles(int $hours = 24): int
+    public function cleanupAbandonedFiles(int $hours = 24, bool $dryRun = false): int
     {
         try {
             $abandonedUploads = $this->repository->getAbandonedUploads($hours);
+
+            if ($abandonedUploads->isEmpty()) {
+                Log::info('No abandoned uploads found', ['hours' => $hours]);
+                return 0;
+            }
+
+            Log::info('Found abandoned uploads', [
+                'count' => $abandonedUploads->count(),
+                'hours' => $hours,
+                'ids' => $abandonedUploads->pluck('id')->toArray(),
+            ]);
+
+            if ($dryRun) {
+                return $abandonedUploads->count();
+            }
+
             return $this->repository->deleteMultiple($abandonedUploads);
         } catch (\Exception $e) {
             Log::error('Failed to cleanup abandoned files: ' . $e->getMessage());
@@ -132,13 +148,13 @@ class FileUploadService
     public function getPendingFileDetails(int $id): ?array
     {
         $pendingUpload = $this->repository->findById($id);
-        
+
         if (!$pendingUpload) {
             return null;
         }
 
         $media = $pendingUpload->getFirstMedia('pending_files');
-        
+
         if (!$media) {
             return null;
         }

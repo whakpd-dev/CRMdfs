@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\PendingFileUpload;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 class FileUploadRepository
 {
@@ -82,7 +83,7 @@ class FileUploadRepository
     {
         return PendingFileUpload::where(function ($query) use ($hours) {
             $query->olderThan($hours)
-                  ->orWhere('marked_for_deletion', true);
+                ->orWhere('marked_for_deletion', true);
         })->get();
     }
 
@@ -93,9 +94,24 @@ class FileUploadRepository
     {
         $count = 0;
         foreach ($uploads as $upload) {
-            $upload->clearMediaCollection('pending_files');
-            if ($upload->delete()) {
-                $count++;
+            try {
+                $mediaCount = $upload->getMedia('pending_files')->count();
+                $upload->clearMediaCollection('pending_files');
+
+                if ($upload->delete()) {
+                    $count++;
+                    Log::info('Deleted pending upload', [
+                        'id' => $upload->id,
+                        'original_filename' => $upload->original_filename,
+                        'media_count' => $mediaCount,
+                        'created_at' => $upload->created_at,
+                    ]);
+                }
+            } catch (\Exception $e) {
+                Log::error('Failed to delete pending upload', [
+                    'id' => $upload->id,
+                    'error' => $e->getMessage(),
+                ]);
             }
         }
         return $count;
