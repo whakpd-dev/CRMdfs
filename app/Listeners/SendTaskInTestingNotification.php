@@ -15,10 +15,10 @@ class SendTaskInTestingNotification
         $task = $event->task;
 
         // Ensure observers relationship is loaded
-        $task->load(['user', 'responsible', 'observers']);
+        $task->load(['user', 'responsible', 'responsibles', 'observers']);
 
         $users = collect([$task->user]);
-        $users = $users->merge($task->observers);
+        $users = $users->merge($task->responsibles)->merge($task->observers);
         $recipients = $this->service->filterUsers($users, 'task_in_testing');
 
         // Build plain text similar to Telegram message (without HTML)

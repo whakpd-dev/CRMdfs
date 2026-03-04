@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Роли')
 @section('content')
     @include('modules.page-header-with-button', [
         'headerName' => 'Rollar',

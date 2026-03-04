@@ -89,6 +89,30 @@ class RecurrenceService
                 }
                 break;
 
+            case 'from_1c_schedule':
+                $last = $this->latestScheduledFor($schedule);
+                $baseline = $last ? CarbonImmutable::parse($last)->setTimezone($tz) : $schedule->task->created_at->copy()->setTimezone($tz);
+                $time = $schedule->time ?: config('scheduling.default_time', '09:00');
+                $hour = (int) substr($time, 0, 2);
+                $minute = (int) substr($time, 3, 2);
+
+                $workDays = \App\Models\WorkSchedule::where('date', '>', $baseline->toDateString())
+                    ->where('date', '<=', $nowTz->toDateString())
+                    ->whereNotNull('user_id')
+                    ->where('shift_type', '!=', 'day_off')
+                    ->orderBy('date')
+                    ->get()
+                    ->unique('date');
+
+                foreach ($workDays as $wd) {
+                    $runAtTz = CarbonImmutable::parse($wd->date->format('Y-m-d') . " {$hour}:{$minute}:00", $tz);
+                    if ($runAtTz->lessThanOrEqualTo($nowTz) && $runAtTz->greaterThan($baseline)) {
+                        $occurrences[] = Carbon::parse($runAtTz)->utc();
+                        if (count($occurrences) >= $cap && !$latestOnly) break;
+                    }
+                }
+                break;
+
             case 'every_n_days':
             default:
                 $cycle = max((int) $schedule->cycle, 0);
@@ -165,6 +189,18 @@ class RecurrenceService
                 $newTask->scheduled_for = $occurrenceUtc->copy()->setTimezone('UTC');
                 $newTask->is_template = false; // Generated tasks are not templates
 
+                // For 1C schedule mode, determine responsible from work schedule
+                if ($schedule->mode === 'from_1c_schedule') {
+                    $tz = $schedule->timezone ?: config('app.timezone');
+                    $scheduledDate = $occurrenceUtc->copy()->setTimezone($tz)->format('Y-m-d');
+                    $workEntry = \App\Models\WorkSchedule::where('date', $scheduledDate)
+                        ->whereNotNull('user_id')
+                        ->first();
+                    if ($workEntry) {
+                        $newTask->responsible_id = $workEntry->user_id;
+                    }
+                }
+
                 // Set completion_date if days_to_complete is specified
                 if ($schedule->days_to_complete !== null) {
                     $tz = $schedule->timezone ?: config('app.timezone');
@@ -204,6 +240,12 @@ class RecurrenceService
                 $deptIds = $template->departments()->pluck('departments.id')->all();
                 if (!empty($deptIds)) {
                     $newTask->departments()->sync($deptIds);
+                }
+
+                // Sync responsibles from template
+                $responsibleIds = $template->responsibles()->pluck('users.id')->all();
+                if (!empty($responsibleIds)) {
+                    $newTask->responsibles()->sync($responsibleIds);
                 }
 
                 // Clone subtasks fully per available fields; clear state

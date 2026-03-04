@@ -275,6 +275,19 @@ class User extends Authenticatable implements HasMedia
         return false;
     }
 
+    public function isManagerOf(User $target): bool
+    {
+        if (!$this->hasRole('Руководитель отдела') && !$this->hasRole('Руководитель компании') && !$this->hasRole('Super-Admin') && !$this->hasRole('Администратор')) {
+            return false;
+        }
+        $subdivision = $this->subdivision;
+        if (!$subdivision) {
+            return false;
+        }
+        $subordinateIds = $subdivision->allUsers()->pluck('id')->toArray();
+        return in_array($target->id, $subordinateIds);
+    }
+
     /**
      * Generate a new telegram binding link for the user.
      *

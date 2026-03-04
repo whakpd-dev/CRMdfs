@@ -38,16 +38,26 @@ class SendTaskReminders extends Command
 
         // Find tasks that are due exactly within our target window and haven't been reminded yet
         $tasks = Task::where('status', 'created')
+            ->where('is_template', false)
             ->whereNotNull('completion_date')
             ->whereBetween('completion_date', [$windowStart, $windowEnd])
             ->where(function ($query) {
                 $query->whereNull('reminded_at')
-                    ->orWhere('reminded_at', '<', Carbon::now()->subDays(1)); // Allow re-reminding after 1 day if task wasn't completed
+                    ->orWhere('reminded_at', '<', Carbon::now()->subDays(1));
             })
             ->get();
 
         foreach ($tasks as $task) {
-            $recipients = $service->filterUsers([$task->responsible], 'task_reminder');
+            $task->refresh();
+            if ($task->status !== 'created') {
+                continue;
+            }
+
+            $allResponsibles = collect([$task->responsible])
+                ->merge($task->responsibles ?? [])
+                ->unique('id')
+                ->filter();
+            $recipients = $service->filterUsers($allResponsibles, 'task_reminder');
             // Build plain text similar to Telegram message (without HTML)
             Carbon::setLocale('ru');
             $diffHuman = Carbon::now()->diffForHumans($task->completion_date, true, false, 2);

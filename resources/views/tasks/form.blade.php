@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', isset($task) ? 'Редактирование задачи' : 'Новая задача')
 
 @push('css')
     <style>
@@ -20,6 +21,7 @@
     @include('partials.messages')
 
     @php
+        $copySource = $copySource ?? null;
         $appUrl = rtrim(config('app.url'), '/');
         $normalizeStorageUrls = function ($html) use ($appUrl) {
             if (!is_string($html) || $html === '') {
@@ -94,7 +96,7 @@
                                 @include('form-inputs.input', [
                                     'inputName' => 'title',
                                     'attrName' => 'title',
-                                    'attrValue' => isset($task) ? $task->title : request('title') ?? null,
+                                    'attrValue' => isset($task) ? $task->title : ($copySource ? 'Копия — ' . $copySource->title : (request('title') ?? null)),
                                     'label' => 'Название',
                                     'required' => true,
                                     'type' => 'text',
@@ -107,7 +109,7 @@
                                 @include('form-inputs.textarea', [
                                     'inputName' => 'description',
                                     'attrName' => 'description',
-                                    'attrValue' => isset($task) ? $normalizeStorageUrls($task->description) : null,
+                                    'attrValue' => isset($task) ? $normalizeStorageUrls($task->description) : ($copySource ? $normalizeStorageUrls($copySource->description) : null),
                                     'label' => 'Описание',
                                     'required' => false,
                                     'inputId' => 'description',
@@ -159,22 +161,40 @@
                                 @include('form-inputs.department-select', [
                                     'attrValue' => isset($task)
                                         ? $task->departments->pluck('id')->toArray()
-                                        : (request('departments')
-                                            ? explode(',', request('departments'))
-                                            : []),
+                                        : ($copySource
+                                            ? $copySource->departments->pluck('id')->toArray()
+                                            : (request('departments')
+                                                ? explode(',', request('departments'))
+                                                : [])),
                                     'departments' => $departments,
                                 ])
-                                @include('form-inputs.user-select', [
+                                @include('form-inputs.user-multi-select', [
                                     'users' => $users,
-                                    'inputId' => 'responsible_id',
-                                    'label' => 'Ответственный',
-                                    'attrName' => 'responsible_id',
+                                    'inputId' => 'responsible_ids',
+                                    'label' => 'Ответственные',
+                                    'attrName' => 'responsible_ids',
                                     'attrValue' => isset($task)
-                                        ? $task->responsible_id
-                                        : request('responsible_id') ?? null,
-                                    'inputName' => 'responsible_id',
+                                        ? ($task->responsibles->pluck('id')->isNotEmpty()
+                                            ? $task->responsibles->pluck('id')->toArray()
+                                            : [$task->responsible_id])
+                                        : ($copySource
+                                            ? ($copySource->responsibles->pluck('id')->isNotEmpty()
+                                                ? $copySource->responsibles->pluck('id')->toArray()
+                                                : [$copySource->responsible_id])
+                                            : (request('responsible_ids')
+                                                ? (array) request('responsible_ids')
+                                                : (request('responsible_id') ? [request('responsible_id')] : []))),
+                                    'inputName' => 'responsible_ids[]',
                                     'required' => true,
                                 ])
+
+                                <div class="form-group" id="task-mode-group">
+                                    <label>Режим назначения</label>
+                                    <select name="task_mode" id="task_mode" class="form-control select2">
+                                        <option value="single" {{ (isset($task) && $task->task_mode === 'multiple') ? '' : 'selected' }}>Общая задача</option>
+                                        <option value="multiple" {{ (isset($task) && $task->task_mode === 'multiple') ? 'selected' : '' }}>Создать отдельные задачи каждому</option>
+                                    </select>
+                                </div>
 
                                 @include('form-inputs.user-multi-select', [
                                     'users' => $users,
@@ -183,9 +203,11 @@
                                     'attrName' => 'observers',
                                     'attrValue' => isset($task)
                                         ? $task->observers->pluck('id')->toArray()
-                                        : (request('observers')
-                                            ? explode(',', request('observers'))
-                                            : []),
+                                        : ($copySource
+                                            ? $copySource->observers->pluck('id')->toArray()
+                                            : (request('observers')
+                                                ? explode(',', request('observers'))
+                                                : [])),
                                     'inputName' => 'observers[]',
                                     'required' => false,
                                 ])
@@ -230,7 +252,7 @@
                                 @include('form-inputs.select', [
                                     'inputName' => 'priority',
                                     'attrName' => 'priority',
-                                    'attrValue' => isset($task) ? $task->priority : null,
+                                    'attrValue' => isset($task) ? $task->priority : ($copySource ? $copySource->priority : null),
                                     'label' => 'Приоритет',
                                     'required' => true,
                                     'options' => $priorities, // array: value => label
@@ -273,6 +295,7 @@
                                             'every_n_days' => 'Каждые N дней',
                                             'on_specific_dates' => 'В конкретные даты',
                                             'on_month_days' => 'В дни месяца',
+                                            'from_1c_schedule' => 'По графику 1С',
                                         ],
                                         'inputId' => 'schedule_mode',
                                         'class' => 'select2',
@@ -552,7 +575,20 @@
                 });
             }
             // Initialize Select2 for all dropdowns
-            $('#responsible_id, #observers, #status, #departments, .select2').select2();
+            $('#responsible_ids, #observers, #status, #departments, .select2').select2();
+
+            // Show/hide task_mode selector based on number of responsibles
+            function updateTaskModeVisibility() {
+                const selected = $('#responsible_ids').val();
+                if (selected && selected.length > 1) {
+                    $('#task-mode-group').show();
+                } else {
+                    $('#task-mode-group').hide();
+                    $('#task_mode').val('single');
+                }
+            }
+            $('#responsible_ids').on('change', updateTaskModeVisibility);
+            updateTaskModeVisibility();
 
             // Ensure schedule sections visibility matches current Select2 value
             if (window.__updateScheduleSections) {
@@ -599,7 +635,7 @@
                 }
 
                 // Show loading indicator
-                $('#responsible_id, #observers').prop('disabled', true);
+                $('#responsible_ids, #observers').prop('disabled', true);
 
                 // Make AJAX request to get users by departments
                 $.ajax({
@@ -610,14 +646,11 @@
                     },
                     success: function(response) {
                         // Store currently selected values
-                        const responsibleId = $('#responsible_id').val();
+                        const responsibleIds = $('#responsible_ids').val() || [];
                         const observersIds = $('#observers').val();
 
                         // Clear and rebuild user selects
-                        $('#responsible_id, #observers').empty();
-
-                        // Add default empty option
-                        $('#responsible_id').append('<option value="">Выберите пользователя</option>');
+                        $('#responsible_ids, #observers').empty();
 
                         // Add users from response
                         if (response.users && response.users.length > 0) {
@@ -633,7 +666,7 @@
                                 var displayName = user.name + ' ' + user.surname + ' ' +
                                     (user.position ? user.position : '');
 
-                                $('#responsible_id').append('<option value="' + user.id + '">' +
+                                $('#responsible_ids').append('<option value="' + user.id + '">' +
                                     displayName + '</option>');
                                 $('#observers').append('<option value="' + user.id + '">' +
                                     displayName + '</option>');
@@ -641,23 +674,23 @@
                         }
 
                         // Restore selected values if they exist in the new options
-                        if (responsibleId) {
-                            $('#responsible_id').val(responsibleId);
+                        if (responsibleIds && responsibleIds.length > 0) {
+                            $('#responsible_ids').val(responsibleIds);
                         }
                         if (observersIds && observersIds.length > 0) {
                             $('#observers').val(observersIds);
                         }
 
                         // Refresh Select2
-                        $('#responsible_id, #observers').trigger('change.select2');
+                        $('#responsible_ids, #observers').trigger('change.select2');
 
                         // Enable selects
-                        $('#responsible_id, #observers').prop('disabled', false);
+                        $('#responsible_ids, #observers').prop('disabled', false);
                     },
                     error: function(xhr, status, error) {
                         console.error('Error fetching users by departments:', error);
                         // Enable selects
-                        $('#responsible_id, #observers').prop('disabled', false);
+                        $('#responsible_ids, #observers').prop('disabled', false);
                     }
                 });
             }

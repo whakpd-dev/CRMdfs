@@ -15,10 +15,10 @@ class SendTaskCompletedNotification
         $task = $event->task;
 
         // Ensure observers relationship is loaded
-        $task->load(['user', 'responsible', 'observers']);
+        $task->load(['user', 'responsible', 'responsibles', 'observers']);
 
         $users = collect([$task->user]);
-        $users = $users->merge($task->observers);
+        $users = $users->merge($task->responsibles)->merge($task->observers);
 
         $recipients = $this->service->filterUsers($users, 'task_completed');
 

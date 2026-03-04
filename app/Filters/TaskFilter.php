@@ -75,7 +75,25 @@ class TaskFilter extends QueryFilter
     public function responsibleId($value)
     {
         if (!empty($value)) {
-            $this->builder->where('responsible_id', $value);
+            $this->builder->where(function ($q) use ($value) {
+                $q->where('responsible_id', $value)
+                  ->orWhereHas('responsibles', function ($q2) use ($value) {
+                      $q2->where('users.id', $value);
+                  });
+            });
+        }
+    }
+
+    public function responsible_ids($value)
+    {
+        if (!empty($value)) {
+            $ids = is_array($value) ? $value : explode(',', $value);
+            $this->builder->where(function ($q) use ($ids) {
+                $q->whereIn('responsible_id', $ids)
+                  ->orWhereHas('responsibles', function ($q2) use ($ids) {
+                      $q2->whereIn('users.id', $ids);
+                  });
+            });
         }
     }
 

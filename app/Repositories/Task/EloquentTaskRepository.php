@@ -106,6 +106,19 @@ class EloquentTaskRepository implements TaskRepository
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
 
+        $responsibleIds = $data['responsible_ids'] ?? [];
+        if (!is_array($responsibleIds)) {
+            $responsibleIds = array_filter(explode(',', (string) $responsibleIds));
+        }
+        $responsibleIds = array_values(array_filter($responsibleIds, fn($id) => !empty($id)));
+        if (empty($responsibleIds) && !empty($data['responsible_id'])) {
+            $responsibleIds = [(int) $data['responsible_id']];
+        }
+        if (!empty($responsibleIds)) {
+            $data['responsible_id'] = (int) $responsibleIds[0];
+        }
+        unset($data['responsible_ids']);
+
         if (!empty($subtasks)) {
             foreach ($subtasks as $i => $subtask) {
                 if (isset($subtask['title']) && is_string($subtask['title']) && $subtask['title'] !== '') {
@@ -133,6 +146,63 @@ class EloquentTaskRepository implements TaskRepository
 
         // VALIDATE SCHEDULE FIRST - before creating any task
         $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
+
+        // Handle "multiple" task_mode — create separate tasks for each responsible
+        $taskMode = $data['task_mode'] ?? 'single';
+        unset($data['task_mode']);
+
+        if ($taskMode === 'multiple' && count($responsibleIds) > 1) {
+            DB::beginTransaction();
+            try {
+                $firstTask = null;
+                foreach ($responsibleIds as $rid) {
+                    $taskData = $data;
+                    $taskData['responsible_id'] = (int) $rid;
+                    $taskData['is_template'] = (bool) $normalized['mode'];
+                    $task = Task::create($taskData);
+
+                    if (!empty($files)) {
+                        foreach ($files as $file) {
+                            $task->addMedia($file)->preservingOriginal()->toMediaCollection('tasks');
+                        }
+                    }
+                    if (!empty($departments)) {
+                        $task->departments()->attach($departments);
+                    }
+                    if (!empty($observers)) {
+                        $task->observers()->attach($observers);
+                    }
+                    $task->responsibles()->sync([(int) $rid]);
+                    if (!empty($subtasks)) {
+                        foreach ($subtasks as $subtask) {
+                            $task->subtasks()->create($subtask);
+                        }
+                    }
+                    if ($normalized['mode']) {
+                        $schedule = $task->schedule()->create([
+                            'mode' => $normalized['mode'],
+                            'cycle' => $normalized['cycle'],
+                            'month_days' => $normalized['month_days'],
+                            'time' => $normalized['time'],
+                            'days_to_complete' => $normalized['days_to_complete'],
+                        ]);
+                        if ($normalized['mode'] === 'on_specific_dates' && !empty($normalized['dates'])) {
+                            $rows = [];
+                            foreach ($normalized['dates'] as $d) {
+                                $rows[] = ['run_at' => $d['run_at_utc'], 'selected' => $d['selected']];
+                            }
+                            $schedule->scheduleDates()->createMany($rows);
+                        }
+                    }
+                    if (!$firstTask) $firstTask = $task;
+                }
+                DB::commit();
+                return $firstTask;
+            } catch (\Throwable $e) {
+                DB::rollBack();
+                throw $e;
+            }
+        }
 
         // Set is_template flag automatically if schedule is provided
         $data['is_template'] = (bool) $normalized['mode'];
@@ -165,6 +235,11 @@ class EloquentTaskRepository implements TaskRepository
             }
             if (!empty($observers)) {
                 $task->observers()->attach($observers);
+            }
+
+            // Sync responsibles from pivot (for multi-responsible mode)
+            if (!empty($responsibleIds)) {
+                $task->responsibles()->sync($responsibleIds);
             }
             if (!empty($subtasks)) {
                 foreach ($subtasks as $subtask) {
@@ -254,6 +329,19 @@ class EloquentTaskRepository implements TaskRepository
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
 
+        $responsibleIds = $data['responsible_ids'] ?? [];
+        if (!is_array($responsibleIds)) {
+            $responsibleIds = array_filter(explode(',', (string) $responsibleIds));
+        }
+        $responsibleIds = array_values(array_filter($responsibleIds, fn($id) => !empty($id)));
+        if (empty($responsibleIds) && !empty($data['responsible_id'])) {
+            $responsibleIds = [(int) $data['responsible_id']];
+        }
+        if (!empty($responsibleIds)) {
+            $data['responsible_id'] = (int) $responsibleIds[0];
+        }
+        unset($data['responsible_ids']);
+
         if (!empty($subtasks)) {
             foreach ($subtasks as $i => $subtask) {
                 if (isset($subtask['title']) && is_string($subtask['title']) && $subtask['title'] !== '') {
@@ -277,7 +365,7 @@ class EloquentTaskRepository implements TaskRepository
         $observers = $data['observers'] ?? [];
         unset($data['observers']);
 
-        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete']);
+        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete'], $data['task_mode']);
 
         // Now update the task with cleaned data
         $task->update($data);
@@ -308,6 +396,13 @@ class EloquentTaskRepository implements TaskRepository
 
         // Sync observers (use sync to replace existing observers)
         $task->observers()->sync($observers);
+
+        // Sync all assigned responsibles in pivot table
+        if (!empty($responsibleIds)) {
+            $task->responsibles()->sync($responsibleIds);
+        } else {
+            $task->responsibles()->detach();
+        }
 
         if (!empty($subtasks)) {
             // Smart sync: update existing, create new, delete removed
@@ -483,7 +578,7 @@ class EloquentTaskRepository implements TaskRepository
 
             // Start building the task query with user relationships
             $query = Task::query()
-                ->with(['user', 'responsible', 'observers'])
+                ->with(['user', 'responsible', 'responsibles', 'observers'])
                 ->filter($taskFilter)
                 ->whereDoesntHave('schedule');
             $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
@@ -613,6 +708,14 @@ class EloquentTaskRepository implements TaskRepository
                 $task->observers->contains('id', $currentUser->id) ||
                 $currentUser->id === $task->user_id;
 
+            // Allow managers to change status of tasks assigned to their subordinates
+            if (!$canChangeStatus) {
+                $responsibleUser = User::withTrashed()->find($task->responsible_id);
+                if ($responsibleUser && $currentUser->isManagerOf($responsibleUser)) {
+                    $canChangeStatus = true;
+                }
+            }
+
             // If user doesn't have permission, return error
             if (!$canChangeStatus) {
                 return [
@@ -701,7 +804,9 @@ class EloquentTaskRepository implements TaskRepository
                 case 'completed':
                     // When moved to completed, mark as fully reviewed and set completed_at timestamp
                     $updateData = [
-                        'completed_at' => now()
+                        'completed_at' => now(),
+                        'closed_by' => $currentUser->id,
+                        'closed_at' => now(),
                     ];
 
                     // If coming from a status other than "testing", set finished_at equal to completed_at
@@ -709,9 +814,18 @@ class EloquentTaskRepository implements TaskRepository
                         $updateData['finished_at'] = $updateData['completed_at'];
                     }
 
-                    // Set completion_status if provided (from waiting_after_resolution)
                     if ($completionStatus) {
                         $updateData['completion_status'] = $completionStatus;
+                    } elseif ($task->completion_date) {
+                        $completedAt = $updateData['completed_at'];
+                        $diffSeconds = $completedAt->diffInSeconds($task->completion_date, false);
+                        if ($diffSeconds >= 0) {
+                            $updateData['completion_status'] = 'В срок';
+                        } elseif ($diffSeconds > -86400) {
+                            $updateData['completion_status'] = 'Просроч. до 1 дня';
+                        } else {
+                            $updateData['completion_status'] = 'Просроч. > 1 дня';
+                        }
                     }
 
                     if (!$task->is_reviewed) {
@@ -771,18 +885,18 @@ class EloquentTaskRepository implements TaskRepository
     /**
      * Get cycling tasks (original tasks with schedules)
      */
-    public function getCyclingTasks(Request $request, $user)
+    public function getCyclingTasks(Request $request, $user, string $scope = 'my')
     {
         try {
             // Check if user has admin role
             $isAdmin = $user->hasRole('Super-Admin') || $user->hasRole('Администратор');
+            $isManager = $user->hasRole('Руководитель отдела') || $user->hasRole('Руководитель компании');
 
             // Get tasks that have schedules (original cycling tasks)
             $query = Task::query()
                 ->whereHas('schedule')
                 ->with([
                     'schedule',
-                    // Load only selected specific dates, ordered by run_at
                     'schedule.scheduleDates' => function ($q) {
                         $q->where('selected', true)->orderBy('run_at');
                     },
@@ -790,8 +904,21 @@ class EloquentTaskRepository implements TaskRepository
                     'observers'
                 ]);
 
-            // Non-admins see only their own created tasks
-            if (!$isAdmin) {
+            if ($scope === 'all' && $isAdmin) {
+                // Admin sees all cycling tasks — no filter
+            } elseif ($scope === 'subordinates' && ($isAdmin || $isManager)) {
+                $subdivision = $user->subdivision;
+                if ($subdivision) {
+                    $subordinateUserIds = $subdivision->allUsers()->pluck('id')->toArray();
+                    $query->where(function ($q) use ($subordinateUserIds) {
+                        $q->whereIn('responsible_id', $subordinateUserIds)
+                          ->orWhereIn('user_id', $subordinateUserIds);
+                    });
+                } else {
+                    $query->where('user_id', $user->id);
+                }
+            } else {
+                // Default 'my' scope — own tasks only
                 $query->where('user_id', $user->id);
             }
 

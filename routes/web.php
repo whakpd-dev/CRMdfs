@@ -13,7 +13,9 @@ use App\Http\Controllers\AnalyticsController;
 use App\Http\Controllers\NotificationSettingsController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\EditorImageUploadController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\Api\FileUploadController;
+use App\Http\Controllers\WorkScheduleController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -41,6 +43,9 @@ Route::post('telegram/validate-token', [TelegramBindingController::class, 'valid
 Route::middleware(['auth'])
     ->group(function () {
         Route::view('/', 'dashboard')->name('index');
+
+        // Events calendar widget
+        Route::get('/events/dashboard-widget', [EventController::class, 'dashboardWidget'])->name('events.dashboard-widget');
 
         // Analytics
         Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
@@ -87,6 +92,8 @@ Route::middleware(['auth'])
         Route::get('tasks/get-tasks', [TaskController::class, 'getTasks'])->name('tasks.get-tasks');
         Route::post('tasks/update-status', [TaskController::class, 'updateStatus'])->name('tasks.update-status');
         Route::get('tasks/cycling', [TaskController::class, 'cycling'])->name('tasks.cycling');
+        Route::get('tasks/cycling/{task}/detail', [TaskController::class, 'showCyclingDetail'])->name('tasks.cycling.detail');
+        Route::get('tasks/cycling/{task}/summary', [TaskController::class, 'cyclingTaskSummary'])->name('tasks.cycling.summary');
         Route::get('tasks/get-cycling-tasks', [TaskController::class, 'getCyclingTasks'])->name('tasks.get-cycling-tasks');
         Route::delete('tasks/schedule/{scheduleId}', [TaskController::class, 'deleteSchedule'])->name('tasks.schedule.delete');
         Route::get('tasks/{task}/files', [TaskController::class, 'getTaskFiles'])->name('tasks.files');
@@ -138,4 +145,7 @@ Route::middleware(['auth'])
         Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
         Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
         Route::get('access/roles-list', [\App\Http\Controllers\AccessSettingsController::class, 'getRolesList'])->name('access.roles.list');
+
+        // Work schedule
+        Route::get('/schedule', [WorkScheduleController::class, 'index'])->name('schedule.index');
     });

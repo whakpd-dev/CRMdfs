@@ -54,8 +54,8 @@ class ScheduleConfigValidator
             ];
         }
 
-        if (!in_array($mode, ['every_n_days', 'on_specific_dates', 'on_month_days'])) {
-            $errors['mode'][] = 'Mode must be one of: every_n_days, on_specific_dates, on_month_days.';
+        if (!in_array($mode, ['every_n_days', 'on_specific_dates', 'on_month_days', 'from_1c_schedule'])) {
+            $errors['mode'][] = 'Mode must be one of: every_n_days, on_specific_dates, on_month_days, from_1c_schedule.';
         }
 
         // Validate days_to_complete if provided
@@ -132,6 +132,8 @@ class ScheduleConfigValidator
                 // Sort by ascending run_at
                 usort($normalizedDates, fn($a, $b) => $a['run_at_utc']->getTimestamp() <=> $b['run_at_utc']->getTimestamp());
             }
+        } elseif ($mode === 'from_1c_schedule') {
+            // No extra fields needed; schedule is driven by 1C WorkSchedule data
         } elseif ($mode === 'on_month_days') {
             if (!is_array($monthDays)) {
                 $errors['month_days'][] = 'month_days must be an array of integers.';

@@ -4,7 +4,7 @@
     <div class="modal-dialog modal-xl" role="document">
         <div class="modal-content" style="border-radius: 20px">
             <div class="modal-header border-bottom-0 pb-0">
-                <h5 class="modal-title cursor-pointer" id="taskShowModalLabel">
+                <h5 class="modal-title cursor-pointer d-flex align-items-center" id="taskShowModalLabel">
                     <svg width="30" height="30" viewBox="0 0 30 30" fill="none" id="task-edit-icon"
                         xmlns="http://www.w3.org/2000/svg" class="cursor-pointer d-none">
                         <path
@@ -14,6 +14,9 @@
                             d="M20 6.25L23.75 10M25.4813 8.23125C25.9736 7.73894 26.2501 7.07123 26.2501 6.375C26.2501 5.67877 25.9736 5.01105 25.4813 4.51875C24.9889 4.02644 24.3212 3.74986 23.625 3.74986C22.9288 3.74986 22.2611 4.02644 21.7688 4.51875L11.25 15V18.75H15L25.4813 8.23125Z"
                             stroke="#00AAFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
+                    <a href="#" id="task-copy-btn" class="d-none ml-2" title="Копировать задачу" style="color: #00AAFF;">
+                        <i data-feather="copy" style="width: 22px; height: 22px;"></i>
+                    </a>
                 </h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"
@@ -108,7 +111,7 @@
                                 <div class="mb-3 task-modal-list-item">
                                     <div class="d-flex justify-content-between align-items-center flex-grow-1">
                                         <div>
-                                            <p class="text-muted mb-0">Ответственный:</p>
+                                            <p class="text-muted mb-0">Ответственные:</p>
                                             <p id="task-responsible" class="mb-0"></p>
                                         </div>
                                         <button type="button" class="btn btn-sm btn-outline-primary d-none"
@@ -175,8 +178,8 @@
                                         id="task-comment-attachment-btn">
                                         <i data-feather="paperclip" class="icon-sm text-muted"></i>
                                     </button>
-                                    <input type="file" id="task-comment-attachment" class="d-none">
-                                    <input type="hidden" id="task-comment-media-id" value="">
+                                    <input type="file" id="task-comment-attachment" class="d-none" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
+                                    <input type="hidden" id="task-comment-media-ids" value="">
                                     <div id="task-attachment-preview" class="mt-2 d-none"></div>
                                 </div>
                                 <button class="btn btn-primary btn-block" id="task-comment-submit">Отправить

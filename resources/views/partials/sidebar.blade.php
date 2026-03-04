@@ -68,6 +68,12 @@
             ])
             {{-- @endrole --}}
 
+            @include('partials.sidebar.navItem', [
+                'name' => 'График работы',
+                'routeName' => 'schedule.index',
+                'icon' => 'calendar',
+            ])
+
             @role('Super-Admin|Администратор')
                 @include('partials.sidebar.navItem', [
                     'name' => 'Уведомления',

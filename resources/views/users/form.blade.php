@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', isset($user) ? 'Редактирование пользователя' : 'Новый пользователь')
 
 @push('css')
     <style>

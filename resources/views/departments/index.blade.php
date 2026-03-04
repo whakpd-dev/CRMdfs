@@ -1,7 +1,5 @@
 @extends('layouts.app')
-@section('title')
-    Dashboard
-@endsection
+@section('title', 'Доски задач')
 
 @push('css')
     <link rel="stylesheet" href="{{ customAsset('admin/css/treeview.css') }}">

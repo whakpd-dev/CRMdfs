@@ -52,6 +52,9 @@ class Task extends Model implements HasMedia
         'waiting_after_resolution_at', //when status is waiting_after_resolution
         'completion_status',
         'is_template', //whether this task is a template for recurring tasks
+        'task_mode',
+        'closed_by',
+        'closed_at',
     ];
 
 
@@ -67,6 +70,7 @@ class Task extends Model implements HasMedia
         'waiting_after_resolution_at' => 'datetime',
         'completion_status' => 'string',
         'is_template' => 'boolean',
+        'closed_at' => 'datetime',
     ];
 
     public function user()
@@ -85,6 +89,11 @@ class Task extends Model implements HasMedia
     public function executor()
     {
         return $this->belongsTo(User::class, 'executor_id');
+    }
+
+    public function responsibles()
+    {
+        return $this->belongsToMany(User::class, 'task_responsibles')->withTimestamps();
     }
 
     public function observers()

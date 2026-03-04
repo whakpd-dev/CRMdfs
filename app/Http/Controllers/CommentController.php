@@ -26,36 +26,60 @@ class CommentController extends Controller
      */
     public function store(CommentRequest $request)
     {
+        if ($clientId = $request->input('client_id')) {
+            $existing = Comment::where('client_id', $clientId)->first();
+            if ($existing) {
+                $existing->load('user');
+                $media = $existing->getMedia('comment_attachments')->map(function ($item) {
+                    return [
+                        'id' => $item->id,
+                        'file_name' => $item->file_name,
+                        'mime_type' => $item->mime_type,
+                        'size' => $item->size,
+                        'url' => $item->getUrl(),
+                        'is_image' => str_starts_with($item->mime_type, 'image/')
+                    ];
+                });
+                return response()->json([
+                    'success' => true,
+                    'comment' => $existing,
+                    'media' => $media,
+                    'message' => 'Комментарий успешно добавлен'
+                ]);
+            }
+        }
+
         $comment = $this->commentRepository->store($request);
 
-        // Handle file attachments
-        if ($request->has('media_id')) {
-            // If media_id provided, transfer pending upload to comment
+        // Handle file attachments - support both single and multiple
+        $mediaIds = [];
+        if ($request->has('media_ids')) {
+            $mediaIds = is_array($request->media_ids) ? $request->media_ids : array_filter(explode(',', $request->media_ids));
+        } elseif ($request->has('media_id') && $request->media_id) {
+            $mediaIds = [$request->media_id];
+        }
+
+        foreach ($mediaIds as $pendingId) {
             try {
-                $pendingUpload = PendingFileUpload::find($request->media_id);
+                $pendingUpload = PendingFileUpload::find($pendingId);
                 if ($pendingUpload) {
-                    // Get the media from pending upload
                     $media = $pendingUpload->getFirstMedia('pending_files');
                     if ($media) {
-                        // Transfer media to comment (update all fields including disk)
                         $media->model_type = get_class($comment);
                         $media->model_id = $comment->id;
                         $media->collection_name = 'comment_attachments';
                         $media->disk = 'comment_attachments';
                         $media->save();
-
-                        // Move the physical file to the correct disk
                         $this->moveMediaToDisk($media, 'pending_files', 'comment_attachments');
-
-                        // Delete the pending upload record
                         $pendingUpload->delete();
                     }
                 }
             } catch (\Exception $e) {
                 Log::error('Error associating media with comment: ' . $e->getMessage());
             }
-        } elseif ($request->hasFile('attachment')) {
-            // Backward compatibility: handle direct file upload
+        }
+
+        if (empty($mediaIds) && $request->hasFile('attachment')) {
             $comment->addMediaFromRequest('attachment')
                 ->toMediaCollection('comment_attachments');
         }

@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Редактирование роли')
 
 @push('css')
     <style>

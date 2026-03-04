@@ -18,6 +18,6 @@ interface TaskRepository
     public function complete(Task $task);
     public function getTasks(Request $request);
     public function updateStatus($taskId, $status, $completionStatus = null);
-    public function getCyclingTasks(Request $request, $user);
+    public function getCyclingTasks(Request $request, $user, string $scope = 'my');
     public function deleteSchedule($scheduleId, $user);
 }

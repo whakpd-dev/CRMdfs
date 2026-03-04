@@ -26,10 +26,16 @@ class EloquentCommentRepository implements CommentRepository
             $commentable = Subtask::findOrFail($request->commentable_id);
         }
 
-        return $commentable->comments()->create([
+        $commentData = [
             'content' => $data['content'],
-            'user_id' => $data['user_id']
-        ]);
+            'user_id' => $data['user_id'],
+        ];
+
+        if ($request->has('client_id')) {
+            $commentData['client_id'] = $request->input('client_id');
+        }
+
+        return $commentable->comments()->create($commentData);
     }
 
     /**
@@ -38,7 +44,7 @@ class EloquentCommentRepository implements CommentRepository
     public function getTaskComments($taskId)
     {
         $task = Task::findOrFail($taskId);
-        $comments = $task->comments()->with(['user' => function ($query) {
+        $comments = $task->comments()->withTrashed()->with(['user' => function ($query) {
             $query->withTrashed();
         }])->latest()->get();
         return $this->formatCommentsWithMedia($comments);
@@ -50,7 +56,7 @@ class EloquentCommentRepository implements CommentRepository
     public function getSubtaskComments($subtaskId)
     {
         $subtask = Subtask::findOrFail($subtaskId);
-        $comments = $subtask->comments()->with(['user' => function ($query) {
+        $comments = $subtask->comments()->withTrashed()->with(['user' => function ($query) {
             $query->withTrashed();
         }])->latest()->get();
         return $this->formatCommentsWithMedia($comments);
@@ -63,8 +69,7 @@ class EloquentCommentRepository implements CommentRepository
     {
         $comment = Comment::findOrFail($id);
 
-        // Check if the user is authorized to edit this comment
-        if (Auth::id() !== $comment->user_id) {
+        if (!$this->canModifyComment($comment)) {
             return false;
         }
 
@@ -85,12 +90,21 @@ class EloquentCommentRepository implements CommentRepository
     {
         $comment = Comment::findOrFail($id);
 
-        // Check if the user is authorized to delete this comment
-        if (Auth::id() === $comment->user_id) {
-            return $comment->delete();
+        if (!$this->canModifyComment($comment)) {
+            return false;
         }
 
-        return false;
+        return $comment->delete();
+    }
+
+    private function canModifyComment(Comment $comment): bool
+    {
+        if (Auth::id() === $comment->user_id) {
+            return true;
+        }
+
+        $user = Auth::user();
+        return $user && ($user->hasRole('Super-Admin') || $user->hasRole('Администратор') || $user->hasRole('Руководитель отдела'));
     }
 
     /**
@@ -98,7 +112,10 @@ class EloquentCommentRepository implements CommentRepository
      */
     public function formatCommentsWithMedia(Collection $comments)
     {
-        return $comments->each(function ($comment) {
+        $currentUser = Auth::user();
+        $isPrivileged = $currentUser && ($currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор') || $currentUser->hasRole('Руководитель отдела'));
+
+        return $comments->each(function ($comment) use ($isPrivileged) {
             $media = $comment->getMedia('comment_attachments');
             $formattedMedia = [];
 
@@ -114,6 +131,8 @@ class EloquentCommentRepository implements CommentRepository
             }
 
             $comment->mediaItems = $formattedMedia;
+            $comment->can_modify = (Auth::id() === $comment->user_id) || $isPrivileged;
+            $comment->is_deleted = $comment->trashed();
         });
     }
 }

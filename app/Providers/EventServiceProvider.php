@@ -27,6 +27,9 @@ class EventServiceProvider extends ServiceProvider
         \App\Events\CommentAdded::class => [
             \App\Listeners\SendCommentNotification::class,
         ],
+        \App\Events\TaskDelegated::class => [
+            \App\Listeners\SendTaskDelegatedNotification::class,
+        ],
     ];
 
     /**

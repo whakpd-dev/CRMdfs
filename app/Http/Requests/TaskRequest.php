@@ -54,6 +54,25 @@ class TaskRequest extends FormRequest
             $this->merge(['status' => 'created']);
         }
 
+        // Normalize responsible(s): keep backward compatibility with old responsible_id
+        $responsibleIds = $this->input('responsible_ids', []);
+        if (!is_array($responsibleIds)) {
+            $responsibleIds = array_filter(explode(',', (string) $responsibleIds));
+        }
+        $responsibleIds = array_values(array_filter($responsibleIds, fn($id) => !empty($id)));
+
+        if (empty($responsibleIds) && $this->filled('responsible_id')) {
+            $responsibleIds = [(int) $this->input('responsible_id')];
+        }
+
+        if (!empty($responsibleIds)) {
+            $this->merge([
+                'responsible_ids' => $responsibleIds,
+                // Keep single field for legacy code paths and UI that still read responsible_id
+                'responsible_id' => (int) $responsibleIds[0],
+            ]);
+        }
+
         // Parse comma-separated month days into array of integers
         if ($this->filled('month_days_text')) {
             $raw = $this->input('month_days_text');
@@ -83,6 +102,8 @@ class TaskRequest extends FormRequest
         return [
             'title' => 'required|string',
             'responsible_id' => 'nullable|exists:users,id',
+            'responsible_ids' => 'required|array|min:1',
+            'responsible_ids.*' => 'nullable|exists:users,id',
             'observers' => 'nullable|array',
             'observers.*' => 'nullable|exists:users,id',
             'description' => 'nullable|string',
@@ -107,7 +128,8 @@ class TaskRequest extends FormRequest
             'subtasks.*.title' => 'required|string|min:1',
             'subtasks.*.requires_media_confirmation' => 'nullable|boolean',
             // Scheduling fields
-            'mode' => 'nullable|in:every_n_days,on_specific_dates,on_month_days',
+            'task_mode' => 'nullable|in:single,multiple',
+            'mode' => 'nullable|in:every_n_days,on_specific_dates,on_month_days,from_1c_schedule',
             'cycle' => 'nullable|integer',
             'every_n_days_time' => 'nullable|date_format:H:i',
             'month_time' => 'nullable|date_format:H:i',

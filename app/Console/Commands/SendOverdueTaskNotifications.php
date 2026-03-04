@@ -15,16 +15,22 @@ class SendOverdueTaskNotifications extends Command
 
     public function handle(NotificationService $service): void
     {
-        $tasks = Task::where('status', '!=', 'completed')
+        $tasks = Task::whereNotIn('status', ['completed', 'rejected'])
             ->whereNotNull('completion_date')
             ->where('completion_date', '<', now())
             ->where('is_template', false)
             ->get();
 
         foreach ($tasks as $task) {
-            // Use unique() to ensure the same user only appears once in the collection
-            // This prevents duplicate notifications when creator and responsible are the same person
-            $users = collect([$task->user, $task->responsible])->unique('id')->filter();
+            $task->refresh();
+            if (in_array($task->status, ['completed', 'rejected'])) {
+                continue;
+            }
+
+            $users = collect([$task->user, $task->responsible])
+                ->merge($task->responsibles ?? [])
+                ->unique('id')
+                ->filter();
             $recipients = $service->filterUsers($users, 'task_overdue');
 
             // Build plain text similar to Telegram message (without HTML)

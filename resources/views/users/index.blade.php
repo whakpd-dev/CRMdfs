@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Пользователи')
 @section('content')
     @include('modules.page-header-with-button', [
         'headerName' => 'Пользователи',

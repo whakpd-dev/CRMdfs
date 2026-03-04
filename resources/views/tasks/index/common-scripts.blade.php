@@ -17,18 +17,19 @@
 
             // Clean up orphaned file uploads
             // Check task comment attachment
-            const taskMediaId = $('#task-comment-media-id').val();
-            if (taskMediaId) {
-                const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id',
-                    taskMediaId);
-                $.ajax({
-                    url: deleteUrl,
-                    method: 'DELETE',
-                    headers: {
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    }
+            const taskMediaIds = $('#task-comment-media-ids').val();
+            if (taskMediaIds) {
+                taskMediaIds.split(',').filter(Boolean).forEach(function(mid) {
+                    const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(':id', mid);
+                    $.ajax({
+                        url: deleteUrl,
+                        method: 'DELETE',
+                        headers: {
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        }
+                    });
                 });
-                $('#task-comment-media-id').val('');
+                $('#task-comment-media-ids').val('');
             }
 
             // Check all subtask comment attachments
@@ -90,6 +91,10 @@
                 } else {
                     $('#task-edit-icon').addClass('d-none');
                 }
+
+                // Show copy button and set its URL
+                const copyUrl = "{{ route('tasks.create') }}?copy_from=" + response.id;
+                $('#task-copy-btn').attr('href', copyUrl).removeClass('d-none');
 
                 // Show or hide change responsible button based on can_delegate flag
                 if (response.can_delegate) {
@@ -231,9 +236,15 @@
                         .estimated_time + ' ч.' : 'Не указано');
                 }
 
-                // Responsible person
-                let responsible = response.responsible ? (response.responsible.name + ' ' + response
-                    .responsible.surname + ' ' + (response.responsible.position ?? '')) : 'Не назначен';
+                // Responsible person(s)
+                let responsible = 'Не назначен';
+                if (response.responsibles && response.responsibles.length > 0) {
+                    responsible = response.responsibles.map(r =>
+                        r.name + ' ' + (r.surname || '') + ' ' + (r.position || '')
+                    ).join(', ');
+                } else if (response.responsible) {
+                    responsible = response.responsible.name + ' ' + (response.responsible.surname || '') + ' ' + (response.responsible.position || '');
+                }
                 $('#task-responsible').text(responsible);
 
                 // Observers (formerly executor)
@@ -606,11 +617,14 @@
                                 `<small class="text-muted ms-2">(изменено ${new Date(comment.edited_at).toLocaleString()})</small>`;
                         }
 
-                        // Show edit button only for comment author
+                        // Show edit/delete buttons only for comment author
                         let editButton = '';
+                        let deleteButton = '';
                         if (isAuthor) {
                             editButton =
                                 `<button class="btn btn-sm btn-link text-muted p-0 ml-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
+                            deleteButton =
+                                `<button class="btn btn-sm btn-link text-danger p-0 ml-1 delete-comment-btn" data-comment-id="${comment.id}" title="Удалить комментарий"><i data-feather="trash-2" class="icon-xs"></i></button>`;
                         }
 
                         return `
@@ -619,6 +633,7 @@
                                     <div class="d-flex align-items-center">
                                         <strong>${userName}</strong>
                                         ${editButton}
+                                        ${deleteButton}
                                     </div>
                                     <div class="d-flex flex-column align-items-end">
                                         <small class="text-muted">${new Date(comment.created_at).toLocaleString()}</small>

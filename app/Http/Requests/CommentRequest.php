@@ -25,7 +25,10 @@ class CommentRequest extends FormRequest
             'content' => 'required|string',
             'commentable_id' => 'required|integer',
             'commentable_type' => 'required|string|in:task,subtask',
-            'attachment' => 'nullable|file|max:512000' // Max 500MB file size
+            'attachment' => 'nullable|file|max:512000',
+            'media_ids' => 'nullable|string',
+            'media_id' => 'nullable|integer',
+            'client_id' => 'nullable|string|max:64',
         ];
     }
 }

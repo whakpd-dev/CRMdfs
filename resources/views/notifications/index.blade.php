@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Уведомления')
 
 @section('content')
     {{-- Page header without button --}}

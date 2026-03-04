@@ -37,9 +37,15 @@
                 $allUsers->push(['user' => $task->user, 'role' => 'creator']);
             }
 
-            // Add responsible
-            if ($task->responsible && (!$task->user || $task->responsible->id !== $task->user->id)) {
-                $allUsers->push(['user' => $task->responsible, 'role' => 'responsible']);
+            // Add all responsibles (from pivot), fallback to single responsible
+            $responsibles = $task->relationLoaded('responsibles') && $task->responsibles->isNotEmpty()
+                ? $task->responsibles
+                : collect($task->responsible ? [$task->responsible] : []);
+            foreach ($responsibles as $resp) {
+                $isAlreadyAdded = $allUsers->contains(fn($item) => $item['user']->id === $resp->id);
+                if (!$isAlreadyAdded) {
+                    $allUsers->push(['user' => $resp, 'role' => 'responsible']);
+                }
             }
 
             // Add observers (excluding creator and responsible)

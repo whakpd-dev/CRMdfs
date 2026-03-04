@@ -14,6 +14,8 @@ use Exception;
 use Illuminate\Support\Facades\View;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Log;
+use Carbon\Carbon;
+use App\Events\TaskDelegated;
 
 class TaskController extends Controller
 {
@@ -92,9 +94,18 @@ class TaskController extends Controller
 
         return response()->json(['users' => $users]);
     }
-    public function create()
+    public function create(Request $request)
     {
         $createData = $this->taskRepository->createData();
+
+        if ($request->filled('copy_from')) {
+            $source = Task::with(['departments', 'observers', 'subtasks', 'schedule.scheduleDates'])
+                ->find($request->input('copy_from'));
+            if ($source) {
+                $createData['copySource'] = $source;
+            }
+        }
+
         return view('tasks.form', $createData);
     }
 
@@ -250,7 +261,7 @@ class TaskController extends Controller
     {
         try {
             // Return task with relationships loaded
-            $task->load(['responsible', 'observers', 'departments', 'subtasks', 'user']);
+            $task->load(['responsible', 'responsibles', 'observers', 'departments', 'subtasks', 'user']);
 
             $currentUser = User::find(auth()->id());
             $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
@@ -325,7 +336,8 @@ class TaskController extends Controller
     public function getCyclingTasks(Request $request)
     {
         $currentUser = auth()->user();
-        $result = $this->taskRepository->getCyclingTasks($request, $currentUser);
+        $scope = $request->get('scope', 'my');
+        $result = $this->taskRepository->getCyclingTasks($request, $currentUser, $scope);
         return response()->json($result);
     }
 
@@ -509,8 +521,11 @@ class TaskController extends Controller
             }
 
             // Update responsible
+            $oldResponsible = $currentResponsible;
             $task->responsible_id = $newResponsible->id;
             $task->save();
+
+            event(new TaskDelegated($task, $oldResponsible, $newResponsible));
 
             // Add current responsible to observers if not already there
             if (!$task->observers()->where('user_id', $currentResponsible->id)->exists()) {
@@ -534,5 +549,57 @@ class TaskController extends Controller
                 'message' => 'Ошибка при делегировании задачи: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    public function showCyclingDetail(Task $task)
+    {
+        $task->load(['schedule.scheduleDates']);
+        $scheduledTasks = Task::where('schedule_id', $task->schedule?->id)
+            ->where('is_template', false)
+            ->with(['comments.user', 'subtasks'])
+            ->orderByDesc('scheduled_for')
+            ->paginate(15);
+
+        return view('tasks.cycling.detail', compact('task', 'scheduledTasks'));
+    }
+
+    public function cyclingTaskSummary(Task $task, Request $request)
+    {
+        $from = $request->input('from') ? Carbon::parse($request->input('from')) : now()->subMonth();
+        $to = $request->input('to') ? Carbon::parse($request->input('to')) : now();
+
+        $scheduleId = $task->schedule?->id;
+        if (!$scheduleId) {
+            return back()->with('error', 'Задача не является циклической');
+        }
+
+        $instances = Task::where('schedule_id', $scheduleId)
+            ->where('is_template', false)
+            ->whereBetween('scheduled_for', [$from, $to])
+            ->withCount('comments')
+            ->get();
+
+        $total = $instances->count();
+        $completed = $instances->where('status', 'completed')->count();
+        $percentage = $total > 0 ? round(($completed / $total) * 100) : 0;
+        $missedDays = $instances->whereNotIn('status', ['completed', 'testing'])->count();
+
+        $lastComment = null;
+        foreach ($instances->sortByDesc('scheduled_for') as $inst) {
+            $comment = $inst->comments()->with('user')->latest()->first();
+            if ($comment) {
+                $lastComment = $comment;
+                break;
+            }
+        }
+
+        $mediaCount = 0;
+        foreach ($instances as $inst) {
+            foreach ($inst->comments as $comment) {
+                $mediaCount += $comment->getMedia('comment_attachments')->count();
+            }
+        }
+
+        return view('tasks.cycling.summary', compact('task', 'instances', 'from', 'to', 'total', 'completed', 'percentage', 'missedDays', 'lastComment', 'mediaCount'));
     }
 }

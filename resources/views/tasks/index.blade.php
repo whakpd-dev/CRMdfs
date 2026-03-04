@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('title', 'Задачи')
 
 @push('css')
     @include('tasks.index.kanban-styles')

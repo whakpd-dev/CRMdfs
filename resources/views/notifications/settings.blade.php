@@ -1,5 +1,6 @@
 {{-- Notification settings page --}}
 @extends('layouts.app')
+@section('title', 'Настройки уведомлений')
 
 @push('css')
     <style>

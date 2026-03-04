@@ -25,6 +25,8 @@
             return '';
         }
 
+        var currentScope = 'my';
+
         const dataTable = $('#cyclingTasksTable').DataTable({
             "language": {
                 "paginate": {
@@ -48,6 +50,9 @@
             processing: true,
             ajax: {
                 url: "{{ route('tasks.get-cycling-tasks') }}",
+                data: function(d) {
+                    d.scope = currentScope;
+                },
                 dataSrc: function(json) {
                     if (json.success && json.tasks) {
                         console.log(json.tasks);
@@ -69,10 +74,17 @@
                             // Check if user can edit/delete (admin or task creator)
                             const canManage = isAdmin || task.user_id === currentUserId;
 
-                            let actionsHtml = '';
+                            const copyUrl = "{{ route('tasks.create') }}?copy_from=" + task.id;
+
+                            let actionsHtml = `
+                                <div class="d-flex">
+                                    <a href="${copyUrl}"
+                                        class="btn btn-info btn-sm mr-2"
+                                        title="Копировать">
+                                        <i data-feather="copy" class="icon-sm"></i>
+                                    </a>`;
                             if (canManage) {
-                                actionsHtml = `
-                                    <div class="d-flex">
+                                actionsHtml += `
                                         <a href="${editUrl}"
                                             class="btn btn-primary btn-sm mr-2" 
                                             title="Редактировать">
@@ -84,13 +96,12 @@
                                             data-schedule-id="${task.schedule ? task.schedule.id : ''}" 
                                             data-task-name="${task.title}">
                                             <i data-feather="trash" class="icon-sm"></i>
-                                        </button>
-                                    </div>
-                                `;
+                                        </button>`;
                             }
+                            actionsHtml += `</div>`;
 
                             return {
-                                title: task.title,
+                                title: `<a href="/tasks/cycling/${task.id}/detail">${task.title}</a>`,
                                 schedule_summary: scheduleSummary,
                                 responsible: task.responsible ? task.responsible.name : '',
                                 observers: task.observers ? task.observers.map(o => o.name)
@@ -139,6 +150,13 @@
         dataTable.on('draw.dt', function() {
             feather.replace();
             $('[data-toggle="tooltip"]').tooltip();
+        });
+
+        $('#cycling-scope-tabs').on('click', 'button', function() {
+            $('#cycling-scope-tabs button').removeClass('active');
+            $(this).addClass('active');
+            currentScope = $(this).data('scope');
+            dataTable.ajax.reload();
         });
     });
 

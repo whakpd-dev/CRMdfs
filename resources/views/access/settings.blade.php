@@ -1,5 +1,6 @@
 {{-- Access settings page --}}
 @extends('layouts.app')
+@section('title', 'Настройки доступов')
 
 @push('css')
     <style>
