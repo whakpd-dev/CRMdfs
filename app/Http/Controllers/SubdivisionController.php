@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Subdivision;
 use App\Services\SubdivisionService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -201,5 +202,29 @@ class SubdivisionController extends Controller
                 'error' => $e->getMessage(),
             ], 422);
         }
+    }
+
+    /**
+     * Export org structure as a printable HTML page (for PDF via browser print).
+     */
+    public function exportPdf()
+    {
+        $currentUser = auth()->user();
+        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+
+        if ($isAdmin) {
+            $rootNodes = Subdivision::root()->ordered()->with('descendants.users')->get();
+        } else {
+            $subdivision = $currentUser->subdivision;
+            if ($subdivision) {
+                $rootNode = $subdivision->root_ancestor;
+                $rootNode->load('descendants.users');
+                $rootNodes = collect([$rootNode]);
+            } else {
+                $rootNodes = collect();
+            }
+        }
+
+        return view('subdivisions.export-pdf', compact('rootNodes'));
     }
 }

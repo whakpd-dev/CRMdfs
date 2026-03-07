@@ -1108,7 +1108,12 @@
             const mediaId = $('#task-comment-media-ids').val();
 
             if (!content) {
-                alert('Пожалуйста, введите комментарий');
+                Swal.fire({ icon: 'info', title: 'Введите комментарий', confirmButtonText: 'OK' });
+                return;
+            }
+
+            if (!navigator.onLine) {
+                Swal.fire({ icon: 'warning', title: 'Нет соединения', text: 'Проверьте подключение к интернету и попробуйте ещё раз', confirmButtonText: 'OK' });
                 return;
             }
 

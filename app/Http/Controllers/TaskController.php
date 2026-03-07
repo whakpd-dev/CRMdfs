@@ -576,7 +576,9 @@ class TaskController extends Controller
         $instances = Task::where('schedule_id', $scheduleId)
             ->where('is_template', false)
             ->whereBetween('scheduled_for', [$from, $to])
+            ->with(['comments.user', 'subtasks'])
             ->withCount('comments')
+            ->orderByDesc('scheduled_for')
             ->get();
 
         $total = $instances->count();
@@ -585,8 +587,8 @@ class TaskController extends Controller
         $missedDays = $instances->whereNotIn('status', ['completed', 'testing'])->count();
 
         $lastComment = null;
-        foreach ($instances->sortByDesc('scheduled_for') as $inst) {
-            $comment = $inst->comments()->with('user')->latest()->first();
+        foreach ($instances as $inst) {
+            $comment = $inst->comments->sortByDesc('created_at')->first();
             if ($comment) {
                 $lastComment = $comment;
                 break;

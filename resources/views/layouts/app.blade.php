@@ -13,6 +13,7 @@
     {{-- {{ Route::currentRouteName() == 'tasks.index' ? 'sidebar-folded' : 'sidebar-open' }} --}}
     <div class="main-wrapper">
         @include('partials.sidebar')
+        <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
         @include('partials.navbar.telegram-modal')
         <div class="page-wrapper">
             @include('partials.navbar')
@@ -23,6 +24,15 @@
         </div>
     </div>
     @include('layouts.sections.scripts')
+    <script>
+        document.getElementById('sidebarOverlay') && document.getElementById('sidebarOverlay').addEventListener('click', function() {
+            document.body.classList.remove('sidebar-open');
+        });
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js').catch(function() {});
+        }
+    </script>
     @stack('js')
 </body>
 

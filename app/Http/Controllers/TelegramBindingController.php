@@ -10,6 +10,21 @@ use Illuminate\Support\Facades\Auth;
 class TelegramBindingController extends Controller
 {
     /**
+     * Get current user's Telegram binding status (for refreshing UI after bind).
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function status()
+    {
+        $user = User::find(Auth::id());
+        return response()->json([
+            'telegram_username' => $user->telegram_username,
+            'telegram_id' => $user->telegram_id,
+            'bound' => !empty($user->telegram_id),
+        ]);
+    }
+
+    /**
      * Generate a new telegram binding link for the authenticated user.
      *
      * @return \Illuminate\Http\JsonResponse

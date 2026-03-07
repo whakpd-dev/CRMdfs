@@ -494,6 +494,11 @@
                     // Initialize tooltips for user avatars
                     $('[data-toggle="tooltip"]').tooltip();
 
+                    // Update mobile status tab counters
+                    if (typeof updateMobileStatusCounts === 'function') {
+                        updateMobileStatusCounts();
+                    }
+
                     // Add click event to completed task rows
                     $('.completed-task-row').off('click').on('click', function() {
                         if (!window.isDragging) {
@@ -524,14 +529,15 @@
             const kanbanView = document.getElementById('kanban-view');
             const completedTasksView = document.getElementById('completed-tasks-view');
 
+            var mobileStatusTabs = document.getElementById('mobile-status-tabs');
             if (showCompleted) {
-                // Show completed tasks table view, hide kanban view
                 kanbanView.style.display = 'none';
                 completedTasksView.style.display = 'block';
+                if (mobileStatusTabs) mobileStatusTabs.style.display = 'none';
             } else {
-                // Show kanban view, hide completed tasks table view
                 kanbanView.style.display = 'block';
                 completedTasksView.style.display = 'none';
+                if (mobileStatusTabs) mobileStatusTabs.style.display = '';
 
                 // Reset kanban columns to normal view
                 const columnWrappers = document.querySelectorAll('.kanban-column-wrapper');
@@ -565,5 +571,70 @@
         }
 
         // Note: Filter change handlers are now set up in initializeFilters() with debouncing
+
+        // ---- Mobile status tabs: show/hide columns, update counters ----
+        function updateMobileStatusCounts() {
+            var counts = {
+                'created': $('#created-tasks .task-card').length,
+                'in_progress': $('#in-progress-tasks .task-card').length,
+                'testing': $('#testing-tasks .task-card').length,
+                'waiting_after_resolution': $('#waiting-after-resolution-tasks .task-card').length,
+                'rejected': $('#rejected-tasks .task-card').length
+            };
+            var total = 0;
+            $.each(counts, function(k, v) { total += v; });
+
+            $('#tab-count-all').text(total > 0 ? total : '');
+            $('#tab-count-created').text(counts.created > 0 ? counts.created : '');
+            $('#tab-count-in_progress').text(counts.in_progress > 0 ? counts.in_progress : '');
+            $('#tab-count-testing').text(counts.testing > 0 ? counts.testing : '');
+            $('#tab-count-waiting').text(counts.waiting_after_resolution > 0 ? counts.waiting_after_resolution : '');
+            $('#tab-count-rejected').text(counts.rejected > 0 ? counts.rejected : '');
+        }
+        window.updateMobileStatusCounts = updateMobileStatusCounts;
+
+        // Map tab status to column data-status
+        var statusToColumn = {
+            'created': 'created',
+            'in_progress': 'in_progress',
+            'testing': 'testing',
+            'waiting_after_resolution': 'waiting_after_resolution',
+            'rejected': 'rejected'
+        };
+
+        $('#mobile-status-tabs').on('click', '.status-tab', function() {
+            var $btn = $(this);
+            var status = $btn.data('status');
+
+            // Update active state
+            $('#mobile-status-tabs .status-tab').removeClass('active');
+            $btn.addClass('active');
+
+            // Show/hide columns
+            if (status === 'all') {
+                $('.kanban-column-wrapper').removeClass('mobile-hidden');
+            } else {
+                $('.kanban-column-wrapper').each(function() {
+                    var colStatus = $(this).find('.kanban-column').data('status');
+                    if (colStatus === status) {
+                        $(this).removeClass('mobile-hidden');
+                    } else {
+                        $(this).addClass('mobile-hidden');
+                    }
+                });
+            }
+
+            // Scroll to top of kanban
+            $('html, body').animate({
+                scrollTop: $('#kanban-view').offset().top - 10
+            }, 200);
+        });
+
+        // Update counters after tasks load (hook into existing AJAX)
+        $(document).ajaxComplete(function(event, xhr, settings) {
+            if (settings.url && settings.url.indexOf('tasks') !== -1) {
+                setTimeout(updateMobileStatusCounts, 300);
+            }
+        });
     });
 </script>

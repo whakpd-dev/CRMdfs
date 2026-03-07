@@ -40,6 +40,15 @@
                                     </div>
                                     <div id="collapse{{ $instance->id }}" class="collapse {{ $index === 0 ? 'show' : '' }}" data-parent="#reportsAccordion">
                                         <div class="card-body">
+                                            <div class="mb-3 d-flex flex-wrap" style="gap: 8px;">
+                                                <a href="{{ route('tasks.index', ['task_id' => $instance->id]) }}" class="btn btn-sm btn-outline-primary">
+                                                    <i data-feather="external-link" class="icon-sm mr-1"></i> Открыть задачу
+                                                </a>
+                                                <a href="{{ route('tasks.edit', $instance->id) }}" class="btn btn-sm btn-outline-secondary">
+                                                    <i data-feather="edit" class="icon-sm mr-1"></i> Редактировать
+                                                </a>
+                                            </div>
+
                                             @if($instance->comments->isEmpty())
                                                 <p class="text-muted mb-0">Нет комментариев/отчётов</p>
                                             @else
@@ -69,6 +78,18 @@
                                                     </div>
                                                 @endforeach
                                             @endif
+
+                                            <div class="mt-3 pt-3" style="border-top: 1px solid #e8ebf1;">
+                                                <form class="quick-comment-form" data-task-id="{{ $instance->id }}">
+                                                    @csrf
+                                                    <div class="d-flex" style="gap: 8px;">
+                                                        <textarea class="form-control form-control-sm" name="content" rows="1" placeholder="Быстрый комментарий..." style="resize: none;"></textarea>
+                                                        <button type="submit" class="btn btn-sm btn-primary" style="white-space: nowrap;">
+                                                            <i data-feather="send" class="icon-sm"></i>
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -85,5 +106,47 @@
     </div>
 @endsection
 @push('js')
-<script>$(function(){ feather.replace(); });</script>
+<script>
+$(function(){
+    feather.replace();
+
+    $('.quick-comment-form').on('submit', function(e) {
+        e.preventDefault();
+        var $form = $(this);
+        var taskId = $form.data('task-id');
+        var content = $form.find('textarea[name="content"]').val().trim();
+        if (!content) return;
+
+        var $btn = $form.find('button[type="submit"]');
+        $btn.prop('disabled', true);
+
+        $.ajax({
+            url: "{{ route('comments.store') }}",
+            method: 'POST',
+            data: {
+                _token: '{{ csrf_token() }}',
+                task_id: taskId,
+                content: content
+            },
+            success: function() {
+                $form.find('textarea').val('');
+                var userName = '{{ auth()->user()->name }} {{ auth()->user()->surname }}';
+                var now = new Date().toLocaleString('ru-RU', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
+                var html = '<div class="mb-3 p-2" style="border-left: 3px solid #00AAFF;">' +
+                    '<div class="d-flex justify-content-between"><strong>' + userName + '</strong>' +
+                    '<small class="text-muted">' + now + '</small></div>' +
+                    '<div class="mt-1">' + $('<div>').text(content).html() + '</div></div>';
+                $form.closest('.card-body').find('.text-muted.mb-0').remove();
+                $form.closest('.mt-3').before(html);
+            },
+            error: function() {
+                alert('Ошибка при отправке комментария');
+            },
+            complete: function() {
+                $btn.prop('disabled', false);
+            }
+        });
+    });
+});
+</script>
 @endpush

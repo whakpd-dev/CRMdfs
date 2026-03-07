@@ -47,6 +47,25 @@ class AnalyticsController extends Controller
                 $totals['open_overdue_pct'],
             ],
         ];
-        return response()->json(compact('html', 'chart'));
+
+        // Bar chart: tasks per employee
+        $barChart = [
+            'labels' => array_map(fn($r) => $r['assignee'], $data['rows']),
+            'on_time' => array_map(fn($r) => $r['on_time_qty'], $data['rows']),
+            'overdue' => array_map(fn($r) => $r['overdue1_qty'] + $r['overdue_gt1_qty'], $data['rows']),
+            'open' => array_map(fn($r) => $r['open_ok_qty'] + $r['open_overdue_qty'], $data['rows']),
+        ];
+
+        // Summary metrics
+        $metrics = [
+            'total' => $totals['total'],
+            'completed' => $totals['on_time_qty'] + $totals['overdue1_qty'] + $totals['overdue_gt1_qty'],
+            'overdue' => $totals['open_overdue_qty'],
+            'completion_pct' => $totals['total'] > 0
+                ? round(($totals['on_time_qty'] + $totals['overdue1_qty'] + $totals['overdue_gt1_qty']) / $totals['total'] * 100)
+                : 0,
+        ];
+
+        return response()->json(compact('html', 'chart', 'barChart', 'metrics'));
     }
 }

@@ -6,13 +6,13 @@ use App\Models\Task;
 use App\Events\TaskCreated;
 use App\Events\TaskCompleted;
 use App\Events\TaskInTesting;
+use App\Events\TaskRejected;
+use App\Events\TaskReturnedToWork;
 
 class TaskObserver
 {
     public function created(Task $task): void
     {
-        // Skip notifications for template tasks (is_template = true)
-        // Generated tasks (with schedule_id but is_template = false) should send notifications
         if ($task->is_template) {
             return;
         }
@@ -22,13 +22,29 @@ class TaskObserver
 
     public function updated(Task $task): void
     {
-        if ($task->isDirty('status') && $task->status === 'completed') {
+        if (!$task->isDirty('status')) {
+            return;
+        }
+
+        $previousStatus = $task->getOriginal('status');
+        $newStatus = $task->status;
+
+        if ($newStatus === 'completed') {
             event(new TaskCompleted($task));
         }
 
-        if ($task->isDirty('status') && $task->status === 'testing') {
+        if ($newStatus === 'testing') {
             event(new TaskInTesting($task));
         }
-    }
 
+        if ($newStatus === 'rejected') {
+            event(new TaskRejected($task));
+        }
+
+        $returnStatuses = ['created', 'in_progress'];
+        $fromStatuses = ['testing', 'rejected', 'waiting_after_resolution', 'completed'];
+        if (in_array($newStatus, $returnStatuses) && in_array($previousStatus, $fromStatuses)) {
+            event(new TaskReturnedToWork($task, $previousStatus));
+        }
+    }
 }

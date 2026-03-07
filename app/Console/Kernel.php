@@ -15,6 +15,11 @@ class Kernel extends ConsoleKernel
         $schedule->command('manage:scheduled-tasks')->everyMinute();
         $schedule->command('tasks:reminders')->hourly();
         $schedule->command('tasks:overdue')->daily();
+        $schedule->command('tasks:deadline-today')->dailyAt('08:00');
+        $schedule->command('tasks:daily-digest')->dailyAt('09:00');
+        $schedule->command('notify:birthdays')->dailyAt('09:00');
+        $schedule->command('notify:work-anniversaries')->dailyAt('09:30');
+        $schedule->command('notify:holidays')->dailyAt('10:00');
         $schedule->command('files:cleanup-pending --orphans')->hourly();
     }
 

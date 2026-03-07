@@ -12,13 +12,13 @@
 
 @section('content')
     @include('partials.messages')
-    <div class="justify-content-between align-items-center flex-wrap">
-        <div class="float-left">
+    <div class="d-flex justify-content-between align-items-center flex-wrap departments-page-header">
+        <div>
             <h4 class="mb-3 mb-md-0 ">Доски задач</h4>
         </div>
 
 
-        <div class="d-flex align-items-center flex-wrap text-nowrap float-right">
+        <div class="d-flex align-items-center flex-wrap text-nowrap">
             @inject('accessSettingService', 'App\Services\AccessSettingService')
             @if ($accessSettingService->userHasAccess(auth()->user(), 'edit_departments'))
                 <button class="btn btn-primary btn-icon-text mb-2 mb-md-0 add_department_btn" data-department-id="null">

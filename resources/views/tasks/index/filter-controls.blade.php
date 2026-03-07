@@ -1,6 +1,14 @@
-<div class="filter-controls ">
+<div class="filter-controls">
 
-    <form id="filter-form" class="row mb-3">
+    <!-- Mobile filter toggle button (hidden on desktop) -->
+    <button type="button" class="btn btn-outline-primary btn-block d-md-none mb-2" id="mobile-filter-toggle">
+        <i data-feather="sliders" class="icon-sm mr-1"></i>
+        <span>Фильтры</span>
+        <span class="badge badge-primary ml-1 d-none" id="active-filters-count"></span>
+        <i data-feather="chevron-down" class="icon-sm ml-1" id="filter-toggle-icon"></i>
+    </button>
+
+    <form id="filter-form" class="row mb-3" id="filter-form-content">
 
         <div class="col-6 col-md-2 mb-3 mb-md-0">
             <div class="form-group mb-0">
@@ -531,4 +539,59 @@
             margin-right: 0;
         }
     </style>
+@endpush
+
+@push('js')
+<script>
+$(function() {
+    // Mobile filter collapse
+    var $toggle = $('#mobile-filter-toggle');
+    var $form = $('#filter-form');
+    var $icon = $('#filter-toggle-icon');
+    var $badge = $('#active-filters-count');
+    var isMobile = function() { return window.innerWidth < 768; };
+
+    // Start collapsed on mobile
+    if (isMobile()) {
+        $form.addClass('mobile-filters-collapsed');
+    }
+
+    $toggle.on('click', function() {
+        $form.toggleClass('mobile-filters-collapsed');
+        if ($form.hasClass('mobile-filters-collapsed')) {
+            $icon.replaceWith('<i data-feather="chevron-down" class="icon-sm ml-1" id="filter-toggle-icon"></i>');
+        } else {
+            $icon.replaceWith('<i data-feather="chevron-up" class="icon-sm ml-1" id="filter-toggle-icon"></i>');
+        }
+        $icon = $('#filter-toggle-icon');
+        feather.replace();
+    });
+
+    // Count active filters and show badge
+    function updateActiveFiltersCount() {
+        var count = 0;
+        if ($('#department_id').val()) count++;
+        if ($('#responsible_id').val()) count++;
+        if ($('#user_id').val()) count++;
+        if ($('#observer_id').val()) count++;
+        if ($('#show_completed').is(':checked')) count++;
+        if (count > 0) {
+            $badge.text(count).removeClass('d-none');
+        } else {
+            $badge.addClass('d-none');
+        }
+    }
+
+    $('#department_id, #responsible_id, #user_id, #observer_id').on('change', updateActiveFiltersCount);
+    $('#show_completed').on('change', updateActiveFiltersCount);
+    setTimeout(updateActiveFiltersCount, 500);
+
+    // On resize, toggle visibility
+    $(window).on('resize', function() {
+        if (!isMobile()) {
+            $form.removeClass('mobile-filters-collapsed');
+        }
+    });
+});
+</script>
 @endpush

@@ -25,7 +25,7 @@
     </div>
 
     <div class="row">
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <div class="card">
                 <div class="card-body text-center">
                     <h2 class="{{ $percentage >= 80 ? 'text-success' : ($percentage >= 50 ? 'text-warning' : 'text-danger') }}">{{ $percentage }}%</h2>
@@ -34,7 +34,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <div class="card">
                 <div class="card-body text-center">
                     <h2 class="{{ $missedDays === 0 ? 'text-success' : 'text-danger' }}">{{ $missedDays }}</h2>
@@ -43,7 +43,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <div class="card">
                 <div class="card-body text-center">
                     <h2>{{ $mediaCount }}</h2>
@@ -52,7 +52,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <div class="card">
                 <div class="card-body text-center">
                     <h2>{{ $total }}</h2>
@@ -63,52 +63,155 @@
         </div>
     </div>
 
-    @if($lastComment)
     <div class="row mt-3">
         <div class="col-md-12">
             <div class="card">
                 <div class="card-body">
-                    <h6 class="text-muted mb-2">Последний комментарий/отчёт</h6>
-                    <div class="d-flex justify-content-between">
-                        <strong>{{ $lastComment->user?->name }} {{ $lastComment->user?->surname }}</strong>
-                        <small class="text-muted">{{ $lastComment->created_at->format('d.m.Y H:i') }}</small>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0">Отчёты за период</h5>
+                        <button class="btn btn-outline-secondary btn-sm" id="toggleAllBtn" data-expanded="false">
+                            <i data-feather="maximize-2" class="icon-sm mr-1"></i>Развернуть все
+                        </button>
                     </div>
-                    <div class="mt-1">{!! $lastComment->content !!}</div>
-                </div>
-            </div>
-        </div>
-    </div>
-    @endif
 
-    <div class="row mt-3">
-        <div class="col-md-12">
-            <div class="card">
-                <div class="card-body">
-                    <h6 class="text-muted mb-3">Все экземпляры за период</h6>
-                    <table class="table table-sm">
-                        <thead>
-                            <tr>
-                                <th>Дата</th>
-                                <th>Статус</th>
-                                <th>Комментариев</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach($instances->sortByDesc('scheduled_for') as $inst)
-                            <tr>
-                                <td>{{ $inst->scheduled_for ? \Carbon\Carbon::parse($inst->scheduled_for)->format('d.m.Y H:i') : '—' }}</td>
-                                <td>
-                                    <span class="badge badge-{{ $inst->status === 'completed' ? 'success' : ($inst->status === 'testing' ? 'warning' : ($inst->status === 'rejected' ? 'danger' : 'secondary')) }}">
-                                        {{ \App\Models\Task::STATUSES[$inst->status] ?? $inst->status }}
-                                    </span>
-                                </td>
-                                <td>{{ $inst->comments_count }}</td>
-                            </tr>
+                    @if($instances->isEmpty())
+                        <p class="text-muted">Нет экземпляров за выбранный период</p>
+                    @else
+                        <div class="accordion" id="summaryAccordion">
+                            @foreach($instances as $index => $instance)
+                                @php
+                                    $hasComments = $instance->comments->count() > 0;
+                                    $statusClass = match($instance->status) {
+                                        'completed' => 'success',
+                                        'testing' => 'warning',
+                                        'rejected' => 'danger',
+                                        default => 'secondary',
+                                    };
+                                    $dateLabel = $instance->scheduled_for
+                                        ? \Carbon\Carbon::parse($instance->scheduled_for)->format('d.m.Y, H:i')
+                                        : $instance->created_at->format('d.m.Y, H:i');
+                                @endphp
+                                <div class="card mb-2" style="border: 1px solid {{ $hasComments ? '#e8ebf1' : '#fce4e4' }};">
+                                    <div class="card-header p-3 d-flex justify-content-between align-items-center summary-header"
+                                         style="cursor: pointer;"
+                                         data-toggle="collapse"
+                                         data-target="#sum-collapse-{{ $instance->id }}">
+                                        <div class="d-flex align-items-center">
+                                            <i data-feather="chevron-right" class="icon-sm mr-2 collapse-icon"></i>
+                                            <strong>{{ $dateLabel }}</strong>
+                                            @if(!$hasComments)
+                                                <span class="text-danger ml-2" style="font-size: 0.85em;">
+                                                    <i data-feather="alert-circle" class="icon-sm"></i> нет отчёта
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <div class="d-flex align-items-center">
+                                            @if($instance->comments_count > 0)
+                                                <span class="text-muted mr-3" style="font-size: 0.85em;">
+                                                    <i data-feather="message-square" class="icon-sm"></i> {{ $instance->comments_count }}
+                                                </span>
+                                            @endif
+                                            <span class="badge badge-{{ $statusClass }}">
+                                                {{ \App\Models\Task::STATUSES[$instance->status] ?? $instance->status }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                    <div id="sum-collapse-{{ $instance->id }}" class="collapse" data-parent="#summaryAccordion">
+                                        <div class="card-body pt-2">
+                                            @if($instance->subtasks->count() > 0)
+                                                <div class="mb-3">
+                                                    <small class="text-muted d-block mb-1">Подзадачи:</small>
+                                                    @foreach($instance->subtasks as $sub)
+                                                        <div class="d-flex align-items-center mb-1">
+                                                            @if($sub->is_completed)
+                                                                <i data-feather="check-circle" class="icon-sm text-success mr-1"></i>
+                                                            @else
+                                                                <i data-feather="circle" class="icon-sm text-muted mr-1"></i>
+                                                            @endif
+                                                            <span style="font-size: 0.9em;">{{ strip_tags($sub->title) }}</span>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+
+                                            @if($hasComments)
+                                                @foreach($instance->comments->sortBy('created_at') as $comment)
+                                                    <div class="mb-3 p-2" style="border-left: 3px solid #00AAFF; background: #f8f9fa; border-radius: 0 6px 6px 0;">
+                                                        <div class="d-flex justify-content-between">
+                                                            <strong style="font-size: 0.9em;">{{ $comment->user?->name }} {{ $comment->user?->surname }}</strong>
+                                                            <small class="text-muted">{{ $comment->created_at->format('d.m.Y H:i') }}</small>
+                                                        </div>
+                                                        <div class="mt-1" style="font-size: 0.95em;">{!! $comment->content !!}</div>
+                                                        @php $media = $comment->getMedia('comment_attachments'); @endphp
+                                                        @if($media->count() > 0)
+                                                            <div class="d-flex flex-wrap mt-2" style="gap: 8px;">
+                                                                @foreach($media as $item)
+                                                                    @if(str_starts_with($item->mime_type, 'image/'))
+                                                                        <a href="{{ $item->getUrl() }}" target="_blank">
+                                                                            <img src="{{ $item->getUrl() }}" alt="{{ $item->file_name }}" style="max-height: 100px; border-radius: 4px; border: 1px solid #dee2e6;">
+                                                                        </a>
+                                                                    @else
+                                                                        <a href="{{ $item->getUrl() }}" target="_blank" class="btn btn-sm btn-outline-secondary">
+                                                                            <i data-feather="file" class="icon-sm mr-1"></i>{{ $item->file_name }}
+                                                                        </a>
+                                                                    @endif
+                                                                @endforeach
+                                                            </div>
+                                                        @endif
+                                                    </div>
+                                                @endforeach
+                                            @else
+                                                <p class="text-muted mb-0"><em>Нет комментариев/отчётов за этот день</em></p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
                             @endforeach
-                        </tbody>
-                    </table>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
     </div>
 @endsection
+
+@push('js')
+<script>
+$(function(){
+    feather.replace();
+
+    $('.summary-header').on('click', function(){
+        var icon = $(this).find('.collapse-icon');
+        var target = $(this).data('target');
+        setTimeout(function(){
+            if ($(target).hasClass('show')) {
+                icon.css('transform', 'rotate(90deg)');
+            } else {
+                icon.css('transform', 'rotate(0deg)');
+            }
+        }, 50);
+    });
+
+    $('#toggleAllBtn').on('click', function(){
+        var expanded = $(this).data('expanded');
+        if (expanded) {
+            $('#summaryAccordion .collapse').collapse('hide');
+            $(this).html('<i data-feather="maximize-2" class="icon-sm mr-1"></i>Развернуть все');
+            $(this).data('expanded', false);
+            $('.collapse-icon').css('transform', 'rotate(0deg)');
+        } else {
+            $('#summaryAccordion .collapse').collapse('show');
+            $(this).html('<i data-feather="minimize-2" class="icon-sm mr-1"></i>Свернуть все');
+            $(this).data('expanded', true);
+            $('.collapse-icon').css('transform', 'rotate(90deg)');
+        }
+        feather.replace();
+    });
+});
+</script>
+<style>
+    .collapse-icon { transition: transform 0.2s ease; }
+    #summaryAccordion .card-header:hover { background-color: #f8f9fa; }
+    #summaryAccordion .comment-content img { max-width: 100%; max-height: 200px; }
+</style>
+@endpush

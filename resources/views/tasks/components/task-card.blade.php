@@ -27,7 +27,7 @@
 
     </div>
     <!-- User Avatars Footer -->
-    <div class="task-users-footer mt-2 d-flex align-items-center">
+    <div class="task-users-footer mt-2 d-flex align-items-center justify-content-between">
         @php
             $displayedUsers = collect();
             $allUsers = collect();
@@ -121,5 +121,9 @@
                 @endforeach
             </div>
         @endif
+
+        <a href="{{ route('tasks.create', ['copy_from' => $task->id]) }}" class="copy-task-btn" title="Копировать задачу" onclick="event.stopPropagation();">
+            <i data-feather="copy" class="icon-sm"></i>
+        </a>
     </div>
 </div>

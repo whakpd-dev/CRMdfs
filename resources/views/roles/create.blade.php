@@ -3,19 +3,18 @@
 
 @push('css')
     <style>
-        .col-md-6 .card {
-            margin-bottom: 12px;
-            border: #0c14274f 2px solid !important;
-        }
+        .permission-group { margin-bottom: 20px; }
+        .permission-group h6 { font-weight: 600; margin-bottom: 10px; color: #4f84c4; }
+        .permission-group .custom-control { margin-bottom: 4px; }
     </style>
 @endpush
 
 @section('content')
     @include('modules.page-header', [
-        'mainHeader' => 'Rollar',
-        'parentPage' => 'Rollar',
+        'mainHeader' => 'Роли',
+        'parentPage' => 'Роли',
         'parentPath' => route('roles.index'),
-        'currentPage' => 'Rol goşmak',
+        'currentPage' => 'Новая роль',
     ])
 
     @include('partials.messages')
@@ -27,45 +26,55 @@
                     <form method="post" action="{{ route('roles.store') }}" autocomplete="off">
                         @csrf
                         <div class="row">
-                            <div class="col-md-3 mb-3">
-                                @include('form-inputs.input', [
-                                    'inputName' => 'name',
-                                    'attrName' => 'name',
-                                    'attrValue' => null,
-                                    'label' => 'Ady ',
-                                    'required' => true,
-                                    'type' => 'text',
-                                    'inputId' => 'name',
-                                    'max' => false,
-                                    'min' => false,
-                                ])
+                            <div class="col-md-4 mb-3">
+                                <div class="form-group">
+                                    <label for="name">Название роли <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control @error('name') is-invalid @enderror"
+                                           name="name" id="name" value="{{ old('name') }}" required>
+                                    @error('name')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
                             </div>
-                            <div class="col-md-9">
-                                <div class="pb-3">
-                                    <label for="permissions"> Permissions
-                                        <span class="required">*</span>
-                                    </label>
-                                    <div class="row">
-                                        @foreach ($permissions as $permission)
-                                            <div class="col-md-3">
-                                                <div class="pb-2 pl-4">
-                                                    @include('form-items.checkbox-withValue', [
-                                                        'inputName' => 'permissions[]',
-                                                        'attrValue' => null,
-                                                        'value' => $permission->id,
-                                                        'label' => $permission->name,
-                                                    ])
+
+                            <div class="col-md-8">
+                                <label>Права доступа</label>
+                                <div class="mb-2">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" id="select-all-perms">Выбрать все</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="deselect-all-perms">Снять все</button>
+                                </div>
+                                @php
+                                    $permissionGroups = $permissions->groupBy(function($p) {
+                                        $parts = explode('_', $p->name, 2);
+                                        $groupMap = [
+                                            'view' => 'Просмотр', 'create' => 'Создание',
+                                            'edit' => 'Редактирование', 'delete' => 'Удаление',
+                                            'manage' => 'Управление',
+                                        ];
+                                        return $groupMap[$parts[0]] ?? ucfirst($parts[0]);
+                                    });
+                                @endphp
+                                <div class="row">
+                                    @foreach($permissionGroups as $groupName => $groupPerms)
+                                        <div class="col-md-4 permission-group">
+                                            <h6>{{ $groupName }}</h6>
+                                            @foreach($groupPerms as $permission)
+                                                <div class="custom-control custom-checkbox">
+                                                    <input type="checkbox" class="custom-control-input perm-checkbox"
+                                                           id="perm_{{ $permission->id }}" name="permissions[]"
+                                                           value="{{ $permission->id }}"
+                                                           {{ in_array($permission->id, old('permissions', [])) ? 'checked' : '' }}>
+                                                    <label class="custom-control-label" for="perm_{{ $permission->id }}">{{ $permission->name }}</label>
                                                 </div>
-                                            </div>
-                                        @endforeach
-                                    </div>
+                                            @endforeach
+                                        </div>
+                                    @endforeach
                                 </div>
                             </div>
 
                             <div class="col-md-12 mt-4">
-                                @include('form-items.submit', [
-                                    'text' => 'Goş',
-                                ])
+                                <button type="submit" class="btn btn-primary">Создать роль</button>
+                                <a href="{{ route('roles.index') }}" class="btn btn-secondary ml-2">Отмена</a>
                             </div>
                         </div>
                     </form>
@@ -74,3 +83,12 @@
         </div>
     </div>
 @endsection
+
+@push('js')
+<script>
+$(function(){
+    $('#select-all-perms').on('click', function(){ $('.perm-checkbox').prop('checked', true); });
+    $('#deselect-all-perms').on('click', function(){ $('.perm-checkbox').prop('checked', false); });
+});
+</script>
+@endpush

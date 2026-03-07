@@ -29,11 +29,13 @@
             <li class="nav-item nav-category">Меню</li>
 
 
-            {{-- @include('partials.sidebar.navItem', [
-                'name' => 'Roles',
-                'routeName' => 'roles.index',
-                'icon' => 'pocket',
-            ]) --}}
+            @role('Super-Admin')
+                @include('partials.sidebar.navItem', [
+                    'name' => 'Роли',
+                    'routeName' => 'roles.index',
+                    'icon' => 'shield',
+                ])
+            @endrole
             @include('partials.sidebar.navItem', [
                 'name' => 'Пользователи',
                 'routeName' => 'users.index',

@@ -12,8 +12,8 @@
             <div class="modal-body">
                 <p>Для привязки Telegram аккаунта к вашему профилю, перейдите в бот и следуйте инструкциям:</p>
                 <div class="text-center mt-3">
-                    <a href="https://t.me/TaskerMainBot" target="_blank" class="btn btn-primary">
-                        <i data-feather="send" class="mr-2"></i>Перейти в бот @TaskerMainBot
+                    <a href="https://t.me/testdfsdd_bot" target="_blank" class="btn btn-primary">
+                        <i data-feather="send" class="mr-2"></i>Перейти в бот @testdfsdd_bot
                     </a>
                 </div>
                 <div class="mt-4" id="tokenContainer">
@@ -40,6 +40,12 @@
                                 только один раз.</small>
                         </div>
                     </div>
+                </div>
+                <div class="mt-3 pt-3 border-top">
+                    <p class="text-muted small mb-2">Уже отправили команду в боте?</p>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="refreshTelegramStatusBtn">
+                        <i data-feather="refresh-cw" class="icon-sm mr-1"></i>Обновить статус привязки
+                    </button>
                 </div>
             </div>
             <div class="modal-footer">
@@ -112,5 +118,39 @@
                 feather.replace();
             }, 2000);
         }
+
+        function refreshTelegramStatus() {
+            var btn = document.getElementById('refreshTelegramStatusBtn');
+            if (btn) btn.disabled = true;
+            fetch('{{ route('telegram.status') }}', {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(data) {
+                var label = document.getElementById('navbar-telegram-label');
+                if (label) {
+                    label.textContent = data.bound && data.telegram_username
+                        ? 'Telegram: @@' + data.telegram_username
+                        : 'Привязать Telegram';
+                }
+                if (btn) btn.disabled = false;
+                if (data.bound) {
+                    if (typeof feather !== 'undefined') feather.replace();
+                    $('#bindTelegramModal').modal('hide');
+                }
+            })
+            .catch(function() {
+                if (btn) btn.disabled = false;
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            var refreshBtn = document.getElementById('refreshTelegramStatusBtn');
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', refreshTelegramStatus);
+            }
+        });
     </script>
 @endpush

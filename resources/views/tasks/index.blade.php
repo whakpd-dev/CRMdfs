@@ -44,6 +44,28 @@
         <div id="task-header-spacer" class="task-header-spacer"></div>
         @include('partials.messages')
 
+        <!-- Mobile status tabs (hidden on desktop) -->
+        <div class="mobile-status-tabs d-md-none" id="mobile-status-tabs">
+            <button type="button" class="status-tab active" data-status="all">
+                Все <span class="tab-count" id="tab-count-all"></span>
+            </button>
+            <button type="button" class="status-tab" data-status="created">
+                Создано <span class="tab-count" id="tab-count-created"></span>
+            </button>
+            <button type="button" class="status-tab" data-status="in_progress">
+                В работе <span class="tab-count" id="tab-count-in_progress"></span>
+            </button>
+            <button type="button" class="status-tab" data-status="testing">
+                Проверка <span class="tab-count" id="tab-count-testing"></span>
+            </button>
+            <button type="button" class="status-tab" data-status="waiting_after_resolution">
+                Ожидание <span class="tab-count" id="tab-count-waiting"></span>
+            </button>
+            <button type="button" class="status-tab status-tab-danger" data-status="rejected">
+                Отклонено <span class="tab-count" id="tab-count-rejected"></span>
+            </button>
+        </div>
+
         <!-- Kanban Board (for active tasks) -->
         <div id="kanban-view">
             @include('tasks.index.kanban-board')

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Schedule;
 use App\Models\Task;
+use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -188,6 +189,19 @@ class RecurrenceService
                 $newTask->waiting_after_resolution_at = null;
                 $newTask->scheduled_for = $occurrenceUtc->copy()->setTimezone('UTC');
                 $newTask->is_template = false; // Generated tasks are not templates
+
+                // Auto-assign by position if responsible_position is set and responsible_id is empty
+                if ($template->responsible_position && !$template->responsible_id) {
+                    $deptIds = $template->departments()->pluck('departments.id')->all();
+                    $userByPosition = User::where('position', $template->responsible_position)
+                        ->when(!empty($deptIds), function ($q) use ($deptIds) {
+                            $q->whereHas('departments', fn($q2) => $q2->whereIn('department_id', $deptIds));
+                        })
+                        ->first();
+                    if ($userByPosition) {
+                        $newTask->responsible_id = $userByPosition->id;
+                    }
+                }
 
                 // For 1C schedule mode, determine responsible from work schedule
                 if ($schedule->mode === 'from_1c_schedule') {

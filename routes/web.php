@@ -16,6 +16,8 @@ use App\Http\Controllers\EditorImageUploadController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\Api\FileUploadController;
 use App\Http\Controllers\WorkScheduleController;
+use App\Http\Controllers\TelegramMiniAppController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -40,6 +42,16 @@ Route::post('telegram/webhook', [TelegramWebhookController::class, 'handleWebhoo
 Route::post('telegram/validate-token', [TelegramBindingController::class, 'validateToken'])->name('telegram.validate-token');
 
 
+// Telegram Mini App routes
+Route::prefix('tma')->group(function () {
+    Route::post('auth', [TelegramMiniAppController::class, 'auth'])->name('tma.auth');
+    Route::get('/', [TelegramMiniAppController::class, 'entry'])->name('tma.entry');
+    Route::middleware(['telegram.miniapp'])->group(function () {
+        Route::get('dashboard', [TelegramMiniAppController::class, 'dashboard'])->name('tma.dashboard');
+        Route::get('tasks', [TelegramMiniAppController::class, 'tasks'])->name('tma.tasks');
+    });
+});
+
 Route::middleware(['auth'])
     ->group(function () {
         Route::view('/', 'dashboard')->name('index');
@@ -52,6 +64,7 @@ Route::middleware(['auth'])
         Route::get('analytics/data', [AnalyticsController::class, 'data'])->name('analytics.data');
 
         // Telegram binding
+        Route::get('telegram/status', [TelegramBindingController::class, 'status'])->name('telegram.status');
         Route::post('telegram/generate-link', [TelegramBindingController::class, 'generateLink'])->name('telegram.generate-link');
 
         // Users
@@ -80,6 +93,7 @@ Route::middleware(['auth'])
         Route::resource('departments', DepartmentController::class);
 
         // subdivisions
+        Route::get('subdivisions/export-pdf', [SubdivisionController::class, 'exportPdf'])->name('subdivisions.export-pdf');
         Route::resource('subdivisions', SubdivisionController::class);
         Route::post('subdivisions/{subdivision}/move', [SubdivisionController::class, 'move'])->name('subdivisions.move');
         Route::get('subdivisions/tree/data', [SubdivisionController::class, 'getTreeData'])->name('subdivisions.tree.data');
@@ -146,6 +160,12 @@ Route::middleware(['auth'])
         Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
         Route::get('access/roles-list', [\App\Http\Controllers\AccessSettingsController::class, 'getRolesList'])->name('access.roles.list');
 
+        // Profile settings
+        Route::get('profile/settings', [ProfileController::class, 'edit'])->name('profile.settings');
+        Route::post('profile/settings', [ProfileController::class, 'update'])->name('profile.update');
+
         // Work schedule
         Route::get('/schedule', [WorkScheduleController::class, 'index'])->name('schedule.index');
+        Route::get('/schedule/export', [WorkScheduleController::class, 'export'])->name('schedule.export');
+        Route::get('/schedule/calendar-data', [WorkScheduleController::class, 'calendarData'])->name('schedule.calendar-data');
     });

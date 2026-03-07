@@ -4,6 +4,7 @@ namespace App\Repositories\Task;
 
 use App\Events\TaskCompleted;
 use App\Events\TaskCreated;
+use App\Events\TaskDelegated;
 use App\Events\TaskUpdated;
 use App\Filters\TaskFilter;
 use App\Http\Requests\TaskRequest;
@@ -367,6 +368,9 @@ class EloquentTaskRepository implements TaskRepository
 
         unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete'], $data['task_mode']);
 
+        $oldResponsibleId = $task->responsible_id;
+        $oldResponsibleIds = $task->responsibles()->pluck('users.id')->toArray();
+
         // Now update the task with cleaned data
         $task->update($data);
 
@@ -484,6 +488,25 @@ class EloquentTaskRepository implements TaskRepository
                 $schedule->scheduleDates()->delete();
                 $schedule->delete();
                 $task->update(['cycling' => false]);
+            }
+        }
+
+        // Notify newly assigned responsibles
+        $newResponsibleIds = !empty($responsibleIds) ? array_map('intval', $responsibleIds) : [];
+        $addedIds = array_diff($newResponsibleIds, $oldResponsibleIds);
+
+        if ($task->responsible_id != $oldResponsibleId && $task->responsible_id) {
+            $addedIds[] = $task->responsible_id;
+            $addedIds = array_unique($addedIds);
+        }
+
+        if (!empty($addedIds)) {
+            $oldResponsible = User::find($oldResponsibleId) ?? $task->user;
+            foreach ($addedIds as $newId) {
+                $newUser = User::find($newId);
+                if ($newUser) {
+                    event(new TaskDelegated($task, $oldResponsible, $newUser));
+                }
             }
         }
 
@@ -920,6 +943,20 @@ class EloquentTaskRepository implements TaskRepository
             } else {
                 // Default 'my' scope — own tasks only
                 $query->where('user_id', $user->id);
+            }
+
+            if ($request->filled('responsible_id')) {
+                $query->where('responsible_id', $request->input('responsible_id'));
+            }
+
+            if ($request->filled('priority')) {
+                $query->where('priority', $request->input('priority'));
+            }
+
+            if ($request->filled('mode')) {
+                $query->whereHas('schedule', function ($q) use ($request) {
+                    $q->where('mode', $request->input('mode'));
+                });
             }
 
             $tasks = $query->latest()->get();

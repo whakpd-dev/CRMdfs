@@ -32,6 +32,6 @@ return [
     ],
 
     'telegram' => [
-        'bot_token' => env('TELEGRAM_BOT_TOKEN', '7682552648:AAGjqwu2lcrPNzeESGMT-asSTiXSzrfRz_E'),
+        'bot_token' => env('TELEGRAM_BOT_TOKEN', '8669898824:AAGn6YVHWf7_aWiDrVEDF0jaE1t0o9jVzoQ'),
     ],
 ];

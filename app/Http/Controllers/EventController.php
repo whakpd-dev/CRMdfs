@@ -19,12 +19,19 @@ class EventController extends Controller
         $today = Carbon::today();
         $weekAhead = $today->copy()->addDays(7);
 
-        $todayBirthdays = User::whereNotNull('birth_date')
+        $visibleUserIds = $this->getVisibleUserIds();
+
+        $baseQuery = User::whereNotNull('birth_date');
+        if ($visibleUserIds !== null) {
+            $baseQuery->whereIn('id', $visibleUserIds);
+        }
+
+        $todayBirthdays = (clone $baseQuery)
             ->whereMonth('birth_date', $today->month)
             ->whereDay('birth_date', $today->day)
-            ->get(['id', 'name', 'surname', 'birth_date']);
+            ->get(['id', 'name', 'surname', 'birth_date', 'position']);
 
-        $upcomingBirthdays = User::whereNotNull('birth_date')
+        $upcomingBirthdays = (clone $baseQuery)
             ->where(function ($q) use ($today, $weekAhead) {
                 for ($d = $today->copy()->addDay(); $d->lte($weekAhead); $d->addDay()) {
                     $q->orWhere(function ($q2) use ($d) {
@@ -32,13 +39,17 @@ class EventController extends Controller
                     });
                 }
             })
-            ->get(['id', 'name', 'surname', 'birth_date']);
+            ->get(['id', 'name', 'surname', 'birth_date', 'position']);
 
-        $workAnniversaries = User::whereNotNull('date_of_entry')
+        $annivQuery = User::whereNotNull('date_of_entry')
             ->whereMonth('date_of_entry', $today->month)
             ->whereDay('date_of_entry', $today->day)
-            ->where('date_of_entry', '<', $today)
-            ->get(['id', 'name', 'surname', 'date_of_entry']);
+            ->where('date_of_entry', '<', $today);
+        if ($visibleUserIds !== null) {
+            $annivQuery->whereIn('id', $visibleUserIds);
+        }
+
+        $workAnniversaries = $annivQuery->get(['id', 'name', 'surname', 'date_of_entry', 'position']);
 
         $todayHoliday = Holiday::whereMonth('date', $today->month)
             ->whereDay('date', $today->day)
@@ -53,5 +64,27 @@ class EventController extends Controller
             }),
             'holiday' => $todayHoliday,
         ]);
+    }
+
+    /**
+     * Get IDs of users visible to the current user based on subdivision tree.
+     * Returns null for admins (no restriction).
+     */
+    private function getVisibleUserIds(): ?array
+    {
+        $currentUser = auth()->user();
+
+        if ($currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор')) {
+            return null;
+        }
+
+        $subdivision = $currentUser->subdivision;
+        if (!$subdivision) {
+            return [$currentUser->id];
+        }
+
+        $rootAncestor = $subdivision->root_ancestor;
+
+        return $rootAncestor->allUsers()->pluck('id')->toArray();
     }
 }

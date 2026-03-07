@@ -23,8 +23,8 @@ class RoleRequest extends FormRequest
     {
         return [
             'name'          => 'required|string',
-            'permissions'   => 'required|array',
-            'permissions.*' => 'required|integer|exists:permissions,id'
+            'permissions'   => 'nullable|array',
+            'permissions.*' => 'integer|exists:permissions,id'
         ];
     }
 }

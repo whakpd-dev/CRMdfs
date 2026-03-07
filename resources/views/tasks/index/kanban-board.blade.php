@@ -52,4 +52,4 @@
     </div>
 </div>
 
-<div id="notifications" class="position-fixed" style="top: 20px; right: 20px; z-index: 1050;"></div>
+<div id="notifications" class="position-fixed" style="top: 20px; right: 20px; z-index: 1050; width: 300px;"></div>

@@ -30,6 +30,12 @@ class EventServiceProvider extends ServiceProvider
         \App\Events\TaskDelegated::class => [
             \App\Listeners\SendTaskDelegatedNotification::class,
         ],
+        \App\Events\TaskRejected::class => [
+            \App\Listeners\SendTaskRejectedNotification::class,
+        ],
+        \App\Events\TaskReturnedToWork::class => [
+            \App\Listeners\SendTaskReturnedToWorkNotification::class,
+        ],
     ];
 
     /**

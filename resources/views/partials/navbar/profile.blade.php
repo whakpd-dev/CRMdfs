@@ -23,27 +23,23 @@
         </div>
         <div class="dropdown-body">
             <ul class="profile-nav p-0 pt-3">
-                {{-- <li class="nav-item">
-                    <a href="pages/general/profile.html" class="nav-link">
-                        <i data-feather="user"></i>
-                        <span>{{ __('general.profile') }} (Coming soon)</span>
+                <li class="nav-item">
+                    <a href="{{ route('profile.settings') }}" class="nav-link">
+                        <i data-feather="settings"></i>
+                        <span>Настройки</span>
                     </a>
                 </li>
-                <li class="nav-item">
-                    <a href="javascript:;" class="nav-link">
-                        <i data-feather="edit"></i>
-                        <span>{{ __('general.edit_profile') }} (Coming soon)</span>
-                    </a>
-                </li> --}}
 
                 <li class="nav-item">
                     <a href="javascript:;" class="nav-link" data-toggle="modal" data-target="#bindTelegramModal">
                         <i data-feather="message-circle"></i>
-                        @if(auth()->user()->telegram_username)
-                            <span>Telegram: {{ '@' . auth()->user()->telegram_username }}</span>
-                        @else
-                            <span>Привязать Telegram</span>
-                        @endif
+                        <span id="navbar-telegram-label">
+                            @if(auth()->user()->telegram_username)
+                                Telegram: {{'@'}}{{ auth()->user()->telegram_username }}
+                            @else
+                                Привязать Telegram
+                            @endif
+                        </span>
                     </a>
                 </li>
 

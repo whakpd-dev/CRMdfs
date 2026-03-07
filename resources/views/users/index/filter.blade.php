@@ -22,7 +22,7 @@
 </div> --}}
 
 <div class="row">
-    <div class="form-group mb-2 col-6">
+    <div class="form-group mb-2 col-12 col-md-6">
         <select name="department_id" id="department_filter" class="form-select">
             <option value="">Все доски задач</option>
             @foreach ($departments ?? [] as $department)
@@ -34,7 +34,7 @@
         </select>
     </div>
 
-    <div class="form-group mb-2 col-6">
+    <div class="form-group mb-2 col-12 col-md-6">
         <select name="subdivision_id" id="subdivision_filter" class="form-select">
             <option value="">Все подразделения</option>
             @foreach ($subdivisions ?? [] as $subdivision)

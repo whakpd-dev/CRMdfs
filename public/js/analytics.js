@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
             .then((resp) => resp.json())
             .then((data) => {
                 wrapper.innerHTML = data.html;
-                document.dispatchEvent(new CustomEvent('analytics:updated', { detail: data.chart }));
+                document.dispatchEvent(new CustomEvent('analytics:updated', { detail: { chart: data.chart, barChart: data.barChart, metrics: data.metrics } }));
             })
             .catch((err) => {
                 console.error('Analytics load error', err);

@@ -1,0 +1,1604 @@
+/**
+ * Mobile-friendly overrides for tasker CRM.
+ * Breakpoints: 480px (small phones), 576px (phones), 768px (tablets), 991px (sidebar).
+ */
+
+/* ==========================================================================
+   1. GLOBAL: prevent horizontal scroll, smooth scrolling
+   ========================================================================== */
+@media (max-width: 768px) {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        overflow-x: hidden;
+    }
+
+    .page-wrapper {
+        overflow-x: hidden;
+    }
+}
+
+/* ==========================================================================
+   2. SIDEBAR: overlay + full menu (ignore folded) on mobile
+   ========================================================================== */
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 998;
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+}
+
+@media (max-width: 991px) {
+    .sidebar-open .sidebar-overlay {
+        display: block;
+    }
+
+    /* Force full sidebar width even when desktop has sidebar-folded */
+    .sidebar-folded:not(.open-sidebar-folded) .sidebar {
+        width: 240px;
+    }
+
+    .sidebar-folded:not(.open-sidebar-folded) .sidebar .sidebar-header {
+        width: 240px;
+    }
+
+    .sidebar-folded:not(.open-sidebar-folded) .sidebar .sidebar-header .sidebar-brand {
+        opacity: 1;
+        visibility: visible;
+        width: auto;
+        display: inline;
+    }
+
+    .sidebar-folded:not(.open-sidebar-folded) .sidebar .sidebar-body .nav .nav-item .nav-link .link-title,
+    .sidebar-folded:not(.open-sidebar-folded) .sidebar .sidebar-body .nav .nav-item .nav-link .link-arrow {
+        visibility: visible;
+        opacity: 1;
+    }
+
+    .sidebar-folded:not(.open-sidebar-folded) .sidebar .sidebar-body .nav .nav-item.nav-category {
+        visibility: visible;
+    }
+
+    .sidebar-folded:not(.open-sidebar-folded) .sidebar .sidebar-body .nav .nav-item.nav-category::before {
+        display: none;
+    }
+
+    .sidebar-folded:not(.open-sidebar-folded) .sidebar .sidebar-body .nav.sub-menu {
+        display: flex;
+    }
+
+    /* Smooth slide transition */
+    .sidebar {
+        transition: margin-left 0.25s ease, visibility 0.25s ease;
+    }
+
+    /* Spacious, tap-friendly nav items */
+    .sidebar .sidebar-body .nav {
+        padding: 16px 16px 40px 16px;
+    }
+
+    .sidebar .sidebar-body .nav .nav-item .nav-link {
+        padding: 10px 12px;
+        border-radius: 10px;
+        margin-bottom: 2px;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+    }
+
+    .sidebar .sidebar-body .nav .nav-item .nav-link .link-icon {
+        width: 20px;
+        height: 20px;
+        flex-shrink: 0;
+    }
+
+    .sidebar .sidebar-body .nav .nav-item .nav-link .link-title {
+        font-size: 15px;
+    }
+
+    .sidebar .sidebar-body .nav .nav-item.active .nav-link {
+        background: rgba(0, 170, 255, 0.12);
+    }
+
+    .sidebar .sidebar-body .nav .nav-item.nav-category {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        padding: 16px 12px 6px 12px;
+        color: #999;
+    }
+}
+
+/* ==========================================================================
+   3. NAVBAR: compact, tap-friendly, dropdowns fit screen
+   ========================================================================== */
+@media (max-width: 991px) {
+    .navbar .navbar-nav .dropdown-menu {
+        right: 0;
+        left: auto;
+        max-width: min(340px, calc(100vw - 20px));
+        max-height: 70vh;
+        overflow-y: auto;
+        border-radius: 12px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+    }
+
+    /* Profile dropdown: full-width on phones */
+    .navbar .navbar-nav .nav-profile .dropdown-menu {
+        min-width: 240px;
+    }
+
+    .navbar .navbar-nav .nav-profile .dropdown-menu .profile-nav .nav-item .nav-link {
+        padding: 10px 16px;
+        min-height: 44px;
+    }
+}
+
+@media (max-width: 480px) {
+    .navbar {
+        padding: 0;
+    }
+
+    .navbar .navbar-content {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .navbar .nav-link {
+        padding: 0.4rem;
+    }
+
+    /* Notification badge */
+    .navbar .navbar-nav .nav-item .nav-link .indicator {
+        top: 6px;
+    }
+}
+
+/* ==========================================================================
+   4. PAGE CONTENT: padding, typography
+   ========================================================================== */
+@media (max-width: 768px) {
+    .main-wrapper .page-wrapper .page-content {
+        padding: 16px 12px;
+    }
+
+    .page-content {
+        font-size: 15px;
+    }
+
+    .page-content h4 {
+        font-size: 1.2rem;
+    }
+
+    .page-content h5 {
+        font-size: 1.05rem;
+    }
+
+    .page-content h6 {
+        font-size: 0.95rem;
+    }
+}
+
+/* ==========================================================================
+   5. PAGE HEADER (title + button): stack vertically
+   ========================================================================== */
+.page-header-with-button {
+    display: block;
+}
+
+@media (max-width: 768px) {
+    .page-header-with-button {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .page-header-with-button .float-left,
+    .page-header-with-button .float-right {
+        float: none !important;
+    }
+
+    .page-header-with-button .float-right {
+        margin-top: 12px;
+    }
+
+    .page-header-with-button .btn {
+        width: 100%;
+        min-height: 48px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 15px;
+    }
+}
+
+/* ==========================================================================
+   6. MODALS: near-fullscreen on mobile, rounded, proper spacing
+   ========================================================================== */
+@media (max-width: 768px) {
+    .modal-dialog {
+        max-width: calc(100vw - 1rem);
+        margin: 0.5rem auto;
+    }
+
+    .modal-dialog.modal-xl,
+    .modal-dialog.modal-lg {
+        max-width: calc(100vw - 0.5rem);
+        margin: 0.25rem auto;
+    }
+
+    .modal-content {
+        border-radius: 16px !important;
+    }
+
+    .modal-header {
+        padding: 12px 16px;
+    }
+
+    .modal-body {
+        padding: 12px 14px;
+    }
+
+    .modal-footer {
+        padding: 10px 14px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .modal-footer .btn {
+        flex: 1 1 auto;
+        min-height: 44px;
+    }
+}
+
+/* ==========================================================================
+   7. TASK MODAL: single column, compact metadata, readable text
+   ========================================================================== */
+@media (max-width: 768px) {
+    /* Force single column */
+    #taskShowModal .modal-body .row > .col-md-8,
+    #taskShowModal .modal-body .row > .col-md-4,
+    #taskShowModal .modal-body .row > .col-md-12 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    /* Move metadata above description on mobile */
+    #taskShowModal .modal-body .row > .col-md-4 {
+        order: -1;
+        margin-bottom: 16px;
+    }
+
+    /* Title + priority: stack on very small screens */
+    #taskShowModal .task-modal-content > .d-flex.align-items-center.justify-content-between {
+        flex-direction: column;
+        align-items: flex-start !important;
+        gap: 8px;
+    }
+
+    #taskShowModal #task-title {
+        font-size: 1.15rem;
+        line-height: 1.4;
+        word-break: break-word;
+    }
+
+    #taskShowModal #task-priority-badge .badge {
+        font-size: 0.8rem;
+        padding: 6px 14px !important;
+    }
+
+    /* Metadata items: compact grid */
+    #taskShowModal .task-modal-list-item {
+        padding: 8px 12px;
+        border-radius: 8px;
+        margin-bottom: 6px !important;
+        font-size: 0.9rem;
+    }
+
+    #taskShowModal .task-modal-list-item p.text-muted {
+        font-size: 0.8rem;
+        margin-bottom: 2px !important;
+    }
+
+    #taskShowModal .task-modal-list-item p:not(.text-muted) {
+        font-weight: 500;
+    }
+
+    /* Description */
+    #taskShowModal .task-description {
+        font-size: 0.95rem;
+        line-height: 1.6;
+        word-break: break-word;
+        padding: 10px 12px;
+    }
+
+    #taskShowModal .task-description img {
+        max-width: 100% !important;
+        height: auto !important;
+    }
+
+    /* Files grid */
+    #taskShowModal #task-files {
+        gap: 8px !important;
+    }
+
+    /* Subtasks */
+    #taskShowModal .subtask-item {
+        padding: 10px !important;
+    }
+
+    /* Comments */
+    #taskShowModal #task-comments-container {
+        font-size: 0.9rem;
+    }
+
+    /* Comment form */
+    #taskShowModal #task-comment-input {
+        min-height: 80px;
+    }
+
+    /* Close button */
+    #taskShowModal .modal-header .close {
+        padding: 8px;
+    }
+
+    #taskShowModal .modal-header .close svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    /* Action icons */
+    #taskShowModal #task-edit-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    /* Change responsible button */
+    #taskShowModal #change-responsible-btn {
+        font-size: 0.8rem;
+        padding: 4px 10px;
+        min-height: 32px;
+    }
+}
+
+/* ==========================================================================
+   8. FILTER CONTROLS: full-width selects, sort buttons wrap
+   ========================================================================== */
+@media (max-width: 768px) {
+    #filter-form .col-6 {
+        flex: 0 0 100%;
+        max-width: 100%;
+        margin-bottom: 8px;
+    }
+
+    #filter-form .col-6 .form-group {
+        margin-bottom: 0;
+    }
+
+    #filter-form .select2-container {
+        width: 100% !important;
+    }
+
+    #filter-form .select2-container .select2-selection {
+        min-height: 42px;
+        border-radius: 10px;
+        padding: 4px 8px;
+    }
+
+    /* Sorting row */
+    #filter-form .col-12.col-md-6 .d-flex {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    #filter-form .sort-btn {
+        margin-bottom: 4px;
+        font-size: 0.85rem;
+        padding: 6px 8px;
+        border-radius: 8px;
+        background: rgba(0, 170, 255, 0.06);
+    }
+
+    #filter-form .sort-btn[data-state="asc"],
+    #filter-form .sort-btn[data-state="desc"] {
+        background: rgba(0, 170, 255, 0.12);
+    }
+
+    /* Archive checkbox */
+    #filter-form .custom-control {
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+    /* Date range filter */
+    #date-range-filter-row .col-md-4 {
+        flex: 0 0 100%;
+        max-width: 100%;
+        margin-bottom: 8px;
+    }
+
+    #date-range-filter-row .d-flex.align-items-end {
+        margin-top: 0;
+    }
+}
+
+/* ==========================================================================
+   9. KANBAN BOARD: vertical stack of columns (no horizontal scroll)
+   ========================================================================== */
+@media (max-width: 768px) {
+    .kanban-board-container {
+        overflow-x: visible;
+        overflow-y: visible;
+        padding-bottom: 0;
+    }
+
+    .kanban-board-container::after {
+        display: none;
+    }
+
+    .kanban-board {
+        flex-direction: column;
+        align-items: stretch;
+        min-width: 0;
+        padding: 0;
+    }
+
+    .kanban-column-wrapper {
+        flex: none;
+        width: 100%;
+        max-width: 100%;
+        margin-right: 0;
+        margin-bottom: 12px;
+        padding: 10px;
+        border-radius: 14px;
+        box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+        background: #fff;
+    }
+
+    .kanban-column-wrapper:last-child {
+        margin-bottom: 0;
+    }
+
+    .kanban-column-header {
+        padding: 10px 12px;
+        margin: -10px -10px 10px -10px;
+        background: rgba(0, 170, 255, 0.06);
+        border-radius: 14px 14px 0 0;
+    }
+
+    .kanban-column-header h5 {
+        font-size: 0.95rem;
+        font-weight: 600;
+        margin: 0;
+    }
+
+    .kanban-column {
+        min-height: 40px;
+        max-height: none;
+        padding: 0;
+    }
+}
+
+/* Task cards on small screens */
+@media (max-width: 576px) {
+    .kanban-column-wrapper {
+        padding: 8px;
+    }
+
+    .task-card {
+        padding: 10px;
+        font-size: 0.9rem;
+        border-radius: 10px;
+    }
+
+    .task-card .copy-task-btn {
+        opacity: 1;
+        min-width: 36px;
+        min-height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .task-card h6 {
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+
+    .task-card .user-avatar {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+/* ==========================================================================
+   10. TASK FORM: single column on mobile, full-width inputs
+   ========================================================================== */
+@media (max-width: 768px) {
+    .page-content form .row > .col-md-6 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    .page-content form .col-md-6 .card {
+        margin-bottom: 10px;
+    }
+
+    /* Full-width buttons */
+    .page-content form .col-md-12 .d-flex.justify-content-between {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .page-content form .col-md-12 .d-flex.justify-content-between .btn {
+        width: 100%;
+        min-height: 48px;
+        border-radius: 12px;
+    }
+
+    /* Dropzone */
+    .page-content .dropzone {
+        min-height: 120px;
+        padding: 16px;
+        border-radius: 12px;
+    }
+
+    /* Schedule date rows */
+    .page-content .date-row .col-md-6,
+    .page-content .date-row .col-md-4,
+    .page-content .date-row .col-md-2 {
+        flex: 0 0 100%;
+        max-width: 100%;
+        margin-bottom: 6px;
+    }
+
+    /* Select2 in forms */
+    .page-content .select2-container {
+        width: 100% !important;
+    }
+
+    .page-content .select2-container .select2-selection {
+        min-height: 42px;
+        border-radius: 8px;
+    }
+
+    .page-content .select2-container .select2-selection__rendered {
+        padding: 4px 8px;
+    }
+}
+
+/* ==========================================================================
+   11. TABLES: horizontal scroll, readable, touch-friendly
+   ========================================================================== */
+@media (max-width: 768px) {
+    .table-responsive {
+        -webkit-overflow-scrolling: touch;
+        border-radius: 8px;
+    }
+
+    .table-responsive .table {
+        font-size: 0.85rem;
+    }
+
+    .table.dataTable thead th,
+    .table.dataTable tbody td {
+        padding: 8px 6px;
+        white-space: nowrap;
+    }
+
+    /* DataTables controls */
+    .dataTables_wrapper .dataTables_length,
+    .dataTables_wrapper .dataTables_filter {
+        text-align: left;
+        margin-bottom: 8px;
+    }
+
+    .dataTables_wrapper .dataTables_length select,
+    .dataTables_wrapper .dataTables_filter input {
+        min-height: 38px;
+        border-radius: 8px;
+    }
+
+    .dataTables_wrapper .dataTables_paginate .paginate_button {
+        padding: 6px 10px;
+        min-width: 36px;
+        min-height: 36px;
+    }
+
+    .dataTables_wrapper .dataTables_info {
+        font-size: 0.85rem;
+    }
+}
+
+/* ==========================================================================
+   12. CARDS: compact padding, rounded
+   ========================================================================== */
+@media (max-width: 768px) {
+    .page-content .card {
+        border-radius: 14px;
+        overflow: hidden;
+    }
+
+    .page-content .card-body {
+        padding: 14px;
+    }
+
+    .page-content .card .card-header {
+        padding: 12px 14px;
+    }
+}
+
+/* ==========================================================================
+   13. BUTTONS: tap-friendly (min 44px)
+   ========================================================================== */
+@media (max-width: 768px) {
+    .page-content .btn-primary.btn-icon-text,
+    .page-content a.btn-primary,
+    .page-content .btn.btn-primary {
+        min-height: 44px;
+        padding: 10px 16px;
+        border-radius: 10px;
+        font-size: 0.95rem;
+    }
+
+    .page-content .btn-sm:not(.btn-link) {
+        min-height: 36px;
+        padding: 0.35rem 0.6rem;
+        border-radius: 8px;
+    }
+
+    .page-content .table .btn-group .btn {
+        min-width: 36px;
+        min-height: 36px;
+    }
+}
+
+/* ==========================================================================
+   14. DASHBOARD: full-width cards
+   ========================================================================== */
+@media (max-width: 768px) {
+    .page-content > .row > .col-md-6 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+/* ==========================================================================
+   15. CYCLING TASKS: tabs wrap
+   ========================================================================== */
+@media (max-width: 768px) {
+    #cycling-scope-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+
+    #cycling-scope-tabs .btn {
+        flex: 1 1 auto;
+        min-width: 0;
+        min-height: 40px;
+        font-size: 0.85rem;
+    }
+}
+
+/* Cycling detail/summary accordion */
+@media (max-width: 768px) {
+    #reportsAccordion .card-header,
+    #summaryAccordion .card-header {
+        padding: 10px 14px;
+        font-size: 0.9rem;
+    }
+
+    #reportsAccordion .card-body,
+    #summaryAccordion .card-body {
+        padding: 10px 14px;
+    }
+}
+
+/* ==========================================================================
+   16. SCHEDULE PAGE: inline form stacks vertically, table scrolls
+   ========================================================================== */
+@media (max-width: 768px) {
+    .page-content .form-inline {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .page-content .form-inline label {
+        margin: 0;
+        font-size: 0.9rem;
+    }
+
+    .page-content .form-inline .form-control-sm {
+        width: 100%;
+        margin: 0 !important;
+        min-height: 42px;
+        border-radius: 8px;
+    }
+
+    .page-content .form-inline select.form-control-sm {
+        width: 100%;
+    }
+
+    .page-content .form-inline .ml-3 {
+        margin-left: 0 !important;
+    }
+
+    .page-content .form-inline .mr-2 {
+        margin-right: 0 !important;
+    }
+
+    .page-content .form-inline .btn {
+        width: 100%;
+        min-height: 44px;
+        border-radius: 10px;
+    }
+}
+
+/* ==========================================================================
+   17. ANALYTICS: filters stack, table scrolls
+   ========================================================================== */
+@media (max-width: 768px) {
+    .period-range-wrapper,
+    #employee-filter,
+    #department-filter {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    #analytics-table-wrapper {
+        margin-left: -12px;
+        margin-right: -12px;
+        padding: 0 12px;
+        overflow-x: auto;
+    }
+}
+
+/* ==========================================================================
+   18. FORMS: general mobile improvements
+   ========================================================================== */
+@media (max-width: 768px) {
+    .page-content .form-control {
+        max-width: 100%;
+        min-height: 42px;
+        border-radius: 8px;
+        font-size: 15px;
+    }
+
+    .page-content .form-group label {
+        font-size: 0.9rem;
+        margin-bottom: 4px;
+    }
+
+    .page-content textarea.form-control {
+        min-height: 80px;
+    }
+
+    /* TinyMCE editor */
+    .page-content .tox-tinymce {
+        border-radius: 8px !important;
+    }
+
+    .page-content .tox .tox-toolbar {
+        flex-wrap: wrap;
+    }
+}
+
+/* ==========================================================================
+   19. IMAGES in content: responsive
+   ========================================================================== */
+@media (max-width: 768px) {
+    .page-content img {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+/* ==========================================================================
+   20. TASK HEADER (sticky) on mobile
+   ========================================================================== */
+@media (max-width: 768px) {
+    .task-header-container {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    #task-header-spacer.task-header-spacer {
+        display: block;
+        min-height: 1px;
+    }
+}
+
+/* ==========================================================================
+   21. NOTIFICATIONS DROPDOWN: readable, scrollable
+   ========================================================================== */
+@media (max-width: 576px) {
+    .navbar .navbar-nav .dropdown-menu {
+        max-width: calc(100vw - 12px);
+        right: -6px;
+    }
+
+    .navbar .navbar-nav .dropdown-menu .dropdown-item {
+        white-space: normal;
+        padding: 10px 14px;
+        font-size: 0.9rem;
+        line-height: 1.4;
+    }
+}
+
+/* ==========================================================================
+   22. DELEGATION MODAL: full-width on mobile
+   ========================================================================== */
+@media (max-width: 768px) {
+    #taskDelegationModal .modal-dialog {
+        max-width: calc(100vw - 1rem);
+    }
+
+    #taskDelegationModal .select2-container {
+        width: 100% !important;
+    }
+
+    #taskDelegationModal .modal-footer {
+        flex-direction: column;
+    }
+
+    #taskDelegationModal .modal-footer .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+
+/* ==========================================================================
+   23. TELEGRAM MODAL: mobile adaptation
+   ========================================================================== */
+@media (max-width: 768px) {
+    #bindTelegramModal .modal-dialog {
+        max-width: calc(100vw - 1rem);
+    }
+
+    #bindTelegramModal .modal-body {
+        text-align: center;
+    }
+
+    #bindTelegramModal .modal-body .btn {
+        width: 100%;
+        min-height: 44px;
+        margin-bottom: 8px;
+    }
+}
+
+/* ==========================================================================
+   24. MISC: scrollbar hidden on mobile, smooth interactions
+   ========================================================================== */
+@media (max-width: 768px) {
+    .kanban-column::-webkit-scrollbar {
+        display: none;
+    }
+
+    .kanban-column {
+        scrollbar-width: none;
+    }
+
+    /* Prevent long text from breaking layout */
+    .page-content,
+    .modal-body {
+        word-break: break-word;
+        overflow-wrap: break-word;
+    }
+
+    /* User avatar tweaks */
+    .user-group-cluster .user-avatar-container {
+        margin-left: -6px;
+    }
+
+    /* Select2 dropdown in modals */
+    .select2-container--open .select2-dropdown {
+        max-width: calc(100vw - 2rem);
+    }
+}
+
+/* ==========================================================================
+   25. TASK PAGE: collapsible filters on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    #mobile-filter-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        border-radius: 12px;
+        font-size: 0.95rem;
+        font-weight: 500;
+        border: 1.5px solid #00AAFF;
+        color: #00AAFF;
+        background: #fff;
+        transition: background 0.2s, color 0.2s;
+    }
+
+    #mobile-filter-toggle:active {
+        background: rgba(0, 170, 255, 0.08);
+    }
+
+    #mobile-filter-toggle .badge {
+        font-size: 0.75rem;
+        padding: 3px 7px;
+        border-radius: 10px;
+    }
+
+    /* Collapsed state */
+    #filter-form.mobile-filters-collapsed {
+        display: none !important;
+    }
+
+    /* Disable sticky header on mobile — it takes too much space */
+    .task-header-container.task-header-fixed {
+        position: relative !important;
+        top: auto !important;
+        width: 100% !important;
+        left: auto !important;
+    }
+
+    #task-header-spacer.task-header-spacer {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   26. TASK PAGE: mobile status tabs (horizontal, scrollable)
+   ========================================================================== */
+.mobile-status-tabs {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 6px;
+    padding: 8px 0 12px 0;
+    scrollbar-width: none;
+    margin: 0 -4px;
+}
+
+.mobile-status-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.mobile-status-tabs .status-tab {
+    flex: 0 0 auto;
+    padding: 8px 16px;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 20px;
+    background: #fff;
+    color: #555;
+    font-size: 0.85rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-status-tabs .status-tab:active {
+    transform: scale(0.96);
+}
+
+.mobile-status-tabs .status-tab.active {
+    background: #00AAFF;
+    color: #fff;
+    border-color: #00AAFF;
+    box-shadow: 0 2px 8px rgba(0, 170, 255, 0.3);
+}
+
+.mobile-status-tabs .status-tab-danger.active {
+    background: #e74c3c;
+    border-color: #e74c3c;
+    box-shadow: 0 2px 8px rgba(231, 76, 60, 0.3);
+}
+
+.mobile-status-tabs .tab-count {
+    font-size: 0.75rem;
+    opacity: 0.8;
+    margin-left: 2px;
+}
+
+.mobile-status-tabs .status-tab.active .tab-count {
+    opacity: 1;
+}
+
+/* When a specific status tab is active, hide other columns */
+@media (max-width: 767px) {
+    .kanban-column-wrapper.mobile-hidden {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   27. NOTIFICATION & ACCESS SETTINGS: full-width cards, inline form stacks
+   ========================================================================== */
+@media (max-width: 767px) {
+    /* Role cards: full width */
+    .page-content .col-lg-6.col-xl-6 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    /* Settings within cards: full width each toggle */
+    .page-content .col-lg-6 .col-md-6 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+
+    /* Reminder inline form */
+    .page-content .form-inline {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .page-content .form-inline .form-control {
+        width: 100%;
+        margin: 0 !important;
+    }
+
+    .page-content .form-inline .mr-2,
+    .page-content .form-inline .mr-5 {
+        margin-right: 0 !important;
+    }
+
+    .page-content .form-inline .pr-5 {
+        padding-right: 0 !important;
+    }
+
+    .page-content .form-inline .btn {
+        width: 100%;
+        min-height: 44px;
+    }
+
+    /* Toggle switch rows: adequate tapping area */
+    .form-check.form-switch {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+    }
+}
+
+/* ==========================================================================
+   28. DEPARTMENTS TREE: touch-friendly on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    .tree li {
+        padding: 6px 0;
+    }
+
+    .tree li a,
+    .tree li span {
+        font-size: 0.95rem;
+    }
+
+    .tree .btn {
+        min-width: 36px;
+        min-height: 36px;
+        padding: 4px 8px;
+    }
+}
+
+/* ==========================================================================
+   29. USER EDIT FORM: full-width columns on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    .page-content form .col-md-6,
+    .page-content form .col-lg-6 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+/* ==========================================================================
+   30. COMPLETED TASKS TABLE: card layout on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    #completed-tasks-table thead {
+        display: none;
+    }
+
+    #completed-tasks-table tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 14px;
+        margin-bottom: 10px;
+        border: none;
+        border-radius: 14px;
+        background: #f8fafc;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        position: relative;
+    }
+
+    #completed-tasks-table tbody td {
+        display: block;
+        border: none;
+        padding: 4px 0;
+        white-space: normal;
+        font-size: 0.9rem;
+    }
+
+    /* Задача — заголовок карточки */
+    #completed-tasks-table tbody td:nth-child(1) {
+        flex: 0 0 100%;
+        font-weight: 600;
+        font-size: 1rem;
+        padding-bottom: 8px;
+        margin-bottom: 8px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    /* Плановая дата */
+    #completed-tasks-table tbody td:nth-child(2) {
+        flex: 0 0 50%;
+    }
+    #completed-tasks-table tbody td:nth-child(2)::before {
+        content: '📅 Плановая: ';
+        font-weight: 500;
+        color: #6c757d;
+        font-size: 0.8rem;
+        display: block;
+    }
+
+    /* Дата завершения */
+    #completed-tasks-table tbody td:nth-child(3) {
+        flex: 0 0 50%;
+    }
+    #completed-tasks-table tbody td:nth-child(3)::before {
+        content: '✅ Завершено: ';
+        font-weight: 500;
+        color: #6c757d;
+        font-size: 0.8rem;
+        display: block;
+    }
+
+    /* Доски задач — скрыть */
+    #completed-tasks-table tbody td:nth-child(4) {
+        display: none;
+    }
+
+    /* Статус аналитики */
+    #completed-tasks-table tbody td:nth-child(5) {
+        flex: 0 0 50%;
+    }
+    #completed-tasks-table tbody td:nth-child(5)::before {
+        content: '📊 Статус: ';
+        font-weight: 500;
+        color: #6c757d;
+        font-size: 0.8rem;
+        display: block;
+    }
+
+    /* Дата приема — скрыть */
+    #completed-tasks-table tbody td:nth-child(6) {
+        display: none;
+    }
+
+    /* Ответственный */
+    #completed-tasks-table tbody td:nth-child(7) {
+        flex: 0 0 50%;
+    }
+    #completed-tasks-table tbody td:nth-child(7)::before {
+        content: '👤 Ответственный: ';
+        font-weight: 500;
+        color: #6c757d;
+        font-size: 0.8rem;
+        display: block;
+    }
+
+    /* Постановщик — скрыть */
+    #completed-tasks-table tbody td:nth-child(8) {
+        display: none;
+    }
+
+    /* Приоритет */
+    #completed-tasks-table tbody td:nth-child(9) {
+        flex: 0 0 100%;
+        margin-top: 6px;
+    }
+    #completed-tasks-table tbody td:nth-child(9)::before {
+        content: 'Приоритет: ';
+        font-weight: 500;
+        color: #6c757d;
+        font-size: 0.8rem;
+    }
+}
+
+/* ==========================================================================
+   31. SCHEDULE TABLE: sticky first column + smooth scroll
+   ========================================================================== */
+@media (max-width: 767px) {
+    .page-content .table-responsive .table-bordered th:first-child,
+    .page-content .table-responsive .table-bordered td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background: #fff;
+        box-shadow: 2px 0 4px rgba(0,0,0,0.06);
+        min-width: 120px;
+        max-width: 140px;
+        font-size: 0.85rem;
+    }
+
+    .page-content .table-responsive .table-bordered thead th:first-child {
+        background: #f8f9fa;
+        z-index: 3;
+    }
+
+    .page-content .table-bordered th,
+    .page-content .table-bordered td {
+        font-size: 0.8rem;
+        padding: 6px 4px;
+        min-width: 60px;
+    }
+
+    .page-content .table-bordered .badge {
+        font-size: 0.7rem;
+        padding: 3px 6px;
+    }
+}
+
+/* ==========================================================================
+   32. ROLES TABLE: card layout on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    #rolesTable thead {
+        display: none;
+    }
+
+    #rolesTable tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 14px;
+        margin-bottom: 10px;
+        border: none;
+        border-radius: 14px;
+        background: #f8fafc;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+        position: relative;
+    }
+
+    #rolesTable tbody td {
+        display: block;
+        border: none;
+        padding: 4px 0;
+        white-space: normal;
+        font-size: 0.9rem;
+    }
+
+    /* Название роли */
+    #rolesTable tbody td:nth-child(1) {
+        flex: 0 0 100%;
+        font-weight: 600;
+        font-size: 1rem;
+        padding-bottom: 8px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    /* Права */
+    #rolesTable tbody td:nth-child(2) {
+        flex: 0 0 100%;
+        line-height: 1.8;
+    }
+
+    /* Действия */
+    #rolesTable tbody td:nth-child(3) {
+        flex: 0 0 100%;
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid #e9ecef;
+    }
+}
+
+/* ==========================================================================
+   33. NOTIFICATIONS TABLE: card layout on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    #notificationsTable thead {
+        display: none;
+    }
+
+    #notificationsTable tbody tr {
+        display: flex;
+        flex-wrap: wrap;
+        padding: 14px;
+        margin-bottom: 10px;
+        border: none;
+        border-radius: 14px;
+        background: #f8fafc;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    #notificationsTable tbody td {
+        display: block;
+        border: none;
+        padding: 4px 0;
+        white-space: normal;
+        font-size: 0.9rem;
+    }
+
+    /* Текст уведомления */
+    #notificationsTable tbody td:nth-child(1) {
+        flex: 0 0 100%;
+        font-size: 0.95rem;
+        line-height: 1.5;
+        padding-bottom: 8px;
+        margin-bottom: 6px;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    /* Статус */
+    #notificationsTable tbody td:nth-child(2) {
+        flex: 0 0 auto;
+        margin-right: 12px;
+    }
+
+    /* Дата */
+    #notificationsTable tbody td:nth-child(3) {
+        flex: 0 0 auto;
+        color: #6c757d;
+        font-size: 0.85rem;
+    }
+
+    /* Непрочитанные — визуальный акцент */
+    #notificationsTable tbody tr.font-weight-bold {
+        background: #eef6ff;
+        border-left: 3px solid #00AAFF;
+    }
+}
+
+/* ==========================================================================
+   34. DEPARTMENTS HEADER: stack on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    .departments-page-header {
+        flex-direction: column;
+        align-items: stretch !important;
+    }
+
+    .departments-page-header > div:last-of-type {
+        margin-top: 8px;
+    }
+
+    .departments-page-header .btn {
+        width: 100%;
+        min-height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* ==========================================================================
+   35. TOUCH TARGETS: minimum 44px for small interactive elements
+   ========================================================================== */
+@media (max-width: 767px) {
+    /* Status circle in task cards */
+    .task-status-circle {
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .task-status-circle .circle {
+        width: 28px;
+        height: 28px;
+    }
+
+    /* More buttons (users, roles dropdown triggers) */
+    .dropdown > .btn.p-0,
+    .dropdown > button.btn.p-0 {
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px !important;
+    }
+
+    /* Remove subtask button */
+    .remove-subtask {
+        min-width: 44px;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        border-radius: 50%;
+    }
+
+    /* Remove existing file button in dropzone */
+    .existing-file-item .btn-remove-existing {
+        width: 36px;
+        height: 36px;
+        opacity: 1;
+    }
+
+    .existing-file-item .btn-remove-existing i {
+        width: 16px;
+        height: 16px;
+    }
+
+    /* Subdivision node icons */
+    .subdivision-node .plus-icon,
+    .subdivision-node .eye-icon,
+    .subdivision-node .move-icon {
+        min-width: 36px;
+        min-height: 36px;
+    }
+
+    /* Comment attachment button in task modal */
+    #taskShowModal .comment-attach-btn,
+    #taskShowModal [style*="z-index: 112312"] {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 10px !important;
+    }
+
+    /* Sort buttons in filter */
+    .sort-btn {
+        min-height: 44px;
+        padding: 8px 12px !important;
+    }
+
+    /* Add subtask button */
+    #add-subtask {
+        min-height: 44px;
+        font-size: 1rem !important;
+        display: flex;
+        align-items: center;
+    }
+
+    /* Copy task button — always visible on mobile */
+    .copy-task-btn {
+        opacity: 1;
+        min-width: 40px;
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* ==========================================================================
+   36. NOTIFICATIONS FIXED CONTAINER: adjust position on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    #notifications.position-fixed {
+        top: 70px !important;
+        right: 10px !important;
+        left: 10px !important;
+        width: auto !important;
+        max-width: none;
+    }
+
+    #notifications .alert {
+        font-size: 0.9rem;
+        padding: 10px 14px;
+    }
+}
+
+/* ==========================================================================
+   37. CYCLING SUMMARY: cards stack on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    .page-content > .row > .col-md-3 {
+        flex: 0 0 50%;
+        max-width: 50%;
+        margin-bottom: 10px;
+    }
+}
+
+@media (max-width: 480px) {
+    .page-content > .row > .col-md-3 {
+        flex: 0 0 100%;
+        max-width: 100%;
+    }
+}
+
+/* ==========================================================================
+   38. TINYMCE: reduce height on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    .page-content .tox-tinymce {
+        max-height: 250px;
+    }
+
+    .page-content .tox-tinymce .tox-edit-area iframe {
+        max-height: 180px;
+    }
+
+    .subtask-textarea {
+        min-height: 24px !important;
+    }
+}
+
+/* ==========================================================================
+   39. BREADCRUMB: prevent overflow on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    .page-breadcrumb {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .page-breadcrumb .breadcrumb {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+        padding: 6px 0;
+        font-size: 0.85rem;
+    }
+}
+
+/* ==========================================================================
+   40. IMAGES: constrain in tables and lists
+   ========================================================================== */
+@media (max-width: 767px) {
+    .table img,
+    .dataTable img {
+        max-width: 80px;
+        height: auto;
+        border-radius: 4px;
+    }
+}
+
+/* ==========================================================================
+   41. SUBDIVISIONS TREE: zoom controls on mobile
+   ========================================================================== */
+@media (max-width: 767px) {
+    .page-content .btn-group .btn.btn-sm {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 8px;
+    }
+
+    #subdivision-tree {
+        min-height: 300px;
+    }
+
+    .subdivision-node {
+        min-width: 100px;
+        font-size: 0.85rem;
+    }
+}
+
+/* ==========================================================================
+   42. KANBAN: ensure mobile.css overrides kanban-styles for vertical layout
+   ========================================================================== */
+@media (max-width: 768px) {
+    .kanban-column-wrapper {
+        flex: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .kanban-board {
+        flex-direction: column !important;
+        min-width: 0 !important;
+    }
+
+    .kanban-board-container {
+        overflow-x: visible !important;
+    }
+
+    .kanban-board-container::after {
+        display: none !important;
+    }
+}

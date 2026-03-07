@@ -54,11 +54,79 @@
             $('#task-comment-attachment').val('');
             $('[id^="subtask-attachment-preview-"]').addClass('d-none').html('');
             $('[id^="subtask-comment-attachment-"]').val('');
+
+            // Destroy subtask TinyMCE instances before DOM removal
+            if (typeof tinymce !== 'undefined') {
+                tinymce.editors.filter(function(ed) {
+                    return ed.id && ed.id.indexOf('subtask-comment-input-') === 0;
+                }).forEach(function(ed) {
+                    ed.destroy();
+                });
+            }
+
+            // Clear task comment TinyMCE content
+            if (typeof tinymce !== 'undefined') {
+                var taskCommentEditor = tinymce.get('task-comment-input');
+                if (taskCommentEditor) {
+                    taskCommentEditor.setContent('');
+                }
+            }
+
+            // Reset modal content to loading state
+            $('#task-comments-container').html('');
+            $('#task-subtasks').html('');
         });
     });
 
+    // Abort previous task modal request to avoid stale data overwriting current task
+    var taskModalRequest = null;
+    var taskModalRequestedId = null;
+
     // Global function to open and populate task modal
     function openAndPopulateTaskModal(taskId) {
+        if (taskModalRequest && taskModalRequest.abort) {
+            taskModalRequest.abort();
+        }
+        taskModalRequestedId = taskId;
+
+        // Destroy leftover subtask TinyMCE instances
+        if (typeof tinymce !== 'undefined') {
+            tinymce.editors.filter(function(ed) {
+                return ed.id && ed.id.indexOf('subtask-comment-input-') === 0;
+            }).forEach(function(ed) {
+                ed.destroy();
+            });
+            var taskCommentEditor = tinymce.get('task-comment-input');
+            if (taskCommentEditor) {
+                taskCommentEditor.setContent('');
+            }
+        }
+
+        // Clear previous content so old text/observers/description never show through
+        $('#task-title').text('').removeData('task-id').removeAttr('data-needs-review data-is-admin data-user-id data-status');
+        $('#task-responsible, #task-observers, #task-creator').text('');
+        $('#task-departments').text('');
+        $('#task-description').html('');
+        $('#task-completion-date, #task-created-at').text('');
+        $('#task-completed-at, #task-finished-at').text('');
+        $('#task-waiting-after-resolution-at, #task-rejected-at').text('');
+        $('#task-needs-review').text('');
+        $('#task-priority-badge').empty();
+        $('#task-subtasks').html('');
+        $('#task-files').empty();
+        $('#custom-department-files-section').hide().find('#custom-department-files').empty();
+        $('#task-comments-container').html('');
+        $('#task-modal-error').addClass('d-none').text('');
+        $('#task-completed-at').closest('.task-modal-list-item').addClass('d-none');
+        $('#task-finished-at').closest('.task-modal-list-item').addClass('d-none');
+        $('#task-waiting-after-resolution-at-wrapper').addClass('d-none');
+        $('#task-rejected-at-wrapper').addClass('d-none');
+        $('#task-attachment-preview').addClass('d-none').html('');
+        $('#task-comment-media-ids').val('');
+        if ($('#task-estimated-time').length) {
+            $('#task-estimated-time').text('');
+        }
+
         // Show the modal
         $('#taskShowModal').modal('show');
 
@@ -67,13 +135,18 @@
         $('.task-modal-content').addClass('d-none');
 
         // Fetch task details via AJAX
-        $.ajax({
+        taskModalRequest = $.ajax({
             url: '{{ route('tasks.show', '') }}/' + taskId,
             method: 'GET',
             headers: {
                 'X-CSRF-TOKEN': '{{ csrf_token() }}'
             },
             success: function(response) {
+                // Ignore response if user already opened another task (avoid overlay of old data)
+                if (taskModalRequestedId !== null && response.id != taskModalRequestedId) {
+                    return;
+                }
+
                 // Hide loading state
                 $('.task-loading').addClass('d-none');
                 $('.task-modal-content').removeClass('d-none');
@@ -369,19 +442,23 @@
                         loadSubtaskComments(subtask.id);
                     });
                 }
+
+                // Load task comments (after content is set; shown.bs.modal may have run before AJAX completed)
+                if (typeof loadTaskComments === 'function') {
+                    loadTaskComments(response.id);
+                }
             },
-            error: function(error) {
-                console.error('Error fetching task details:', error);
+            error: function(xhr, status) {
+                if (status === 'abort') {
+                    return;
+                }
+                console.error('Error fetching task details:', xhr);
                 if (typeof showNotification === 'function') {
                     showNotification('Ошибка при загрузке данных задачи', 'danger');
                 }
-
-                // Show error message
                 $('.task-loading').addClass('d-none');
-                $('.task-modal-content').removeClass('d-none')
-                    .html(
-                        '<div class="alert alert-danger">Не удалось загрузить данные задачи.</div>'
-                    );
+                $('.task-modal-content').removeClass('d-none');
+                $('#task-modal-error').removeClass('d-none').text('Не удалось загрузить данные задачи.');
             }
         });
     }

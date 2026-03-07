@@ -64,52 +64,7 @@
         transform: translateY(-2px);
     }
 
-    /* Mobile optimizations */
-    @media (max-width: 767px) {
-        .kanban-column-wrapper {
-            flex: 0 0 280px;
-            /* Slightly smaller on mobile */
-        }
-
-        .kanban-column {
-            min-height: 70vh;
-            /* Taller columns on mobile for better drag area */
-        }
-
-        /* Visual indicator for horizontal scrolling */
-        .kanban-board-container::after {
-            content: '';
-            position: absolute;
-            top: 50%;
-            right: 10px;
-            width: 30px;
-            height: 30px;
-            background: rgba(0, 170, 255, 0.1);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            animation: pulse 2s infinite;
-            pointer-events: none;
-        }
-
-        @keyframes pulse {
-            0% {
-                opacity: 0.6;
-                transform: scale(1);
-            }
-
-            50% {
-                opacity: 0.3;
-                transform: scale(1.1);
-            }
-
-            100% {
-                opacity: 0.6;
-                transform: scale(1);
-            }
-        }
-    }
+    /* Mobile: vertical stack handled by mobile.css */
 
     .task-status-circle .circle {
         width: 18px;
@@ -244,6 +199,23 @@
     .task-users-footer {
         padding-top: 8px;
         margin-top: 8px;
+    }
+
+    .copy-task-btn {
+        color: #adb5bd;
+        opacity: 0;
+        transition: opacity 0.2s, color 0.2s;
+        padding: 2px;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+
+    .task-card:hover .copy-task-btn {
+        opacity: 1;
+    }
+
+    .copy-task-btn:hover {
+        color: #00AAFF;
     }
 
     .user-avatar-container {

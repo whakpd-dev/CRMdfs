@@ -32,6 +32,61 @@
             margin-top: -10px;
             margin-bottom: 20px;
         }
+
+        @media (max-width: 767px) {
+            .auth-page .col-md-4.pr-md-0 {
+                display: none;
+            }
+            .auth-page .col-md-8.pl-md-0 {
+                flex: 0 0 100%;
+                max-width: 100%;
+                padding-left: 15px !important;
+            }
+            .auth-page .col-md-8 .col-xl-6 {
+                flex: 0 0 100%;
+                max-width: 100%;
+            }
+            .auth-form-wrapper {
+                padding: 24px 20px !important;
+            }
+            .auth-form-wrapper .form-control {
+                min-height: 46px;
+                font-size: 16px;
+                border-radius: 10px;
+            }
+            .auth-form-wrapper .btn {
+                min-height: 48px;
+                border-radius: 12px;
+                font-size: 16px;
+                width: 100%;
+            }
+            .auth-form-wrapper .d-flex.flex-row {
+                flex-direction: column !important;
+                gap: 12px;
+            }
+            .auth-form-wrapper .d-flex.flex-row .btn {
+                margin: 0 !important;
+            }
+            .auth-form-wrapper .d-flex.flex-row a {
+                text-align: center;
+            }
+            .auth-page .card {
+                border-radius: 16px;
+                overflow: hidden;
+                box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            }
+            .modal-dialog {
+                max-width: calc(100vw - 1rem);
+                margin: 0.5rem auto;
+            }
+            .modal-content {
+                border-radius: 16px;
+            }
+            .modal-footer .btn {
+                min-height: 44px;
+                border-radius: 10px;
+            }
+        }
     </style>
 </head>
 

@@ -32,15 +32,15 @@ class RoleController extends Controller
      */
     public function store(RoleRequest $request)
     {
-        if ($request->user()->cannot('create_roles')) {
+        if ($request->user()->cannot('create_roles') && !$request->user()->hasRole('Super-Admin')) {
             abort(403);
         }
         $data = $request->validated();
-        $permissions = Permission::whereIn('id', $data['permissions'])->get();
-        $role = Role::create($data);
+        $permissions = Permission::whereIn('id', $data['permissions'] ?? [])->get();
+        $role = Role::create(['name' => $data['name'], 'guard_name' => 'web']);
         $role->syncPermissions($permissions);
 
-        return redirect()->route('roles.index')->with('success', 'Rol üstünlikli döredildi');
+        return redirect()->route('roles.index')->with('success', 'Роль успешно создана');
     }
 
     /**
@@ -66,15 +66,15 @@ class RoleController extends Controller
      */
     public function update(RoleRequest $request, Role $role)
     {
-        if ($request->user()->cannot('edit_roles')) {
+        if ($request->user()->cannot('edit_roles') && !$request->user()->hasRole('Super-Admin')) {
             abort(403);
         }
         $data = $request->validated();
-        $permissions = Permission::whereIn('id', $data['permissions'])->get();
-        $role->update($data);
+        $permissions = Permission::whereIn('id', $data['permissions'] ?? [])->get();
+        $role->update(['name' => $data['name']]);
         $role->syncPermissions($permissions);
 
-        return redirect()->route('roles.index')->with('success', 'Rol üstünlikli üýtgeildi');
+        return redirect()->route('roles.index')->with('success', 'Роль успешно обновлена');
     }
 
     /**
@@ -82,11 +82,17 @@ class RoleController extends Controller
      */
     public function destroy(Request $request, Role $role)
     {
-        if ($request->user()->cannot('delete_roles')) {
+        if ($request->user()->cannot('delete_roles') && !$request->user()->hasRole('Super-Admin')) {
             abort(403);
         }
+
+        $systemRoles = ['Super-Admin', 'Администратор', 'Руководитель компании', 'Руководитель отдела', 'Сотрудник'];
+        if (in_array($role->name, $systemRoles)) {
+            return redirect()->back()->with('error', 'Нельзя удалить системную роль');
+        }
+
         $role->delete();
-        return redirect()->back()->with('success', 'Rol üstünlikli pozuldy');
+        return redirect()->back()->with('success', 'Роль успешно удалена');
     }
 
 

@@ -27,6 +27,34 @@
 
         var currentScope = 'my';
 
+        // Load users for the responsible filter
+        $.ajax({
+            url: "{{ route('users.list') }}",
+            data: { length: 1000, start: 0 },
+            success: function(response) {
+                if (response.data) {
+                    // response.data is array of arrays from parseUsers
+                    // We need to use a simpler endpoint or extract IDs from the DOM
+                }
+            }
+        });
+
+        // Initialize filter selects
+        $('#cycling-filter-responsible, #cycling-filter-priority, #cycling-filter-mode').select2({
+            allowClear: true,
+            width: '100%'
+        });
+
+        $('#cycling-filter-responsible, #cycling-filter-priority, #cycling-filter-mode').on('change', function() {
+            dataTable.ajax.reload();
+        });
+
+        $('#cycling-filters-reset').on('click', function() {
+            $('#cycling-filter-responsible').val('').trigger('change');
+            $('#cycling-filter-priority').val('').trigger('change');
+            $('#cycling-filter-mode').val('').trigger('change');
+        });
+
         const dataTable = $('#cyclingTasksTable').DataTable({
             "language": {
                 "paginate": {
@@ -52,13 +80,28 @@
                 url: "{{ route('tasks.get-cycling-tasks') }}",
                 data: function(d) {
                     d.scope = currentScope;
+                    d.responsible_id = $('#cycling-filter-responsible').val() || '';
+                    d.priority = $('#cycling-filter-priority').val() || '';
+                    d.mode = $('#cycling-filter-mode').val() || '';
                 },
                 dataSrc: function(json) {
                     if (json.success && json.tasks) {
-                        console.log(json.tasks);
                         const isAdmin = json.is_admin || false;
                         const currentUserId = json.current_user_id;
-                        
+
+                        // Populate responsible filter dropdown from loaded data
+                        var currentVal = $('#cycling-filter-responsible').val();
+                        var seen = {};
+                        var options = '<option value="">Все ответственные</option>';
+                        json.tasks.forEach(function(t) {
+                            if (t.responsible && !seen[t.responsible.id]) {
+                                seen[t.responsible.id] = true;
+                                var label = t.responsible.name + ' ' + (t.responsible.surname || '');
+                                options += '<option value="' + t.responsible.id + '">' + label.trim() + '</option>';
+                            }
+                        });
+                        $('#cycling-filter-responsible').html(options).val(currentVal).trigger('change.select2');
+
                         return json.tasks.map(function(task) {
                             const priority = {
                                 'low': '<span class="badge badge-light">Низкий</span>',
@@ -103,8 +146,8 @@
                             return {
                                 title: `<a href="/tasks/cycling/${task.id}/detail">${task.title}</a>`,
                                 schedule_summary: scheduleSummary,
-                                responsible: task.responsible ? task.responsible.name : '',
-                                observers: task.observers ? task.observers.map(o => o.name)
+                                responsible: task.responsible ? task.responsible.name + ' ' + (task.responsible.surname || '') : '',
+                                observers: task.observers ? task.observers.map(o => o.name + ' ' + (o.surname || ''))
                                     .join(', ') : '',
                                 priority: priority[task.priority] || '',
                                 created_at: new Date(task.created_at).toLocaleDateString(

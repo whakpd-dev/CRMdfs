@@ -19,11 +19,21 @@
         return $html;
     };
 
-    $subtasks = old('subtasks', isset($task) ? $task->subtasks->map(fn($s) => [
-        'id' => $s->id,
-        'title' => $s->title,
-        'requires_media_confirmation' => $s->requires_media_confirmation
-    ])->toArray() : []);
+    $copySource = $copySource ?? null;
+    if (isset($task)) {
+        $subtasks = old('subtasks', $task->subtasks->map(fn($s) => [
+            'id' => $s->id,
+            'title' => $s->title,
+            'requires_media_confirmation' => $s->requires_media_confirmation,
+        ])->toArray());
+    } elseif ($copySource && $copySource->subtasks->isNotEmpty()) {
+        $subtasks = old('subtasks', $copySource->subtasks->map(fn($s) => [
+            'title' => $s->title,
+            'requires_media_confirmation' => $s->requires_media_confirmation,
+        ])->toArray());
+    } else {
+        $subtasks = old('subtasks', []);
+    }
     if (is_array($subtasks)) {
         foreach ($subtasks as $k => $s) {
             if (is_array($s) && array_key_exists('title', $s)) {

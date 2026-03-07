@@ -96,7 +96,7 @@
                                 @include('form-inputs.input', [
                                     'inputName' => 'title',
                                     'attrName' => 'title',
-                                    'attrValue' => isset($task) ? $task->title : ($copySource ? 'Копия — ' . $copySource->title : (request('title') ?? null)),
+                                    'attrValue' => isset($task) ? $task->title : ($copySource ? $copySource->title : (request('title') ?? null)),
                                     'label' => 'Название',
                                     'required' => true,
                                     'type' => 'text',
@@ -188,6 +188,19 @@
                                     'required' => true,
                                 ])
 
+                                <div class="form-group" id="position-assign-group">
+                                    <div class="custom-control custom-switch mb-2">
+                                        <input type="checkbox" class="custom-control-input" id="assign_by_position"
+                                            {{ (isset($task) && $task->responsible_position) ? 'checked' : '' }}>
+                                        <label class="custom-control-label" for="assign_by_position">Назначить по должности</label>
+                                    </div>
+                                    <div id="position-select-wrapper" style="{{ (isset($task) && $task->responsible_position) ? '' : 'display:none;' }}">
+                                        <select name="responsible_position" id="responsible_position" class="form-control select2">
+                                            <option value="">Выберите должность</option>
+                                        </select>
+                                    </div>
+                                </div>
+
                                 <div class="form-group" id="task-mode-group">
                                     <label>Режим назначения</label>
                                     <select name="task_mode" id="task_mode" class="form-control select2">
@@ -220,7 +233,9 @@
                                     'attrValue' =>
                                         isset($task) && $task->completion_date
                                             ? $task->completion_date->format('d.m.Y H:i')
-                                            : now()->setTime(18, 0)->format('d.m.Y H:i'),
+                                            : ($copySource && $copySource->completion_date
+                                                ? $copySource->completion_date->format('d.m.Y H:i')
+                                                : now()->setTime(18, 0)->format('d.m.Y H:i')),
                                     'label' => 'Плановая дата и время завершения',
                                     'required' => true,
                                     'inputId' => 'completion_date',
@@ -275,7 +290,7 @@
                                 @include('form-items.checkbox', [
                                     'inputName' => 'needs_review',
                                     'attrName' => 'needs_review',
-                                    'attrValue' => isset($task) ? $task->needs_review : false,
+                                    'attrValue' => isset($task) ? $task->needs_review : ($copySource ? $copySource->needs_review : false),
                                     'label' => 'Требует проверки',
                                     'required' => false,
                                     'inputId' => 'needs_review',
@@ -287,7 +302,7 @@
                                     @include('form-inputs.select', [
                                         'inputName' => 'mode',
                                         'attrName' => 'mode',
-                                        'attrValue' => isset($task) ? $task->schedule?->mode : request('mode'),
+                                        'attrValue' => isset($task) ? $task->schedule?->mode : ($copySource ? $copySource->schedule?->mode : request('mode')),
                                         'label' => 'Режим повторения',
                                         'required' => false,
                                         'options' => [
@@ -306,7 +321,7 @@
                                             @include('form-inputs.input', [
                                                 'inputName' => 'cycle',
                                                 'attrName' => 'cycle',
-                                                'attrValue' => isset($task) ? $task->schedule?->cycle : null,
+                                                'attrValue' => isset($task) ? $task->schedule?->cycle : ($copySource ? $copySource->schedule?->cycle : null),
                                                 'label' => 'Цикл (в днях)',
                                                 'required' => false,
                                                 'type' => 'number',
@@ -318,7 +333,7 @@
                                                 'attrName' => 'every_n_days_time',
                                                 'attrValue' => isset($task)
                                                     ? $task->schedule?->time
-                                                    : request('every_n_days_time') ?? '14:00',
+                                                    : ($copySource ? $copySource->schedule?->time ?? '14:00' : request('every_n_days_time') ?? '14:00'),
                                                 'label' => 'Время (чч:мм)',
                                                 'required' => false,
                                                 'type' => 'text',
@@ -333,7 +348,9 @@
                                                 'attrValue' =>
                                                     isset($task) && $task->schedule?->month_days
                                                         ? implode(', ', $task->schedule->month_days)
-                                                        : null,
+                                                        : ($copySource && $copySource->schedule?->month_days
+                                                            ? implode(', ', $copySource->schedule->month_days)
+                                                            : null),
                                                 'label' => 'Дни месяца (через запятую)',
                                                 'required' => false,
                                                 'type' => 'text',
@@ -346,7 +363,7 @@
                                                 'attrName' => 'month_time',
                                                 'attrValue' => isset($task)
                                                     ? $task->schedule?->time
-                                                    : request('month_time') ?? '14:00',
+                                                    : ($copySource ? $copySource->schedule?->time ?? '14:00' : request('month_time') ?? '14:00'),
                                                 'label' => 'Время (чч:мм)',
                                                 'required' => false,
                                                 'type' => 'text',
@@ -361,12 +378,19 @@
                                                     id="add-date-btn">Добавить дату</button>
                                             </div>
                                             <div id="dates-rows">
-                                                @if (isset($task) && $task->schedule && $task->schedule->scheduleDates && $task->schedule->scheduleDates->count() > 0)
-                                                    @foreach ($task->schedule->scheduleDates as $index => $scheduleDate)
+                                                @php
+                                                    $scheduleSource = null;
+                                                    if (isset($task) && $task->schedule && $task->schedule->scheduleDates && $task->schedule->scheduleDates->count() > 0) {
+                                                        $scheduleSource = $task;
+                                                    } elseif ($copySource && $copySource->schedule && $copySource->schedule->scheduleDates && $copySource->schedule->scheduleDates->count() > 0) {
+                                                        $scheduleSource = $copySource;
+                                                    }
+                                                @endphp
+                                                @if ($scheduleSource)
+                                                    @foreach ($scheduleSource->schedule->scheduleDates as $index => $scheduleDate)
                                                         @php
-                                                            // Get raw UTC value from DB and convert to schedule timezone (same approach as getCyclingTasks)
-                                                            $tz = $task->schedule->timezone ?: config('app.timezone');
-                                                            $raw = $scheduleDate->getRawOriginal('run_at'); // treat as UTC from DB
+                                                            $tz = $scheduleSource->schedule->timezone ?: config('app.timezone');
+                                                            $raw = $scheduleDate->getRawOriginal('run_at');
                                                             if ($raw) {
                                                                 $runAt = \Carbon\Carbon::parse(
                                                                     $raw,
@@ -420,7 +444,7 @@
                                             'attrName' => 'days_to_complete',
                                             'attrValue' => isset($task)
                                                 ? $task->schedule?->days_to_complete
-                                                : null,
+                                                : ($copySource ? $copySource->schedule?->days_to_complete : null),
                                             'label' => 'Кол-во дней к дате завершения',
                                             'required' => false,
                                             'type' => 'number',
@@ -705,6 +729,30 @@
             if ($('#departments').val() && $('#departments').val().length > 0) {
                 updateUserSelects();
                 updateCustomUploaderVisibility();
+            }
+
+            // Position assignment toggle
+            var allPositions = @json(\App\Models\User::whereNotNull('position')->where('position', '!=', '')->distinct()->pluck('position'));
+            var $posSelect = $('#responsible_position');
+            allPositions.forEach(function(pos) {
+                $posSelect.append('<option value="' + pos + '"' +
+                    ('{{ isset($task) ? $task->responsible_position : '' }}' === pos ? ' selected' : '') +
+                    '>' + pos + '</option>');
+            });
+            $posSelect.select2({ width: '100%', allowClear: true, placeholder: 'Выберите должность' });
+
+            $('#assign_by_position').on('change', function() {
+                if ($(this).is(':checked')) {
+                    $('#position-select-wrapper').slideDown();
+                    $('#responsible_ids').closest('.form-group').hide();
+                } else {
+                    $('#position-select-wrapper').slideUp();
+                    $posSelect.val('').trigger('change');
+                    $('#responsible_ids').closest('.form-group').show();
+                }
+            });
+            if ($('#assign_by_position').is(':checked')) {
+                $('#responsible_ids').closest('.form-group').hide();
             }
 
             // Form validation before submission

@@ -36,6 +36,7 @@
                 </div>
 
                 <div class="task-modal-content d-none">
+                    <div id="task-modal-error" class="alert alert-danger d-none mb-3" role="alert"></div>
                     <!-- Task Status Checkbox -->
                     <div class="d-flex align-items-center justify-content-between mb-3">
                         <div class="d-flex align-items-center">

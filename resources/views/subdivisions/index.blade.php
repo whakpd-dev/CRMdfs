@@ -19,6 +19,9 @@
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h6 class="card-title">Структура подразделений</h6>
                         <div class="d-flex align-items-center gap-2">
+                            <a href="{{ route('subdivisions.export-pdf') }}" target="_blank" class="btn btn-sm btn-outline-primary mr-2" title="Экспорт в PDF">
+                                <i data-feather="file-text" class="icon-xs mr-1"></i> PDF
+                            </a>
                             <!-- Zoom Controls -->
                             <div class="btn-group" role="group" aria-label="Zoom controls">
                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="zoom-out-btn"

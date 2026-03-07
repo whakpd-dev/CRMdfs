@@ -46,6 +46,7 @@ class Task extends Model implements HasMedia
         'scheduled_for',
         'review_date',
         'reminded_at',
+        'overdue_notified_at',
         'completed_at', //when status is completed
         'finished_at', //when status is testing
         'rejected_at', //when status is rejected
@@ -55,6 +56,7 @@ class Task extends Model implements HasMedia
         'task_mode',
         'closed_by',
         'closed_at',
+        'responsible_position',
     ];
 
 
@@ -66,6 +68,7 @@ class Task extends Model implements HasMedia
         'estimated_time' => 'integer',
         'review_date' => 'datetime',
         'reminded_at' => 'datetime',
+        'overdue_notified_at' => 'datetime',
         'rejected_at' => 'datetime',
         'waiting_after_resolution_at' => 'datetime',
         'completion_status' => 'string',
