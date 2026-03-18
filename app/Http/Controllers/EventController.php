@@ -3,12 +3,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Holiday;
 use App\Models\User;
+use App\Traits\SubdivisionAccess;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class EventController extends Controller
 {
+    use SubdivisionAccess;
+
     public function __construct()
     {
         $this->middleware('auth');
@@ -66,25 +69,4 @@ class EventController extends Controller
         ]);
     }
 
-    /**
-     * Get IDs of users visible to the current user based on subdivision tree.
-     * Returns null for admins (no restriction).
-     */
-    private function getVisibleUserIds(): ?array
-    {
-        $currentUser = auth()->user();
-
-        if ($currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор')) {
-            return null;
-        }
-
-        $subdivision = $currentUser->subdivision;
-        if (!$subdivision) {
-            return [$currentUser->id];
-        }
-
-        $rootAncestor = $subdivision->root_ancestor;
-
-        return $rootAncestor->allUsers()->pluck('id')->toArray();
-    }
 }

@@ -2,22 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Traits\SubdivisionAccess;
 use Illuminate\Http\Request;
 
 use App\Services\AnalyticsService;
 
 class AnalyticsController extends Controller
 {
+    use SubdivisionAccess;
+
     public function __construct(private AnalyticsService $analytics) {}
 
-    /**
-     * Display the Analytics overview page.
-     *
-     * @return \Illuminate\Contracts\View\View
-     */
     public function index()
     {
-        $employees = \App\Models\User::orderBy('surname')->orderBy('name')->get(['id', 'surname', 'name']);
+        $visibleUserIds = $this->getVisibleUserIds();
+
+        if ($visibleUserIds === null) {
+            $employees = \App\Models\User::orderBy('surname')->orderBy('name')->get(['id', 'surname', 'name']);
+        } else {
+            $employees = \App\Models\User::whereIn('id', $visibleUserIds)->orderBy('surname')->orderBy('name')->get(['id', 'surname', 'name']);
+        }
+
         $departments = \App\Models\Department::orderBy('name')->get(['id', 'name']);
         return view('analytics.index', compact('employees', 'departments'));
     }
@@ -28,6 +33,12 @@ class AnalyticsController extends Controller
     public function data(Request $request)
     {
         $filters = $request->only(['from', 'to', 'employee_id', 'department_id']);
+
+        $visibleUserIds = $this->getVisibleUserIds();
+        if ($visibleUserIds !== null) {
+            $filters['visible_user_ids'] = $visibleUserIds;
+        }
+
         $data = $this->analytics->getMetrics($filters);
         $html = view('components.analytics.table', $data)->render();
         $totals = $data['totals'];

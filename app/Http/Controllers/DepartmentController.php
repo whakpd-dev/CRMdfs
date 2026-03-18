@@ -6,11 +6,14 @@ use App\Http\Requests\DepartmentRequest;
 use App\Models\Department;
 use App\Models\User;
 use App\Services\AccessSettingService;
+use App\Traits\SubdivisionAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class DepartmentController extends Controller
 {
+    use SubdivisionAccess;
+
     private $accessSettingService;
 
     public function __construct(AccessSettingService $accessSettingService)
@@ -21,6 +24,11 @@ class DepartmentController extends Controller
     public function index()
     {
         $departments = Department::root()->orderBy('order')->get();
+
+        $visibleUserIds = $this->getVisibleUserIds();
+        if ($visibleUserIds !== null) {
+            $departments = $this->filterDepartmentsByVisibleUsers($departments, $visibleUserIds);
+        }
 
         $treeview = $this->generateHTMLForDepartmentsTreeView($departments, $this->ancestorIds());
 
@@ -238,6 +246,17 @@ class DepartmentController extends Controller
     public function getForDropdown()
     {
         $departments = Department::with('parent')->get();
+
+        $visibleUserIds = $this->getVisibleUserIds();
+        if ($visibleUserIds !== null) {
+            $visibleDeptIds = \DB::table('department_user')
+                ->whereIn('user_id', $visibleUserIds)
+                ->pluck('department_id')
+                ->unique()
+                ->toArray();
+            $departments = $departments->filter(fn($d) => in_array($d->id, $visibleDeptIds));
+        }
+
         $hierarchicalData = $this->buildHierarchicalDropdownData($departments);
 
         return response()->json($hierarchicalData);
@@ -289,6 +308,40 @@ class DepartmentController extends Controller
         }
 
         return $users;
+    }
+
+    /**
+     * Filter departments collection keeping only those that have at least one visible user
+     * (directly or in children).
+     */
+    private function filterDepartmentsByVisibleUsers($departments, array $visibleUserIds)
+    {
+        $visibleDeptIds = \DB::table('department_user')
+            ->whereIn('user_id', $visibleUserIds)
+            ->pluck('department_id')
+            ->unique()
+            ->toArray();
+
+        $allDeptIds = $this->expandDepartmentAncestors($visibleDeptIds);
+
+        return $departments->filter(fn($d) => in_array($d->id, $allDeptIds));
+    }
+
+    /**
+     * Given a set of department IDs, expand to include all ancestor IDs
+     * so the tree remains properly connected.
+     */
+    private function expandDepartmentAncestors(array $deptIds): array
+    {
+        $all = collect($deptIds);
+        foreach ($deptIds as $id) {
+            $dept = Department::find($id);
+            while ($dept && $dept->parent_id) {
+                $all->push($dept->parent_id);
+                $dept = $dept->parent;
+            }
+        }
+        return $all->unique()->toArray();
     }
 
     public function destroy(string $department)

@@ -125,7 +125,8 @@ $(function(){
             method: 'POST',
             data: {
                 _token: '{{ csrf_token() }}',
-                task_id: taskId,
+                commentable_id: taskId,
+                commentable_type: 'task',
                 content: content
             },
             success: function() {

@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\Subtask;
+use App\Models\Task;
+use App\Traits\SubdivisionAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Exception;
 
 class SubtaskController extends Controller
 {
+    use SubdivisionAccess;
     /**
      * Update the specified subtask's completion status.
      *
@@ -19,6 +22,17 @@ class SubtaskController extends Controller
     public function update(Request $request, Subtask $subtask)
     {
         try {
+            $visibleUserIds = $this->getVisibleUserIds();
+            if ($visibleUserIds !== null) {
+                $task = Task::find($subtask->task_id);
+                if ($task) {
+                    $taskUserIds = collect([$task->user_id, $task->responsible_id])->filter()->toArray();
+                    if (empty(array_intersect($taskUserIds, $visibleUserIds)) && !in_array(auth()->id(), $taskUserIds)) {
+                        return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+                    }
+                }
+            }
+
             $request->validate([
                 'is_completed' => 'required|boolean',
             ]);

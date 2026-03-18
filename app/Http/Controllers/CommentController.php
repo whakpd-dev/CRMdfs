@@ -8,12 +8,15 @@ use App\Models\PendingFileUpload;
 use App\Models\Task;
 use App\Models\Subtask;
 use App\Repositories\Comment\CommentRepository;
+use App\Traits\SubdivisionAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
 class CommentController extends Controller
 {
+    use SubdivisionAccess;
+
     protected $commentRepository;
 
     public function __construct(CommentRepository $commentRepository)
@@ -110,6 +113,10 @@ class CommentController extends Controller
      */
     public function getTaskComments($taskId)
     {
+        if (!$this->canAccessTask($taskId)) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
         $comments = $this->commentRepository->getTaskComments($taskId);
         return response()->json([
             'success' => true,
@@ -122,6 +129,11 @@ class CommentController extends Controller
      */
     public function getSubtaskComments($subtaskId)
     {
+        $subtask = Subtask::find($subtaskId);
+        if ($subtask && !$this->canAccessTask($subtask->task_id)) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
         $comments = $this->commentRepository->getSubtaskComments($subtaskId);
 
         return response()->json([
@@ -227,6 +239,25 @@ class CommentController extends Controller
                 'message' => 'Ошибка при удалении файла'
             ], 500);
         }
+    }
+
+    /**
+     * Check if current user can access a task based on subdivision visibility.
+     */
+    private function canAccessTask($taskId): bool
+    {
+        $visibleUserIds = $this->getVisibleUserIds();
+        if ($visibleUserIds === null) {
+            return true;
+        }
+
+        $task = Task::find($taskId);
+        if (!$task) {
+            return true;
+        }
+
+        $taskUserIds = collect([$task->user_id, $task->responsible_id])->filter()->toArray();
+        return !empty(array_intersect($taskUserIds, $visibleUserIds)) || in_array(auth()->id(), $taskUserIds);
     }
 
     /**

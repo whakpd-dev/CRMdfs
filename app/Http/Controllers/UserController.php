@@ -8,6 +8,7 @@ use App\Models\Dealership;
 use App\Models\Department;
 use App\Models\Subdivision;
 use App\Models\User;
+use App\Traits\SubdivisionAccess;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,22 +16,22 @@ use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
 {
+    use SubdivisionAccess;
     /**
      * Display a listing of the resource.
      */
     public function index()
     {
         $currentUser = User::find(Auth::id());
-        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+        $isAdmin = $this->isAdmin();
 
-        // Get departments based on user role
         if ($isAdmin) {
             $departments = Department::all()->sortBy('ancestor_names')->values();
         } else {
             $departments = $currentUser->departments()->get()->sortBy('ancestor_names')->values();
         }
 
-        $subdivisions = Subdivision::orderBy('name')->get();
+        $subdivisions = $this->getVisibleSubdivisions();
         return view('users.index', compact('departments', 'subdivisions', 'isAdmin'));
     }
 
@@ -48,8 +49,10 @@ class UserController extends Controller
         // Set default role "Сотрудник" for new users
         $defaultRole = Role::where('name', 'Сотрудник')->first();
         $defaultRoleId = $defaultRole ? [$defaultRole->id] : [];
+
+        $allUsers = User::orderBy('name')->orderBy('surname')->get(['id', 'name', 'surname']);
         
-        return view('users.form', compact('roles', 'departments', 'subdivisions', 'canEditAll', 'defaultRoleId'));
+        return view('users.form', compact('roles', 'departments', 'subdivisions', 'canEditAll', 'defaultRoleId', 'allUsers'));
     }
 
     /**
@@ -329,24 +332,11 @@ class UserController extends Controller
                 $query->where('subdivision_id', $subdivision_id);
             })
             ->withTrashed()
-            // ->whereHas('roles', function ($q) {
-            //     $q->where('name', '!=', 'Super-Admin');
-            // })
             ->when(Auth::check(), function ($query) {
-                $user = User::find(Auth::id());
-
-                // If user is not an Administrator or Super-Admin, filter by departments
-                if (!$user->hasRole('Super-Admin') && !$user->hasRole('Администратор')) {
-                    // Get the departments of the logged-in user
-                    $userDepartmentIds = $user->departments->pluck('id')->toArray();
-
-                    if (!empty($userDepartmentIds)) {
-                        $query->whereHas('departments', function ($q) use ($userDepartmentIds) {
-                            $q->whereIn('departments.id', $userDepartmentIds);
-                        });
-                    }
+                $visibleUserIds = $this->getVisibleUserIds();
+                if ($visibleUserIds !== null) {
+                    $query->whereIn('id', $visibleUserIds);
                 }
-                // Administrator sees all users, no filtering needed
             })
             ->when($sortColumn, function ($query) use ($sortColumn, $sortDirection) {
                 $query->orderBy($sortColumn, $sortDirection);
@@ -387,5 +377,12 @@ class UserController extends Controller
         }
 
         return $data;
+    }
+
+    public function getDepartments(User $user)
+    {
+        return response()->json([
+            'department_ids' => $user->departments->pluck('id')->toArray(),
+        ]);
     }
 }

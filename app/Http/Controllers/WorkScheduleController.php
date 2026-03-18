@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 use App\Models\WorkSchedule;
 use App\Models\Subdivision;
 use App\Models\ScheduleTag;
+use App\Traits\SubdivisionAccess;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
 class WorkScheduleController extends Controller
 {
+    use SubdivisionAccess;
+
     public function __construct()
     {
         $this->middleware('auth');
@@ -28,6 +31,8 @@ class WorkScheduleController extends Controller
             ->whereBetween('date', [$from, $to])
             ->whereNotNull('user_id');
 
+        $this->applyVisibleUsersFilter($query);
+
         if ($subdivisionId) {
             $subdivision = Subdivision::find($subdivisionId);
             if ($subdivision) {
@@ -45,9 +50,8 @@ class WorkScheduleController extends Controller
             $cursor->addDay();
         }
 
-        $users = $schedules->pluck('user')->unique('id')->filter()->values();
+        $users = $schedules->pluck('user')->filter()->unique('id')->values();
 
-        // Sort users
         if ($sortBy === 'subdivision') {
             $users = $users->sortBy(function ($user) use ($sortDir) {
                 return $user->subdivision?->name ?? 'zzz';
@@ -58,7 +62,6 @@ class WorkScheduleController extends Controller
             }, SORT_STRING, $sortDir === 'desc');
         }
 
-        // Calculate hours per user
         $userHours = [];
         foreach ($users as $user) {
             $totalMinutes = 0;
@@ -72,9 +75,8 @@ class WorkScheduleController extends Controller
             $userHours[$user->id] = round($totalMinutes / 60, 1);
         }
 
-        $subdivisions = Subdivision::ordered()->get();
+        $subdivisions = $this->getVisibleSubdivisions();
 
-        // Load schedule tags
         $scheduleTags = [];
         if (\Illuminate\Support\Facades\Schema::hasTable('schedule_tags')) {
             $scheduleTags = ScheduleTag::all()->keyBy('shift_type');
@@ -97,6 +99,8 @@ class WorkScheduleController extends Controller
             ->whereBetween('date', [$from, $to])
             ->whereNotNull('user_id');
 
+        $this->applyVisibleUsersFilter($query);
+
         if ($subdivisionId) {
             $subdivision = Subdivision::find($subdivisionId);
             if ($subdivision) {
@@ -114,7 +118,7 @@ class WorkScheduleController extends Controller
             $cursor->addDay();
         }
 
-        $users = $schedules->pluck('user')->unique('id')->filter()->values()
+        $users = $schedules->pluck('user')->filter()->unique('id')->values()
             ->sortBy(fn($u) => $u->name . ' ' . $u->surname);
 
         // Build CSV
@@ -169,13 +173,15 @@ class WorkScheduleController extends Controller
 
     public function calendarData(Request $request): JsonResponse
     {
-        $from = $request->input('from', now()->startOfMonth()->format('Y-m-d'));
-        $to = $request->input('to', now()->endOfMonth()->format('Y-m-d'));
+        $from = $request->input('from') ?? $request->input('start', now()->startOfMonth()->format('Y-m-d'));
+        $to = $request->input('to') ?? $request->input('end', now()->endOfMonth()->format('Y-m-d'));
         $subdivisionId = $request->input('subdivision_id');
 
         $query = WorkSchedule::with('user')
             ->whereBetween('date', [$from, $to])
             ->whereNotNull('user_id');
+
+        $this->applyVisibleUsersFilter($query);
 
         if ($subdivisionId) {
             $subdivision = Subdivision::find($subdivisionId);
@@ -211,5 +217,60 @@ class WorkScheduleController extends Controller
         });
 
         return response()->json($events);
+    }
+
+    public function dayDetails(Request $request): JsonResponse
+    {
+        $date = $request->input('date');
+        $subdivisionId = $request->input('subdivision_id');
+
+        if (!$date) {
+            return response()->json(['error' => 'Date is required'], 400);
+        }
+
+        $query = WorkSchedule::with('user.subdivision')
+            ->whereDate('date', $date)
+            ->whereNotNull('user_id');
+
+        $this->applyVisibleUsersFilter($query);
+
+        if ($subdivisionId) {
+            $subdivision = Subdivision::find($subdivisionId);
+            if ($subdivision) {
+                $userIds = $subdivision->allUsers()->pluck('id')->toArray();
+                $query->whereIn('user_id', $userIds);
+            }
+        }
+
+        $schedules = $query->get();
+
+        $tagColors = [];
+        $tagNames = [];
+        if (\Illuminate\Support\Facades\Schema::hasTable('schedule_tags')) {
+            $tags = ScheduleTag::all();
+            $tagColors = $tags->pluck('color', 'shift_type')->toArray();
+            $tagNames = $tags->pluck('name', 'shift_type')->toArray();
+        }
+
+        $workers = $schedules->map(function ($s) use ($tagColors, $tagNames) {
+            return [
+                'id' => $s->user_id,
+                'name' => ($s->user?->name ?? '') . ' ' . ($s->user?->surname ?? ''),
+                'position' => $s->user?->position ?? null,
+                'subdivision' => $s->user?->subdivision?->name ?? null,
+                'shift_start' => $s->shift_start ? substr($s->shift_start, 0, 5) : null,
+                'shift_end' => $s->shift_end ? substr($s->shift_end, 0, 5) : null,
+                'shift_type' => $s->shift_type,
+                'tag_name' => $tagNames[$s->shift_type] ?? $s->shift_type,
+                'tag_color' => $tagColors[$s->shift_type] ?? '#28a745',
+            ];
+        });
+
+        return response()->json([
+            'date' => $date,
+            'date_formatted' => Carbon::parse($date)->locale('ru')->isoFormat('D MMMM YYYY, dddd'),
+            'workers_count' => $workers->count(),
+            'workers' => $workers,
+        ]);
     }
 }

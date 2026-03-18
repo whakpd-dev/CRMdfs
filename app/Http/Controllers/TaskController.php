@@ -8,6 +8,7 @@ use App\Models\Task;
 use App\Models\User;
 use App\Models\InternalNotification;
 use App\Services\AccessSettingService;
+use App\Traits\SubdivisionAccess;
 use Illuminate\Http\Request;
 use App\Repositories\Task\TaskRepository;
 use Exception;
@@ -19,6 +20,8 @@ use App\Events\TaskDelegated;
 
 class TaskController extends Controller
 {
+    use SubdivisionAccess;
+
     protected $taskRepository;
     protected $accessSettingService;
 
@@ -31,27 +34,21 @@ class TaskController extends Controller
     public function index()
     {
         $currentUser = User::find(auth()->id());
+        $isAdmin = $this->isAdmin();
+        $visibleUserIds = $this->getVisibleUserIds();
 
-        // Check if user has either of admin roles (Super-Admin or Администратор)
-        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
-        // Get all departments if user is admin, otherwise get only user's departments
         if ($isAdmin) {
             $departments = Department::orderBy('name')->get();
         } else {
             $departments = $currentUser->departments()->orderBy('name')->get();
         }
 
-        if ($isAdmin) {
-            // Admins see all users
+        if ($visibleUserIds === null) {
             $users = User::query()->orderBy('name')->get();
         } else {
-            // Non-admins see only users from their departments
-            $users = User::whereHas('departments', function ($query) use ($currentUser) {
-                $query->whereIn('department_id', $currentUser->departments->pluck('id'));
-            })->orderBy('name')->get();
+            $users = User::whereIn('id', $visibleUserIds)->orderBy('name')->get();
         }
 
-        // Mark related notifications as read if task_id is provided in query string
         if (request()->filled('task_id')) {
             InternalNotification::where('user_id', $currentUser->id)
                 ->whereNull('read_at')
@@ -78,9 +75,7 @@ class TaskController extends Controller
         $currentUser   = User::find(auth()->id());
         $departmentIds = $request->input('department_ids', []);
 
-        // Non-admins see only users belonging to the requested departments (if provided)
         if (empty($departmentIds)) {
-            // If no departments provided, fall back to the current user's departments
             $departmentIds = $currentUser->departments->pluck('id')->toArray();
         }
 
@@ -88,9 +83,16 @@ class TaskController extends Controller
             return response()->json(['users' => []]);
         }
 
-        $users = User::whereHas('departments', function ($query) use ($departmentIds) {
-            $query->whereIn('department_id', $departmentIds);
-        })->with('roles')->orderBy('name')->get(['id', 'name', 'surname', 'position']);
+        $query = User::whereHas('departments', function ($q) use ($departmentIds) {
+            $q->whereIn('department_id', $departmentIds);
+        });
+
+        $visibleUserIds = $this->getVisibleUserIds();
+        if ($visibleUserIds !== null) {
+            $query->whereIn('id', $visibleUserIds);
+        }
+
+        $users = $query->with('roles')->orderBy('name')->get(['id', 'name', 'surname', 'position']);
 
         return response()->json(['users' => $users]);
     }
@@ -121,10 +123,9 @@ class TaskController extends Controller
 
     public function edit(Task $task)
     {
-        // Check permissions for cycling tasks
         if ($task->cycling) {
             $currentUser = User::find(auth()->id());
-            $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+            $isAdmin = $this->isAdmin();
 
             // Non-admins can only edit their own cycling tasks
             if (!$isAdmin && $task->user_id !== $currentUser->id) {
@@ -140,10 +141,9 @@ class TaskController extends Controller
     {
         $wasCycling = $task->cycling;
 
-        // Check permissions for cycling tasks
         if ($wasCycling) {
             $currentUser = User::find(auth()->id());
-            $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+            $isAdmin = $this->isAdmin();
 
             // Non-admins can only update their own cycling tasks
             if (!$isAdmin && $task->user_id !== $currentUser->id) {
@@ -260,11 +260,22 @@ class TaskController extends Controller
     public function show(Task $task)
     {
         try {
-            // Return task with relationships loaded
-            $task->load(['responsible', 'responsibles', 'observers', 'departments', 'subtasks', 'user']);
+            $task->load(['responsible', 'responsibles', 'observers', 'departments', 'subtasks', 'user', 'labels']);
+
+            $visibleUserIds = $this->getVisibleUserIds();
+            if ($visibleUserIds !== null) {
+                $taskUserIds = collect([$task->user_id, $task->responsible_id])
+                    ->merge($task->responsibles->pluck('id'))
+                    ->merge($task->observers->pluck('id'))
+                    ->filter()->unique()->toArray();
+
+                if (empty(array_intersect($taskUserIds, $visibleUserIds)) && !in_array(auth()->id(), $taskUserIds)) {
+                    return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+                }
+            }
 
             $currentUser = User::find(auth()->id());
-            $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+            $isAdmin = $this->isAdmin();
 
             // Determine if user can edit this task
             // User can edit if they created the task OR if they have edit_tasks permission

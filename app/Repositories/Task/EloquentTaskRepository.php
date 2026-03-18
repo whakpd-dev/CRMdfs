@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\FileUploadService;
 use App\Services\HtmlStorageUrlNormalizer;
 use App\Services\ScheduleConfigValidator;
+use App\Traits\SubdivisionAccess;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\View;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Log;
 
 class EloquentTaskRepository implements TaskRepository
 {
+    use SubdivisionAccess;
     public function list(Request $request)
     {
         // Process DataTables pagination parameters
@@ -104,6 +106,9 @@ class EloquentTaskRepository implements TaskRepository
         $departments = $data['departments'] ?? [];
         unset($data['departments']);
 
+        $taskLabels = $data['task_labels'] ?? [];
+        unset($data['task_labels']);
+
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
 
@@ -170,6 +175,9 @@ class EloquentTaskRepository implements TaskRepository
                     if (!empty($departments)) {
                         $task->departments()->attach($departments);
                     }
+                    if (!empty($taskLabels)) {
+                        $task->labels()->attach($taskLabels);
+                    }
                     if (!empty($observers)) {
                         $task->observers()->attach($observers);
                     }
@@ -234,6 +242,9 @@ class EloquentTaskRepository implements TaskRepository
             if (!empty($departments)) {
                 $task->departments()->attach($departments);
             }
+            if (!empty($taskLabels)) {
+                $task->labels()->attach($taskLabels);
+            }
             if (!empty($observers)) {
                 $task->observers()->attach($observers);
             }
@@ -280,15 +291,21 @@ class EloquentTaskRepository implements TaskRepository
     public function createData()
     {
         $currentUser = User::find(auth()->id());
-        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+        $isAdmin = $this->isAdmin();
         if ($isAdmin) {
             $departments = Department::all();
         } else {
             $departments = $currentUser->departments;
         }
+
+        $visibleUserIds = $this->getVisibleUserIds();
+        $users = $visibleUserIds === null
+            ? User::query()->orderBy('name')->get()
+            : User::whereIn('id', $visibleUserIds)->orderBy('name')->get();
+
         return [
             'departments' => $departments,
-            'users' => User::query()->orderBy('name')->get(),
+            'users' => $users,
             'statuses' => Task::STATUSES,
             'priorities' => Task::PRIORITIES
         ];
@@ -326,6 +343,9 @@ class EloquentTaskRepository implements TaskRepository
 
         $departments = $data['departments'] ?? [];
         unset($data['departments']);
+
+        $taskLabels = $data['task_labels'] ?? [];
+        unset($data['task_labels']);
 
         $subtasks = $data['subtasks'] ?? [];
         unset($data['subtasks']);
@@ -397,6 +417,8 @@ class EloquentTaskRepository implements TaskRepository
         if (!empty($departments)) {
             $task->departments()->sync($departments);
         }
+
+        $task->labels()->sync($taskLabels);
 
         // Sync observers (use sync to replace existing observers)
         $task->observers()->sync($observers);
@@ -540,17 +562,15 @@ class EloquentTaskRepository implements TaskRepository
     public function editData(Task $task)
     {
         $currentUser = User::find(auth()->id());
-        $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+        $isAdmin = $this->isAdmin();
         if ($isAdmin) {
             $departments = Department::all();
         } else {
             $departments = $currentUser->departments;
         }
 
-        // Load schedule relationships for cycling tasks
         $task->load(['schedule.scheduleDates']);
 
-        // DEBUG: Log schedule data
         Log::info('EloquentTaskRepository@editData', [
             'task_id' => $task->id,
             'cycling' => $task->cycling,
@@ -560,10 +580,15 @@ class EloquentTaskRepository implements TaskRepository
             'schedule_dates' => $task->schedule?->scheduleDates?->toArray() ?? [],
         ]);
 
+        $visibleUserIds = $this->getVisibleUserIds();
+        $users = $visibleUserIds === null
+            ? User::all()
+            : User::whereIn('id', $visibleUserIds)->get();
+
         return [
             'task' => $task,
             'departments' => $departments,
-            'users' => User::all(),
+            'users' => $users,
             'statuses' => Task::STATUSES,
             'priorities' => Task::PRIORITIES
         ];
@@ -596,27 +621,23 @@ class EloquentTaskRepository implements TaskRepository
             $taskFilter = new TaskFilter($request);
             $showCompleted = $request->has('showCompleted') && $request->showCompleted === 'true';
 
-            // Get current user for department filtering
             $currentUser = User::find(auth()->id());
 
-            // Start building the task query with user relationships
             $query = Task::query()
-                ->with(['user', 'responsible', 'responsibles', 'observers'])
+                ->with(['user', 'responsible', 'responsibles', 'observers', 'labels'])
                 ->filter($taskFilter)
                 ->whereDoesntHave('schedule');
-            $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+            $isAdmin = $this->isAdmin();
 
-            // Apply department filtering based on user role
-            if (!$currentUser->hasRole('Super-Admin') && !$currentUser->hasRole('Администратор')) {
-                // For non-admin users, only show tasks from their departments
-                $userDepartmentIds = $currentUser->departments->pluck('id')->toArray();
-                if (!empty($userDepartmentIds)) {
-                    $query->whereHas('departments', function ($q) use ($userDepartmentIds) {
-                        $q->whereIn('departments.id', $userDepartmentIds);
-                    });
-                }
+            $visibleUserIds = $this->getVisibleUserIds();
+            if ($visibleUserIds !== null) {
+                $query->where(function ($q) use ($visibleUserIds, $currentUser) {
+                    $q->whereIn('user_id', $visibleUserIds)
+                      ->orWhereIn('responsible_id', $visibleUserIds)
+                      ->orWhere('user_id', $currentUser->id)
+                      ->orWhere('responsible_id', $currentUser->id);
+                });
             }
-            // For admins, no department filtering (they see all tasks)
 
             // Get the filtered tasks with proper ordering
             if ($showCompleted) {
