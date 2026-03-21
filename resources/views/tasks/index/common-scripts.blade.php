@@ -33,17 +33,19 @@
             }
 
             // Check all subtask comment attachments
-            $('[id^="subtask-comment-media-id-"]').each(function() {
-                const subtaskMediaId = $(this).val();
-                if (subtaskMediaId) {
-                    const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(
-                        ':id', subtaskMediaId);
-                    $.ajax({
-                        url: deleteUrl,
-                        method: 'DELETE',
-                        headers: {
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                        }
+            $('[id^="subtask-comment-media-ids-"]').each(function() {
+                const subtaskMediaIds = $(this).val();
+                if (subtaskMediaIds) {
+                    subtaskMediaIds.split(',').filter(Boolean).forEach(function(mid) {
+                        const deleteUrl = "{{ route('files.destroy', ['id' => ':id']) }}".replace(
+                            ':id', mid);
+                        $.ajax({
+                            url: deleteUrl,
+                            method: 'DELETE',
+                            headers: {
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            }
+                        });
                     });
                     $(this).val('');
                 }
@@ -111,6 +113,7 @@
         $('#task-completed-at, #task-finished-at').text('');
         $('#task-waiting-after-resolution-at, #task-rejected-at').text('');
         $('#task-needs-review').text('');
+        $('#task-labels-badges').empty();
         $('#task-priority-badge').empty();
         $('#task-subtasks').html('');
         $('#task-files').empty();
@@ -214,6 +217,15 @@
                 $('#task-priority-badge').html(
                     `<span class="badge ${priorityColor} py-2 px-5">${priorityBadge}</span>`
                 );
+
+                // Render task labels/legends
+                if (response.labels && response.labels.length > 0) {
+                    var labelsHtml = '';
+                    response.labels.forEach(function(label) {
+                        labelsHtml += '<span class="badge py-2 px-3 mr-1" style="background-color: ' + label.color + '; color: #fff;">' + $('<span>').text(label.name).html() + '</span>';
+                    });
+                    $('#task-labels-badges').html(labelsHtml);
+                }
 
                 // Format completion date
                 if (response.completion_date) {
@@ -397,6 +409,14 @@
                                             </div>
                                         </div>
                                         <div class="subtask-comment-form d-none">
+                                            <div class="subtask-reply-preview mb-2 d-none p-2 rounded" id="subtask-reply-preview-${subtask.id}" style="background-color: #e9ecef; border-left: 4px solid #007bff;">
+                                                <div class="d-flex justify-content-between align-items-start">
+                                                    <small class="text-muted"><strong>Ответ для:</strong> <span class="subtask-reply-to-name"></span></small>
+                                                    <button type="button" class="btn btn-sm btn-link p-0 text-muted subtask-cancel-reply-btn" data-subtask-id="${subtask.id}" title="Отмена ответа">&times;</button>
+                                                </div>
+                                                <div class="subtask-reply-to-text small text-secondary mt-1" style="max-height: 40px; overflow: hidden; text-overflow: ellipsis;"></div>
+                                            </div>
+                                            <input type="hidden" id="subtask-comment-parent-id-${subtask.id}" value="">
                                             <div class="form-group position-relative">
                                                 <textarea class="form-control subtask-comment-input tinymce2" id="subtask-comment-input-${subtask.id}" rows="3" 
                                                     placeholder="Введите ваш комментарий"></textarea>
@@ -404,8 +424,8 @@
                                                     onclick="$('#subtask-comment-attachment-${subtask.id}').click()">
                                                     <i data-feather="paperclip" class="icon-sm text-muted"></i>
                                                 </button>
-                                                <input type="file" id="subtask-comment-attachment-${subtask.id}" class="subtask-comment-attachment d-none" data-subtask-id="${subtask.id}">
-                                                <input type="hidden" id="subtask-comment-media-id-${subtask.id}" value="">
+                                                <input type="file" id="subtask-comment-attachment-${subtask.id}" class="subtask-comment-attachment d-none" data-subtask-id="${subtask.id}" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
+                                                <input type="hidden" id="subtask-comment-media-ids-${subtask.id}" value="">
                                                 <div id="subtask-attachment-preview-${subtask.id}" class="mt-2 d-none"></div>
                                             </div>
                                             <button class="btn btn-primary btn-block subtask-comment-submit" data-subtask-id="${subtask.id}">Отправить комментарий</button>
@@ -694,7 +714,7 @@
                                 `<small class="text-muted ms-2">(изменено ${new Date(comment.edited_at).toLocaleString()})</small>`;
                         }
 
-                        // Show edit/delete buttons only for comment author
+                        // Show edit/delete/reply buttons
                         let editButton = '';
                         let deleteButton = '';
                         if (isAuthor) {
@@ -703,14 +723,25 @@
                             deleteButton =
                                 `<button class="btn btn-sm btn-link text-danger p-0 ml-1 delete-comment-btn" data-comment-id="${comment.id}" title="Удалить комментарий"><i data-feather="trash-2" class="icon-xs"></i></button>`;
                         }
+                        const authorFullName = ((comment.user?.name || '') + ' ' + (comment.user?.surname || '')).trim() || 'Пользователь';
+                        const replyButton =
+                            `<button class="btn btn-sm btn-link text-primary p-0 ml-2 subtask-reply-to-comment-btn" data-comment-id="${comment.id}" data-subtask-id="${subtaskId}" data-author-name="${authorFullName.replace(/"/g, '&quot;')}" data-content="${(comment.content || '').replace(/"/g, '&quot;').replace(/</g, '&lt;').substring(0, 200)}" title="Ответить"><i data-feather="corner-up-right" class="icon-xs"></i> Ответить</button>`;
+
+                        let parentQuote = '';
+                        if (comment.parent && comment.parent.user) {
+                            const pName = ((comment.parent.user.name || '') + ' ' + (comment.parent.user.surname || '')).trim();
+                            const pText = (comment.parent.content || '').replace(/</g, '&lt;').substring(0, 100);
+                            parentQuote = `<div class="mb-1 p-1 small" style="background: #fff; border-radius: 4px; border-left: 3px solid #6c757d;"><strong>Ответ на:</strong> ${pName}<br><span class="text-muted">${pText}${(comment.parent.content || '').length > 100 ? '...' : ''}</span></div>`;
+                        }
 
                         return `
                             <div class="comment-item mb-2 p-2" style="background-color: #f8f9fa; border-radius: 8px;" data-comment-id="${comment.id}">
                                 <div class="d-flex justify-content-between align-items-start">
-                                    <div class="d-flex align-items-center">
+                                    <div class="d-flex align-items-center flex-wrap">
                                         <strong>${userName}</strong>
                                         ${editButton}
                                         ${deleteButton}
+                                        ${replyButton}
                                     </div>
                                     <div class="d-flex flex-column align-items-end">
                                         <small class="text-muted">${new Date(comment.created_at).toLocaleString()}</small>
@@ -718,6 +749,7 @@
                                     </div>
                                 </div>
                                 <div class="comment-content mt-1">
+                                    ${parentQuote}
                                     <div class="comment-text">${comment.content}</div>
                                     <div class="comment-edit-form d-none">
                                         <textarea class="form-control mb-2 tinymce2 comment-edit-textarea" id="subtask-comment-edit-${comment.id}">${comment.content}</textarea>

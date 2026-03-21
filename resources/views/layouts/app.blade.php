@@ -29,6 +29,33 @@
             document.body.classList.remove('sidebar-open');
         });
 
+        if ('ontouchstart' in window) {
+            var touchStart = { x: 0, y: 0 };
+            var MOVE_THRESHOLD = 10;
+
+            document.querySelectorAll('.sidebar .nav-link[href]').forEach(function(link) {
+                link.addEventListener('touchstart', function(e) {
+                    if (e.touches.length === 1) {
+                        touchStart.x = e.touches[0].clientX;
+                        touchStart.y = e.touches[0].clientY;
+                    }
+                }, { passive: true });
+
+                link.addEventListener('touchend', function(e) {
+                    var href = this.getAttribute('href');
+                    if (!href || href === '#' || this.hasAttribute('data-no-nav')) return;
+                    if (e.changedTouches.length !== 1) return;
+
+                    var dx = e.changedTouches[0].clientX - touchStart.x;
+                    var dy = e.changedTouches[0].clientY - touchStart.y;
+                    if (dx * dx + dy * dy > MOVE_THRESHOLD * MOVE_THRESHOLD) return;
+
+                    e.preventDefault();
+                    window.location.href = href;
+                }, { passive: false });
+            });
+        }
+
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('/sw.js').catch(function() {});
         }

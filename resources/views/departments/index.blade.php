@@ -12,11 +12,10 @@
 
 @section('content')
     @include('partials.messages')
-    <div class="d-flex justify-content-between align-items-center flex-wrap departments-page-header">
+    <div class="d-flex justify-content-between align-items-center flex-wrap departments-page-header mb-3">
         <div>
-            <h4 class="mb-3 mb-md-0 ">Доски задач</h4>
+            <h4 class="mb-3 mb-md-0">Доски задач</h4>
         </div>
-
 
         <div class="d-flex align-items-center flex-wrap text-nowrap">
             @inject('accessSettingService', 'App\Services\AccessSettingService')
@@ -27,13 +26,13 @@
                 </button>
             @endif
         </div>
+    </div>
 
-        <div class="clearfix mb-3"></div>
-
-        <div class="grid-margin stretch-card">
+    <div class="row">
+        <div class="col-md-12 grid-margin stretch-card">
             <div class="card">
-                <div class="card-body row">
-                    <ul id="tree1" class="mt-4 tree">
+                <div class="card-body">
+                    <ul id="tree1" class="mt-2 tree">
                         {!! $treeview !!}
                     </ul>
                 </div>

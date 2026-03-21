@@ -74,13 +74,14 @@ class NotificationController extends Controller
         $data = $items->map(function (InternalNotification $n) {
             $text = $n->data['title'] ?? $n->type_code;
             $status = $n->read_at ? 'Прочитано' : 'Непрочитано';
-            $linkedText = $n->data['task_id'] ? "<a href='/tasks/{$n->data['task_id']}' target='_blank'>{$text}</a>" : $text;
+            $taskId = $n->data['task_id'] ?? null;
+            $linkedText = $taskId ? "<a href='/tasks/{$taskId}' target='_blank'>{$text}</a>" : $text;
             return [
-                'text'    => $text,
+                'text'    => $linkedText,
                 'status'  => $status,
                 'date'    => $n->created_at->format('d.m.Y H:i'),
                 'id'      => $n->id,
-                'task_id' => $n->data['task_id'] ?? null,
+                'task_id' => $taskId,
             ];
         });
 

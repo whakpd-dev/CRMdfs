@@ -34,4 +34,10 @@ return [
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN', '8669898824:AAGn6YVHWf7_aWiDrVEDF0jaE1t0o9jVzoQ'),
     ],
+
+    '1c' => [
+        'api_url' => env('ONE_C_API_URL', 'http://omsk.24ff.su/UT'),
+        'api_token' => env('ONE_C_API_TOKEN'),
+        'allowed_ips' => explode(',', env('ONE_C_ALLOWED_IPS', '')),
+    ],
 ];

@@ -20,7 +20,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 // File upload routes moved to web.php for session-based authentication
 
-Route::middleware('auth:sanctum')->prefix('1c')->group(function () {
+Route::middleware('1c.api')->prefix('1c')->group(function () {
     Route::post('/schedule/sync', [\App\Http\Controllers\Api\OneCScheduleController::class, 'syncSchedule']);
     Route::post('/mappings/sync', [\App\Http\Controllers\Api\OneCScheduleController::class, 'syncMappings']);
 });

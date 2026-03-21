@@ -56,5 +56,29 @@
             top: 2px;
             color: #666c8a;
         }
+        
+        /* Mobile filter improvements */
+        @media (max-width: 767px) {
+            #administratorsTable_wrapper .dataTables_length {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+            
+            #administratorsTable_wrapper .dataTables_length label {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                margin: 0;
+                font-size: 0.9rem;
+            }
+            
+            #administratorsTable_wrapper .dataTables_length select {
+                min-height: 38px;
+                border-radius: 8px;
+                padding: 6px 10px;
+            }
+        }
     </style>
 @endpush

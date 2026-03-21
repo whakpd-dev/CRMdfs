@@ -141,4 +141,9 @@ class Task extends Model implements HasMedia
     {
         return $this->morphMany(Comment::class, 'commentable');
     }
+
+    public function labels()
+    {
+        return $this->belongsToMany(TaskLabel::class, 'task_task_label');
+    }
 }

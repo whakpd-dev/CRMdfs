@@ -125,6 +125,18 @@
                                     'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
+                                @if(!isset($user) && isset($allUsers))
+                                <div class="pb-2">
+                                    <label for="copy-departments-from">Скопировать доски от сотрудника</label>
+                                    <select id="copy-departments-from" class="form-control">
+                                        <option value="">— Не копировать —</option>
+                                        @foreach($allUsers as $u)
+                                            <option value="{{ $u->id }}">{{ $u->name }} {{ $u->surname }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                @endif
+
                                 @include('form-inputs.department-select', [
                                     'attrValue' => isset($user) ? $user->departments->pluck('id')->toArray() : [],
                                     'departments' => $departments,
@@ -175,18 +187,23 @@
                                     'readonly' => isset($canEditAll) && !$canEditAll,
                                 ])
 
-                                @include('form-inputs.input', [
-                                    'inputName' => 'position',
-                                    'attrName' => 'position',
-                                    'attrValue' => $user->position ?? null,
-                                    'label' => 'Должность',
-                                    'required' => false,
-                                    'type' => 'text',
-                                    'inputId' => 'position',
-                                    'min' => false,
-                                    'max' => false,
-                                    'readonly' => isset($canEditAll) && !$canEditAll,
-                                ])
+                                <div class="form-group">
+                                    <label for="position">Должность</label>
+                                    <select name="position" id="position"
+                                        class="form-control select2-tags-position"
+                                        {{ (isset($canEditAll) && !$canEditAll) ? 'disabled' : '' }}>
+                                        <option value="">— Выберите —</option>
+                                        @php
+                                            $existingPositions = \App\Models\Position::orderBy('name')->pluck('name');
+                                        @endphp
+                                        @foreach($existingPositions as $pos)
+                                            <option value="{{ $pos }}" {{ ($user->position ?? null) === $pos ? 'selected' : '' }}>{{ $pos }}</option>
+                                        @endforeach
+                                        @if(($user->position ?? null) && !$existingPositions->contains($user->position))
+                                            <option value="{{ $user->position }}" selected>{{ $user->position }}</option>
+                                        @endif
+                                    </select>
+                                </div>
 
                                 @include('form-inputs.input', [
                                     'inputName' => 'username',
@@ -304,5 +321,34 @@
 @push('js')
     <script>
         $('#roles, #departments, #status, #subdivision_id').select2();
+        $('.select2-tags-position').select2({
+            allowClear: true,
+            placeholder: '— Выберите —'
+        });
+        $('#copy-departments-from').select2({
+            allowClear: true,
+            placeholder: '— Не копировать —'
+        });
+
+        $('#copy-departments-from').on('change', function() {
+            var userId = $(this).val();
+            if (!userId) return;
+            $.ajax({
+                url: '/users/' + userId + '/departments',
+                method: 'GET',
+                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}' },
+                success: function(response) {
+                    if (response.department_ids && response.department_ids.length) {
+                        var current = $('#departments').val() || [];
+                        var merged = current.concat(response.department_ids.map(String));
+                        var unique = [...new Set(merged)];
+                        $('#departments').val(unique).trigger('change');
+                    }
+                },
+                error: function() {
+                    alert('Ошибка при загрузке досок сотрудника');
+                }
+            });
+        });
     </script>
 @endpush

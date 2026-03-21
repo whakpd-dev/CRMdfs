@@ -200,19 +200,21 @@
         // Track if we're dragging to distinguish from clicks
         window.isDragging = false;
 
+        // Detect touch device to disable drag & drop on mobile
+        const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
         columns.forEach(column => {
             new Sortable(column, {
                 group: 'tasks',
-                delay: 0, // No delay for immediate response
-                delayOnTouchOnly: false, // Apply to all devices
-                fallbackOnBody: true, // Position ghost relative to body
-                fallbackTolerance: 5, // Small tolerance for better detection
-                // Filter out tasks that the user doesn't have permission to change
+                disabled: isTouchDevice,
+                delay: 0,
+                delayOnTouchOnly: false,
+                fallbackOnBody: true,
+                fallbackTolerance: 5,
                 filter: '.task-status-locked',
                 preventOnFilter: false,
-                // Disable dragging for elements matching the filter
                 onMove: function(evt) {
-                    // Check if the task has permission to be moved
+                    if (isTouchDevice) return false;
                     const canChangeStatus = evt.dragged.getAttribute(
                         'data-can-change-status');
                     return canChangeStatus === 'true';
@@ -224,18 +226,14 @@
                     const taskId = evt.item.getAttribute('data-id');
                     const newStatus = evt.to.getAttribute('data-status');
 
-                    // Update task status via AJAX using the global function
                     updateTaskStatus(
                         taskId,
                         newStatus,
                         function(response) {
-                            // Success callback
                             showNotification('Статус задачи обновлен', 'success');
-                            // Update the task card's data-status attribute in DOM
                             evt.item.setAttribute('data-status', newStatus);
                         },
                         function(error) {
-                            // Error callback - extract message from backend response
                             const errorMessage = error.responseJSON?.message || error
                                 .message || 'Ошибка при обновлении статуса';
                             showNotification(errorMessage, 'danger');
@@ -245,7 +243,6 @@
                         }
                     );
 
-                    // Set a small timeout to prevent the click event from firing after drag
                     setTimeout(() => {
                         window.isDragging = false;
                     }, 20);
@@ -635,6 +632,47 @@
             if (settings.url && settings.url.indexOf('tasks') !== -1) {
                 setTimeout(updateMobileStatusCounts, 300);
             }
+        });
+
+        // ---- Mobile view toggle: board (Trello) vs list (vertical) ----
+        function applyMobileView(view) {
+            var $container = $('#kanban-view');
+            $container.removeClass('mobile-view-board mobile-view-list');
+            $container.addClass('mobile-view-' + view);
+
+            $('#mobile-view-toggle-bar .view-toggle-btn').removeClass('active');
+            $('#mobile-view-toggle-bar .view-toggle-btn[data-view="' + view + '"]').addClass('active');
+
+            if (view === 'list') {
+                $('#mobile-status-tabs').css('display', '');
+                // Reset all columns visible
+                $('.kanban-column-wrapper').removeClass('mobile-hidden');
+                // Re-apply active tab filter
+                var activeStatus = $('#mobile-status-tabs .status-tab.active').data('status');
+                if (activeStatus && activeStatus !== 'all') {
+                    $('.kanban-column-wrapper').each(function() {
+                        var colStatus = $(this).find('.kanban-column').data('status');
+                        if (colStatus !== activeStatus) {
+                            $(this).addClass('mobile-hidden');
+                        }
+                    });
+                }
+            } else {
+                $('#mobile-status-tabs').css('display', 'none');
+                $('.kanban-column-wrapper').removeClass('mobile-hidden');
+            }
+
+            try { localStorage.setItem('mobileKanbanView', view); } catch(e) {}
+        }
+
+        // Restore saved view preference
+        var savedView = 'board';
+        try { savedView = localStorage.getItem('mobileKanbanView') || 'board'; } catch(e) {}
+        applyMobileView(savedView);
+
+        $('#mobile-view-toggle-bar').on('click', '.view-toggle-btn', function() {
+            var view = $(this).data('view');
+            applyMobileView(view);
         });
     });
 </script>

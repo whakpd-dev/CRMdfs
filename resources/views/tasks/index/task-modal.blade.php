@@ -49,8 +49,12 @@
                             <h4 id="task-title" class="mb-0" data-needs-review="" data-user-id=""></h4>
                         </div>
 
-                        <!-- Priority Badge -->
-                        <div id="task-priority-badge" class="d-flex align-items-center"></div>
+                        <div class="d-flex align-items-center">
+                            <!-- Labels -->
+                            <div id="task-labels-badges" class="d-flex flex-wrap mr-2"></div>
+                            <!-- Priority Badge -->
+                            <div id="task-priority-badge" class="d-flex align-items-center"></div>
+                        </div>
                     </div>
 
                     <hr style="background-color: #00AAFF80; height: 2px;">
@@ -171,6 +175,14 @@
                                         <p class="text-muted mt-2 mb-0">Загрузка комментариев...</p>
                                     </div>
                                 </div>
+                                <div id="task-comment-reply-preview" class="mb-2 d-none p-2 rounded" style="background-color: #e9ecef; border-left: 4px solid #007bff;">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <small class="text-muted"><strong>Ответ для:</strong> <span id="task-reply-to-name"></span></small>
+                                        <button type="button" class="btn btn-sm btn-link p-0 text-muted cancel-reply-btn" title="Отмена ответа">&times;</button>
+                                    </div>
+                                    <div id="task-reply-to-text" class="small text-secondary mt-1" style="max-height: 40px; overflow: hidden; text-overflow: ellipsis;"></div>
+                                </div>
+                                <input type="hidden" id="task-comment-parent-id" value="">
                                 <div class="form-group position-relative">
                                     <textarea class="form-control tinymce2" id="task-comment-input" rows="3"
                                         placeholder="Введите ваш комментарий"></textarea>

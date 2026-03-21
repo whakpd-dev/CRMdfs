@@ -35,6 +35,10 @@ class EloquentCommentRepository implements CommentRepository
             $commentData['client_id'] = $request->input('client_id');
         }
 
+        if ($request->filled('parent_id')) {
+            $commentData['parent_id'] = $request->input('parent_id');
+        }
+
         return $commentable->comments()->create($commentData);
     }
 
@@ -44,9 +48,14 @@ class EloquentCommentRepository implements CommentRepository
     public function getTaskComments($taskId)
     {
         $task = Task::findOrFail($taskId);
-        $comments = $task->comments()->withTrashed()->with(['user' => function ($query) {
-            $query->withTrashed();
-        }])->latest()->get();
+        $comments = $task->comments()->withTrashed()->with([
+            'user' => function ($query) {
+                $query->withTrashed();
+            },
+            'parent.user' => function ($query) {
+                $query->withTrashed();
+            },
+        ])->latest()->get();
         return $this->formatCommentsWithMedia($comments);
     }
 
@@ -56,9 +65,14 @@ class EloquentCommentRepository implements CommentRepository
     public function getSubtaskComments($subtaskId)
     {
         $subtask = Subtask::findOrFail($subtaskId);
-        $comments = $subtask->comments()->withTrashed()->with(['user' => function ($query) {
-            $query->withTrashed();
-        }])->latest()->get();
+        $comments = $subtask->comments()->withTrashed()->with([
+            'user' => function ($query) {
+                $query->withTrashed();
+            },
+            'parent.user' => function ($query) {
+                $query->withTrashed();
+            },
+        ])->latest()->get();
         return $this->formatCommentsWithMedia($comments);
     }
 

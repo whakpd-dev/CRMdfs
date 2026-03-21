@@ -275,6 +275,23 @@
                                     'class' => 'select2', // for Select2 JS
                                 ])
 
+                                <div class="form-group">
+                                    <label for="task_labels">Легенда</label>
+                                    <select name="task_labels[]" id="task_labels" class="form-control" multiple>
+                                        @php
+                                            $allLabels = \App\Models\TaskLabel::orderBy('name')->get();
+                                            $selectedLabelIds = isset($task) ? $task->labels->pluck('id')->toArray() : ($copySource ? $copySource->labels->pluck('id')->toArray() : []);
+                                        @endphp
+                                        @foreach($allLabels as $label)
+                                            <option value="{{ $label->id }}"
+                                                data-color="{{ $label->color }}"
+                                                {{ in_array($label->id, $selectedLabelIds) ? 'selected' : '' }}>
+                                                {{ $label->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
                                 @if (isset($task) && $task->observers->contains('id', auth()->user()->id))
                                     @include('form-inputs.textarea', [
                                         'inputName' => 'result',
@@ -732,7 +749,7 @@
             }
 
             // Position assignment toggle
-            var allPositions = @json(\App\Models\User::whereNotNull('position')->where('position', '!=', '')->distinct()->pluck('position'));
+            var allPositions = @json(\App\Models\Position::orderBy('name')->pluck('name'));
             var $posSelect = $('#responsible_position');
             allPositions.forEach(function(pos) {
                 $posSelect.append('<option value="' + pos + '"' +
@@ -740,6 +757,20 @@
                     '>' + pos + '</option>');
             });
             $posSelect.select2({ width: '100%', allowClear: true, placeholder: 'Выберите должность' });
+
+            // Labels (legends) multi-select with color rendering
+            function formatLabel(state) {
+                if (!state.id) return state.text;
+                var color = $(state.element).data('color') || '#6c757d';
+                return $('<span><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:' + color + ';margin-right:6px;vertical-align:middle;"></span>' + state.text + '</span>');
+            }
+            $('#task_labels').select2({
+                width: '100%',
+                allowClear: true,
+                placeholder: 'Выберите легенду',
+                templateResult: formatLabel,
+                templateSelection: formatLabel
+            });
 
             $('#assign_by_position').on('change', function() {
                 if ($(this).is(':checked')) {

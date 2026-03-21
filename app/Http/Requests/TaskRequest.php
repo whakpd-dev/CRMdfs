@@ -143,6 +143,8 @@ class TaskRequest extends FormRequest
             'dates.*.selected' => 'nullable|boolean',
             'days_to_complete' => 'nullable|integer|min:0|max:365',
             'user_id' => 'nullable|exists:users,id',
+            'task_labels' => 'nullable|array',
+            'task_labels.*' => 'nullable|integer|exists:task_labels,id',
         ];
     }
 

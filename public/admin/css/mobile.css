@@ -9,6 +9,7 @@
 @media (max-width: 768px) {
     html {
         -webkit-text-size-adjust: 100%;
+        touch-action: manipulation;
     }
 
     body {
@@ -30,7 +31,7 @@
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.25);
     z-index: 998;
     -webkit-backdrop-filter: blur(2px);
     backdrop-filter: blur(2px);
@@ -38,7 +39,44 @@
 
 @media (max-width: 991px) {
     .sidebar-open .sidebar-overlay {
-        display: block;
+        display: none;
+    }
+
+    .sidebar-open .sidebar {
+        width: 100vw;
+        min-width: 100vw;
+        max-width: 100vw;
+        height: 100vh;
+        left: 0;
+        top: 0;
+        margin-left: 0;
+        z-index: 1000;
+        border-radius: 0;
+    }
+
+    .sidebar-open .sidebar .sidebar-header {
+        width: 100%;
+        border-radius: 0;
+    }
+
+    .sidebar-open .sidebar .sidebar-body {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .sidebar-open .sidebar .sidebar-body .nav .nav-item .nav-link {
+        min-height: 52px;
+        padding: 14px 20px;
+        font-size: 16px;
+    }
+
+    .sidebar-open .sidebar .sidebar-body .nav .nav-item .nav-link .link-icon {
+        width: 24px;
+        height: 24px;
+    }
+
+    .sidebar-open .sidebar .sidebar-body .nav .nav-item .nav-link .link-title {
+        font-size: 16px;
     }
 
     /* Force full sidebar width even when desktop has sidebar-folded */
@@ -432,27 +470,110 @@
 }
 
 /* ==========================================================================
-   9. KANBAN BOARD: vertical stack of columns (no horizontal scroll)
+   9. KANBAN BOARD: two mobile modes — board (Trello) and list (vertical)
    ========================================================================== */
+
+/* --- View toggle buttons --- */
+.mobile-view-toggle {
+    display: inline-flex;
+    gap: 4px;
+    background: #f0f1f3;
+    border-radius: 10px;
+    padding: 3px;
+}
+
+.mobile-view-toggle .view-toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: 8px;
+    color: #888;
+    cursor: pointer;
+    transition: all 0.2s;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-view-toggle .view-toggle-btn.active {
+    background: #fff;
+    color: #00AAFF;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+}
+
+/* --- BOARD view (Trello-style horizontal) --- */
 @media (max-width: 768px) {
-    .kanban-board-container {
+    .mobile-view-board .kanban-board-container {
+        overflow-x: auto;
+        overflow-y: visible;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 8px;
+        margin-left: -12px;
+        margin-right: -12px;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .mobile-view-board .kanban-board {
+        flex-direction: row;
+        align-items: flex-start;
+        min-width: max-content;
+        padding: 0;
+        gap: 8px;
+    }
+
+    .mobile-view-board .kanban-column-wrapper {
+        flex: 0 0 200px;
+        width: 200px;
+        max-width: 200px;
+        margin-right: 0;
+        margin-bottom: 0;
+        padding: 8px;
+        border-radius: 12px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        background: #f4f5f7;
+    }
+
+    .mobile-view-board .kanban-column-wrapper:last-child {
+        margin-right: 12px;
+    }
+
+    .mobile-view-board .kanban-column-header {
+        padding: 6px 8px;
+        margin: -8px -8px 6px -8px;
+        background: rgba(0, 170, 255, 0.08);
+        border-radius: 12px 12px 0 0;
+    }
+
+    .mobile-view-board .kanban-column-header h5 {
+        font-size: 0.75rem;
+        font-weight: 700;
+        margin: 0;
+        text-transform: uppercase;
+        letter-spacing: 0.3px;
+    }
+
+    .mobile-view-board .kanban-column {
+        min-height: 60px;
+        max-height: 65vh;
+        overflow-y: auto;
+        padding: 0;
+    }
+
+    /* --- LIST view (vertical with status tabs) --- */
+    .mobile-view-list .kanban-board-container {
         overflow-x: visible;
         overflow-y: visible;
         padding-bottom: 0;
     }
 
-    .kanban-board-container::after {
-        display: none;
-    }
-
-    .kanban-board {
+    .mobile-view-list .kanban-board {
         flex-direction: column;
         align-items: stretch;
         min-width: 0;
         padding: 0;
     }
 
-    .kanban-column-wrapper {
+    .mobile-view-list .kanban-column-wrapper {
         flex: none;
         width: 100%;
         max-width: 100%;
@@ -464,59 +585,149 @@
         background: #fff;
     }
 
-    .kanban-column-wrapper:last-child {
+    .mobile-view-list .kanban-column-wrapper:last-child {
         margin-bottom: 0;
     }
 
-    .kanban-column-header {
+    .mobile-view-list .kanban-column-header {
         padding: 10px 12px;
         margin: -10px -10px 10px -10px;
         background: rgba(0, 170, 255, 0.06);
         border-radius: 14px 14px 0 0;
     }
 
-    .kanban-column-header h5 {
+    .mobile-view-list .kanban-column-header h5 {
         font-size: 0.95rem;
         font-weight: 600;
         margin: 0;
+        text-transform: none;
+        letter-spacing: 0;
     }
 
-    .kanban-column {
+    .mobile-view-list .kanban-column {
         min-height: 40px;
         max-height: none;
         padding: 0;
     }
-}
 
-/* Task cards on small screens */
-@media (max-width: 576px) {
-    .kanban-column-wrapper {
-        padding: 8px;
-    }
-
-    .task-card {
+    /* In list mode, task cards are full-size */
+    .mobile-view-list .task-card {
         padding: 10px;
         font-size: 0.9rem;
-        border-radius: 10px;
+    }
+
+    .mobile-view-list .task-card h6 {
+        font-size: 0.9rem;
+    }
+
+    .mobile-view-list .task-card .user-avatar {
+        width: 22px;
+        height: 22px;
+    }
+
+    .mobile-view-list .task-card .task-status-circle .circle {
+        width: 22px;
+        height: 22px;
+    }
+
+    .mobile-view-list .task-card .badge {
+        font-size: 0.7rem !important;
+        padding: 2px 6px !important;
+    }
+}
+
+/* Task cards: common mobile tweaks */
+@media (max-width: 768px) {
+    .task-card {
+        cursor: pointer;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
+    .task-card:hover {
+        transform: none;
     }
 
     .task-card .copy-task-btn {
-        opacity: 1;
-        min-width: 36px;
-        min-height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        display: none;
+    }
+}
+
+/* Task cards in BOARD mode — compact Trello-like */
+@media (max-width: 768px) {
+    .mobile-view-board .task-card {
+        padding: 6px 8px;
+        font-size: 0.78rem;
+        border-radius: 8px;
+        margin-bottom: 6px !important;
     }
 
-    .task-card h6 {
-        font-size: 0.9rem;
-        line-height: 1.4;
+    .mobile-view-board .task-card h6 {
+        font-size: 0.78rem;
+        line-height: 1.3;
+        margin-bottom: 0;
     }
 
-    .task-card .user-avatar {
-        width: 22px;
-        height: 22px;
+    .mobile-view-board .task-card .text-primary.small {
+        font-size: 0.7rem !important;
+    }
+
+    .mobile-view-board .task-card .user-avatar {
+        width: 18px;
+        height: 18px;
+    }
+
+    .mobile-view-board .task-card .task-users-footer {
+        padding-top: 4px;
+        margin-top: 4px;
+    }
+
+    .mobile-view-board .task-card .user-separator {
+        width: 10px;
+        height: 10px;
+    }
+
+    .mobile-view-board .task-card .task-status-circle {
+        min-width: auto;
+        min-height: auto;
+    }
+
+    .mobile-view-board .task-card .task-status-circle .circle {
+        width: 14px;
+        height: 14px;
+    }
+
+    .mobile-view-board .task-card .task-status-circle {
+        margin-right: 6px !important;
+    }
+
+    .mobile-view-board .task-card .badge {
+        font-size: 0.65rem !important;
+        padding: 1px 4px !important;
+        border-radius: 3px !important;
+    }
+}
+
+@media (max-width: 576px) {
+    .mobile-view-board .kanban-column-wrapper {
+        flex: 0 0 175px;
+        width: 175px;
+        max-width: 175px;
+        padding: 6px;
+    }
+
+    .mobile-view-board .task-card {
+        padding: 5px 6px;
+        font-size: 0.72rem;
+    }
+
+    .mobile-view-board .task-card h6 {
+        font-size: 0.72rem;
+    }
+
+    .mobile-view-board .task-card .user-avatar {
+        width: 16px;
+        height: 16px;
     }
 }
 
@@ -1013,9 +1224,20 @@
     opacity: 1;
 }
 
+/* Status tabs: hidden in board mode, shown in list mode */
+@media (max-width: 768px) {
+    .mobile-view-board #mobile-status-tabs {
+        display: none !important;
+    }
+
+    .mobile-view-list #mobile-status-tabs {
+        display: flex !important;
+    }
+}
+
 /* When a specific status tab is active, hide other columns */
 @media (max-width: 767px) {
-    .kanban-column-wrapper.mobile-hidden {
+    .mobile-view-list .kanban-column-wrapper.mobile-hidden {
         display: none !important;
     }
 }
@@ -1580,25 +1802,30 @@
 }
 
 /* ==========================================================================
-   42. KANBAN: ensure mobile.css overrides kanban-styles for vertical layout
+   42. KANBAN: ensure mobile.css overrides kanban-styles per view mode
    ========================================================================== */
 @media (max-width: 768px) {
-    .kanban-column-wrapper {
-        flex: none !important;
-        width: 100% !important;
-        max-width: 100% !important;
+    .mobile-view-board .kanban-board {
+        flex-direction: row !important;
+        min-width: max-content !important;
     }
 
-    .kanban-board {
+    .mobile-view-board .kanban-board-container {
+        overflow-x: auto !important;
+    }
+
+    .mobile-view-list .kanban-board {
         flex-direction: column !important;
         min-width: 0 !important;
     }
 
-    .kanban-board-container {
+    .mobile-view-list .kanban-board-container {
         overflow-x: visible !important;
     }
 
-    .kanban-board-container::after {
-        display: none !important;
+    .mobile-view-list .kanban-column-wrapper {
+        flex: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
     }
 }

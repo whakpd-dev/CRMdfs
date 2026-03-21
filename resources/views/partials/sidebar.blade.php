@@ -36,6 +36,13 @@
                     'icon' => 'shield',
                 ])
             @endrole
+            @role('Super-Admin|Администратор')
+                @include('partials.sidebar.navItem', [
+                    'name' => 'Должности',
+                    'routeName' => 'positions.index',
+                    'icon' => 'briefcase',
+                ])
+            @endrole
             @include('partials.sidebar.navItem', [
                 'name' => 'Пользователи',
                 'routeName' => 'users.index',
@@ -78,11 +85,25 @@
 
             @role('Super-Admin|Администратор')
                 @include('partials.sidebar.navItem', [
-                    'name' => 'Уведомления',
+                    'name' => 'Легенды задач',
+                    'routeName' => 'task-labels.index',
+                    'icon' => 'tag',
+                ])
+            @endrole
+
+            @role('Super-Admin|Администратор')
+                @include('partials.sidebar.navItem', [
+                    'name' => 'Настройки уведомлений',
                     'routeName' => 'notifications.settings',
                     'icon' => 'bell',
                 ])
             @endrole
+
+            @include('partials.sidebar.navItem', [
+                'name' => 'Уведомления',
+                'routeName' => 'notifications.index',
+                'icon' => 'inbox',
+            ])
 
             @role('Super-Admin|Администратор')
                 @include('partials.sidebar.navItem', [

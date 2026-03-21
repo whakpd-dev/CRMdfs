@@ -44,8 +44,19 @@
         <div id="task-header-spacer" class="task-header-spacer"></div>
         @include('partials.messages')
 
-        <!-- Mobile status tabs (hidden on desktop) -->
-        <div class="mobile-status-tabs d-md-none" id="mobile-status-tabs">
+        <!-- Mobile view toggle + status tabs (hidden on desktop) -->
+        <div class="d-md-none d-flex align-items-center justify-content-between mb-2" id="mobile-view-toggle-bar">
+            <div class="mobile-view-toggle">
+                <button type="button" class="view-toggle-btn active" data-view="board" title="Доска">
+                    <i data-feather="columns" class="icon-sm"></i>
+                </button>
+                <button type="button" class="view-toggle-btn" data-view="list" title="Список">
+                    <i data-feather="list" class="icon-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="mobile-status-tabs d-md-none" id="mobile-status-tabs" style="display: none;">
             <button type="button" class="status-tab active" data-status="all">
                 Все <span class="tab-count" id="tab-count-all"></span>
             </button>

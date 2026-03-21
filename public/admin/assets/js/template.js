@@ -145,8 +145,6 @@
 
     // close sidebar when click outside on mobile/table
     $(document).on('click touchstart', function (e) {
-      e.stopPropagation();
-
       // closing of sidebar menu when clicking outside of it
       if (!$(e.target).closest('.sidebar-toggler').length) {
         var sidebar = $(e.target).closest('.sidebar').length;

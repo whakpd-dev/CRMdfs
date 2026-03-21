@@ -21,7 +21,13 @@
             <div class="d-flex justify-content-between align-items-start mb-1">
                 <h6 class="mb-0 ">{{ $task->title }}</h6>
             </div>
-
+            @if($task->labels && $task->labels->count())
+                <div class="d-flex flex-wrap gap-1 mt-1">
+                    @foreach($task->labels as $label)
+                        <span class="badge py-1 px-2" style="background-color: {{ $label->color }}; color: #fff; font-size: 10px; border-radius: 4px;">{{ $label->name }}</span>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
 

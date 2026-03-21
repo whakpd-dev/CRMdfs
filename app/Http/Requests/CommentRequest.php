@@ -29,6 +29,7 @@ class CommentRequest extends FormRequest
             'media_ids' => 'nullable|string',
             'media_id' => 'nullable|integer',
             'client_id' => 'nullable|string|max:64',
+            'parent_id' => 'nullable|integer|exists:comments,id',
         ];
     }
 }

@@ -17,7 +17,9 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\Api\FileUploadController;
 use App\Http\Controllers\WorkScheduleController;
 use App\Http\Controllers\TelegramMiniAppController;
+use App\Http\Controllers\PositionController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TaskLabelController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -81,7 +83,28 @@ Route::middleware(['auth'])
             Route::get('users/create', [UserController::class, 'create'])->name('users.create');
             Route::post('users', [UserController::class, 'store'])->name('users.store');
             Route::delete('users/{user}', [UserController::class, 'destroy'])->withTrashed()->name('users.destroy');
+            Route::get('users/{user}/departments', [UserController::class, 'getDepartments'])->name('users.departments');
         });
+        // Positions
+        Route::middleware(['role:Super-Admin|Администратор'])->group(function () {
+            Route::get('positions', [PositionController::class, 'index'])->name('positions.index');
+            Route::get('positions/list', [PositionController::class, 'list'])->name('positions.list');
+            Route::get('positions/json', [PositionController::class, 'jsonList'])->name('positions.json');
+            Route::post('positions', [PositionController::class, 'store'])->name('positions.store');
+            Route::put('positions/{position}', [PositionController::class, 'update'])->name('positions.update');
+            Route::delete('positions/{position}', [PositionController::class, 'destroy'])->name('positions.destroy');
+        });
+
+        // Task Labels
+        Route::middleware(['role:Super-Admin|Администратор'])->group(function () {
+            Route::get('task-labels', [TaskLabelController::class, 'index'])->name('task-labels.index');
+            Route::get('task-labels/list', [TaskLabelController::class, 'list'])->name('task-labels.list');
+            Route::post('task-labels', [TaskLabelController::class, 'store'])->name('task-labels.store');
+            Route::put('task-labels/{taskLabel}', [TaskLabelController::class, 'update'])->name('task-labels.update');
+            Route::delete('task-labels/{taskLabel}', [TaskLabelController::class, 'destroy'])->name('task-labels.destroy');
+        });
+        Route::get('task-labels/json', [TaskLabelController::class, 'jsonList'])->name('task-labels.json');
+
         // Roles
         Route::get('roles/list', [RoleController::class, 'list'])->name('roles.list');
         Route::resource('roles', RoleController::class);
@@ -168,4 +191,13 @@ Route::middleware(['auth'])
         Route::get('/schedule', [WorkScheduleController::class, 'index'])->name('schedule.index');
         Route::get('/schedule/export', [WorkScheduleController::class, 'export'])->name('schedule.export');
         Route::get('/schedule/calendar-data', [WorkScheduleController::class, 'calendarData'])->name('schedule.calendar-data');
+        Route::get('/schedule/day-details', [WorkScheduleController::class, 'dayDetails'])->name('schedule.day-details');
+
+        // 1C Mappings
+        Route::post('/schedule/mark', [WorkScheduleController::class, 'storeMark'])->name('schedule.mark.store');
+        Route::delete('/schedule/mark', [WorkScheduleController::class, 'deleteMark'])->name('schedule.mark.delete');
+
+        Route::get('/schedule/mappings', [WorkScheduleController::class, 'mappings'])->name('schedule.mappings');
+        Route::post('/schedule/mappings', [WorkScheduleController::class, 'storeMapping'])->name('schedule.mappings.store');
+        Route::delete('/schedule/mappings/{mapping}', [WorkScheduleController::class, 'destroyMapping'])->name('schedule.mappings.destroy');
     });

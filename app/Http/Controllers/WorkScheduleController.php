@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 use App\Models\WorkSchedule;
 use App\Models\Subdivision;
 use App\Models\ScheduleTag;
+use App\Models\UserExternalMapping;
+use App\Models\User;
 use App\Traits\SubdivisionAccess;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -82,10 +84,12 @@ class WorkScheduleController extends Controller
             $scheduleTags = ScheduleTag::all()->keyBy('shift_type');
         }
 
+        $canMark = $this->canManageSchedule();
+
         return view('schedule.index', compact(
             'schedules', 'dates', 'users', 'from', 'to',
             'subdivisions', 'subdivisionId', 'sortBy', 'sortDir',
-            'userHours', 'scheduleTags', 'view'
+            'userHours', 'scheduleTags', 'view', 'canMark'
         ));
     }
 
@@ -272,5 +276,106 @@ class WorkScheduleController extends Controller
             'workers_count' => $workers->count(),
             'workers' => $workers,
         ]);
+    }
+
+    protected function canManageSchedule(): bool
+    {
+        $user = auth()->user();
+        return $user && $user->hasAnyRole(['Super-Admin', 'Администратор', 'Руководитель компании', 'Руководитель отдела']);
+    }
+
+    public function storeMark(Request $request): JsonResponse
+    {
+        if (!$this->canManageSchedule()) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
+        $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'date' => 'required|date',
+            'shift_type' => 'required|string',
+        ]);
+
+        $visibleIds = $this->getVisibleUserIds();
+        if ($visibleIds !== null && !in_array((int)$request->user_id, $visibleIds)) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа к этому сотруднику'], 403);
+        }
+
+        $tag = ScheduleTag::where('shift_type', $request->shift_type)->first();
+
+        $schedule = WorkSchedule::updateOrCreate(
+            ['user_id' => $request->user_id, 'date' => $request->date],
+            [
+                'shift_type' => $request->shift_type,
+                'shift_start' => $request->input('shift_start'),
+                'shift_end' => $request->input('shift_end'),
+                'source' => 'manual',
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Метка сохранена',
+            'schedule' => $schedule,
+            'tag_color' => $tag?->color ?? '#6c757d',
+            'tag_name' => $tag?->name ?? $request->shift_type,
+        ]);
+    }
+
+    public function deleteMark(Request $request): JsonResponse
+    {
+        if (!$this->canManageSchedule()) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
+        $request->validate([
+            'user_id' => 'required|integer',
+            'date' => 'required|date',
+        ]);
+
+        $visibleIds = $this->getVisibleUserIds();
+        if ($visibleIds !== null && !in_array((int)$request->user_id, $visibleIds)) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
+        WorkSchedule::where('user_id', $request->user_id)
+            ->whereDate('date', $request->date)
+            ->where('source', 'manual')
+            ->delete();
+
+        return response()->json(['success' => true, 'message' => 'Метка удалена']);
+    }
+
+    public function mappings()
+    {
+        $mappings = UserExternalMapping::with('user')
+            ->where('external_system', '1c')
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+        $users = User::orderBy('name')->get();
+
+        return view('schedule.mappings', compact('mappings', 'users'));
+    }
+
+    public function storeMapping(Request $request)
+    {
+        $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'external_id' => 'required|string|max:255',
+        ]);
+
+        UserExternalMapping::updateOrCreate(
+            ['external_system' => '1c', 'external_id' => $request->external_id],
+            ['user_id' => $request->user_id]
+        );
+
+        return redirect()->route('schedule.mappings')->with('success', 'Сопоставление добавлено');
+    }
+
+    public function destroyMapping(UserExternalMapping $mapping)
+    {
+        $mapping->delete();
+        return redirect()->route('schedule.mappings')->with('success', 'Сопоставление удалено');
     }
 }

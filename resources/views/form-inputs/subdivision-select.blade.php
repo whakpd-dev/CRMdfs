@@ -2,7 +2,7 @@
     $readonly = $readonly ?? false;
 @endphp
 <div class="mb-3">
-    <label for="subdivision_id" class="form-label">Подразделение</label>
+    <label for="subdivision_id" class="form-label">Подразделение <span class="text-danger">*</span></label>
 
     @if ($readonly)
         {{-- Show as text when readonly --}}
@@ -27,7 +27,7 @@
         @endif
     @else
         {{-- Show as Select2 when editable --}}
-        <select class="form-select" id="subdivision_id" name="subdivision_id">
+        <select class="form-select" id="subdivision_id" name="subdivision_id" required>
             <option value="">Выберите подразделение</option>
             @foreach ($subdivisions as $subdivision)
                 <option value="{{ $subdivision->id }}"

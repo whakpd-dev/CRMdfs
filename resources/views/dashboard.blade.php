@@ -84,7 +84,7 @@ $(function() {
                 const bd = new Date(u.birth_date);
                 const day = String(bd.getDate()).padStart(2,'0') + '.' + String(bd.getMonth()+1).padStart(2,'0');
                 var pos = u.position ? ` (${u.position})` : '';
-                return `<div class="d-flex align-items-center mb-1"><span class="text-muted mr-2">${day}</span>${u.name} ${u.surname}<span class="text-muted ml-1">${pos}</span></div>`;
+                return `<div class="d-flex align-items-center mb-1"><span class="text-muted mr-2" style="min-width:45px;flex-shrink:0">${day}</span><span>${u.name} ${u.surname}</span><span class="text-muted ml-1">${pos}</span></div>`;
             }).join('');
             $('#upcoming-birthdays').html(html);
         } else {

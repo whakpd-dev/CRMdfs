@@ -14,6 +14,7 @@ class Subdivision extends Model
 
     protected $fillable = [
         'name',
+        'external_1c_id',
         'parent_id',
         'color',
         'level',

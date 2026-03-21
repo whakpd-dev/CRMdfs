@@ -20,7 +20,7 @@ class SubdivisionController extends Controller
         $this->subdivisionService = $subdivisionService;
     }
 
-    public function index()
+    public function index(Request $request)
     {
         if ($this->isAdmin()) {
             $treeData = $this->subdivisionService->buildTreeantData();
@@ -28,7 +28,25 @@ class SubdivisionController extends Controller
             $treeData = $this->buildRestrictedTreeData();
         }
 
-        return view('subdivisions.index', compact('treeData'));
+        $listData = Subdivision::withCount('users')
+            ->with(['children' => function ($q) {
+                $q->withCount('users')
+                  ->with(['children' => function ($q2) {
+                      $q2->withCount('users')
+                        ->with(['children' => function ($q3) {
+                            $q3->withCount('users')->orderBy('name');
+                        }])
+                        ->orderBy('name');
+                  }])
+                  ->orderBy('name');
+            }])
+            ->whereNull('parent_id')
+            ->orderBy('name')
+            ->get();
+
+        $view = $request->input('view', 'list');
+
+        return view('subdivisions.index', compact('treeData', 'listData', 'view'));
     }
 
     /**

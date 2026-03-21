@@ -65,6 +65,7 @@ class UserRequest extends FormRequest
             'phone_mask' => 'Поле :attribute должно быть в формате: +7 (XXX) XXX-XX-XX',
             'date_of_entry.date_format' => 'Некорректная дата поступления',
             'date_of_entry.before_or_equal' => 'Некорректная дата поступления',
+            'subdivision_id.required' => 'Необходимо указать подразделение',
         ];
     }
 
@@ -113,7 +114,7 @@ class UserRequest extends FormRequest
                     'date_format:d.m.Y',
                     'before_or_equal:today'
                 ],
-                'subdivision_id' => 'nullable|integer|exists:subdivisions,id',
+                'subdivision_id' => 'required|integer|exists:subdivisions,id',
                 'position' => 'nullable|string|max:150',
             ]);
         } else {

@@ -21,6 +21,7 @@ class Comment extends Model implements HasMedia
         'commentable_type',
         'edited_at',
         'client_id',
+        'parent_id',
     ];
 
     protected $casts = [
@@ -41,6 +42,22 @@ class Comment extends Model implements HasMedia
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the parent comment (for reply-to).
+     */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(Comment::class, 'parent_id');
+    }
+
+    /**
+     * Get replies to this comment.
+     */
+    public function replies()
+    {
+        return $this->hasMany(Comment::class, 'parent_id');
     }
     
     /**

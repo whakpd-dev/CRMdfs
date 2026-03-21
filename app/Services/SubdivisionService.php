@@ -223,34 +223,39 @@ class SubdivisionService
             ];
         }
 
-        $rootNode = $treeStructure->first();
-
-        // For default visibility: show only first 3 levels (1, 2, 3)
-        // Collapse all nodes at level 3 and above that have children
         $maxVisibleLevel = 3;
 
-        return [
-            'chart' => [
-                'container' => '#subdivision-tree',
-                'rootOrientation' => 'NORTH',
-                'nodeAlign' => 'CENTER',
-                // 'animateOnInit' => true,
-                'connectors' => [
-                    'type' => 'step'
-                ],
-                'node' => [
-                    'HTMLclass' => 'subdivision-node',
-                    'collapsable' => true
-                ],
-                // Callback will be bound after initialization
-                // 'animation' => [
-                //     'nodeAnimation' => 'linear',
-                //     'nodeSpeed' => 450,
-                //     'connectorsAnimation' => 'linear',
-                //     'connectorsSpeed' => 450
-                // ]
+        $chartConfig = [
+            'container' => '#subdivision-tree',
+            'rootOrientation' => 'NORTH',
+            'nodeAlign' => 'CENTER',
+            'connectors' => ['type' => 'step'],
+            'node' => [
+                'HTMLclass' => 'subdivision-node',
+                'collapsable' => true,
             ],
-            'nodeStructure' => $this->buildNodeStructure($rootNode, $maxVisibleLevel)
+        ];
+
+        if ($treeStructure->count() === 1) {
+            return [
+                'chart' => $chartConfig,
+                'nodeStructure' => $this->buildNodeStructure($treeStructure->first(), $maxVisibleLevel),
+            ];
+        }
+
+        $children = [];
+        foreach ($treeStructure as $root) {
+            $children[] = $this->buildNodeStructure($root, $maxVisibleLevel);
+        }
+
+        return [
+            'chart' => $chartConfig,
+            'nodeStructure' => [
+                'text' => ['name' => 'Компания'],
+                'HTMLclass' => 'subdivision-node level-0 root-node',
+                'HTMLid' => 'root-node',
+                'children' => $children,
+            ],
         ];
     }
 

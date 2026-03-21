@@ -66,9 +66,9 @@
                     // Initialize Panzoom after tree is rendered
                     initializePanzoom();
 
-                    // Sync collapsed state after tree initialization
                     setTimeout(function() {
                         syncCollapsedState();
+                        collapseAllOnLoad();
                     }, 200);
                 }, $);
 
@@ -373,6 +373,20 @@
             return nodeId.replace('subdivision-', '');
         }
 
+        function collapseAllOnLoad() {
+            isCollapsingGrandchildren = true;
+            $('.subdivision-node').each(function() {
+                var $node = $(this);
+                var level = getNodeLevel($node);
+                if (level <= 1) return;
+                var $sw = $node.children('.collapse-switch');
+                if ($sw.length && !$node.hasClass('collapsed')) {
+                    $sw[0].click();
+                }
+            });
+            setTimeout(function() { isCollapsingGrandchildren = false; }, 500);
+        }
+
         function syncCollapsedState() {
             // Simply add has-children class to nodes with children
             $('.subdivision-node').each(function() {
@@ -399,16 +413,15 @@
                 return;
             }
 
-            // Initialize Panzoom
             panzoomInstance = Panzoom(elem, {
                 maxScale: 3,
-                minScale: 0.3,
-                step: 0.2,
+                minScale: 0.05,
+                step: 0.15,
                 startScale: 1,
-                canvas: true, // Better performance for large trees
-                contain: 'outside', // Allow panning outside container
+                canvas: true,
+                contain: 'outside',
                 cursor: 'move',
-                excludeClass: 'panzoom-exclude' // Exclude our icons from pan
+                excludeClass: 'panzoom-exclude'
             });
 
             console.log('Panzoom initialized:', panzoomInstance);
@@ -421,7 +434,6 @@
                 updateZoomDisplay();
             });
 
-            // Connect zoom buttons
             $('#zoom-in-btn').off('click').on('click', function() {
                 panzoomInstance.zoomIn();
             });
@@ -434,16 +446,35 @@
                 panzoomInstance.reset();
             });
 
-            // Enable mouse wheel zoom
-            const parent = elem.parentElement;
+            $('#zoom-fit-btn').off('click').on('click', function() {
+                fitTreeToScreen();
+            });
+
+            var parent = elem.parentElement;
             parent.addEventListener('wheel', panzoomInstance.zoomWithWheel);
 
-            console.log('Zoom controls connected');
+            setTimeout(function() { fitTreeToScreen(); }, 300);
+        }
+
+        function fitTreeToScreen() {
+            if (!panzoomInstance) return;
+            var elem = document.getElementById('subdivision-tree');
+            var container = elem.parentElement;
+            var cW = container.clientWidth;
+            var cH = container.clientHeight || 500;
+            var tW = elem.scrollWidth;
+            var tH = elem.scrollHeight;
+            if (tW === 0 || tH === 0) return;
+            var scale = Math.min(cW / tW, cH / tH, 1);
+            scale = Math.max(scale, 0.05);
+            panzoomInstance.zoom(scale, { animate: true });
+            panzoomInstance.pan(0, 0, { animate: true });
+            updateZoomDisplay();
         }
 
         function updateZoomDisplay() {
             if (panzoomInstance) {
-                const scale = panzoomInstance.getScale();
+                var scale = panzoomInstance.getScale();
                 $('#current-zoom').text(Math.round(scale * 100) + '%');
             }
         }
