@@ -5,7 +5,7 @@
         'headerName' => 'Управление ролями',
         'buttonLabel' => 'Новая роль',
         'buttonRoute' => route('roles.create'),
-        'havePermission' => auth()->user()->can('create_roles') || auth()->user()->hasRole('Super-Admin'),
+        'havePermission' => auth()->user()->can('manage_roles'),
     ])
     @include('partials.messages')
 

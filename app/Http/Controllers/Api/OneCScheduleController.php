@@ -19,10 +19,16 @@ class OneCScheduleController extends Controller
             'entries.*.shift_start' => 'nullable|string',
             'entries.*.shift_end' => 'nullable|string',
             'entries.*.shift_type' => 'nullable|string',
+            'entries.*.subdivision_name' => 'nullable|string',
+            'entries.*.subdivision_key' => 'nullable|string',
         ]);
 
         $synced = 0;
         $errors = 0;
+
+        $subdivisionMap = \App\Models\Subdivision::whereNotNull('external_1c_id')
+            ->pluck('id', 'external_1c_id')
+            ->toArray();
 
         foreach ($request->input('entries') as $entry) {
             try {
@@ -30,16 +36,24 @@ class OneCScheduleController extends Controller
                     ->where('external_id', $entry['employee_id'])
                     ->first();
 
+                $subdivisionId = null;
+                $subdivisionKey = $entry['subdivision_key'] ?? null;
+                if ($subdivisionKey) {
+                    $subdivisionId = $subdivisionMap[$subdivisionKey] ?? null;
+                }
+
                 WorkSchedule::updateOrCreate(
                     [
                         'external_employee_id' => $entry['employee_id'],
                         'date' => $entry['date'],
+                        'subdivision_id' => $subdivisionId,
                     ],
                     [
                         'user_id' => $mapping?->user_id,
                         'shift_start' => $entry['shift_start'] ?? null,
                         'shift_end' => $entry['shift_end'] ?? null,
                         'shift_type' => $entry['shift_type'] ?? null,
+                        'subdivision_name' => $entry['subdivision_name'] ?? null,
                         'source' => '1c',
                         'synced_at' => now(),
                     ]

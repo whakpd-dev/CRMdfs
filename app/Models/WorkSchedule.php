@@ -5,7 +5,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class WorkSchedule extends Model
 {
-    protected $fillable = ['user_id', 'external_employee_id', 'date', 'shift_start', 'shift_end', 'shift_type', 'source', 'synced_at', 'subdivision_id'];
+    protected $fillable = ['user_id', 'external_employee_id', 'date', 'shift_start', 'shift_end', 'shift_type', 'source', 'synced_at', 'subdivision_id', 'subdivision_name'];
     protected $casts = ['date' => 'date', 'synced_at' => 'datetime'];
 
     public function user(): BelongsTo

@@ -181,7 +181,7 @@
                                                     $hasManual = $entries->contains(fn($e) => $e->source === 'manual');
                                                     $markSubdivisions = $entries->map(fn($e) => [
                                                         'id' => $e->subdivision_id,
-                                                        'name' => $e->subdivision?->name ?? 'Без филиала',
+                                                        'name' => $e->subdivision?->name ?? $e->subdivision_name ?? 'Без филиала',
                                                     ])->unique(fn ($x) => $x['id'] === null ? '_null' : (string) $x['id'])->values();
                                                     $cellLabels = $taskLabelsMap[$user->id . '_' . $date->format('Y-m-d')] ?? [];
                                                 @endphp
@@ -193,7 +193,8 @@
                                                             if (isset($scheduleTags[$entry->shift_type])) {
                                                                 $tagColor = $scheduleTags[$entry->shift_type]->color;
                                                             }
-                                                            $branchHint = $entry->subdivision?->name ? $entry->subdivision->name.' · ' : '';
+                                                            $branchLabel = $entry->subdivision?->name ?? $entry->subdivision_name;
+                                                            $branchHint = $branchLabel ? $branchLabel.' · ' : '';
                                                         @endphp
                                                         <span class="badge d-inline-block mb-1" style="background-color: {{ $tagColor }}; color: #fff; font-size: 0.7rem; white-space: normal; max-width: 100%;" title="{{ $branchHint }}{{ $scheduleTags[$entry->shift_type]->name ?? $entry->shift_type }}{{ $entry->source === 'manual' ? ' (вручную)' : '' }}">
                                                             @if($entry->shift_start)
@@ -202,8 +203,8 @@
                                                             @else
                                                                 {{ $scheduleTags[$entry->shift_type]->name ?? $entry->shift_type }}
                                                             @endif
-                                                            @if($entry->subdivision?->name)
-                                                                <span class="d-block font-weight-normal" style="opacity:.9;font-size:0.65rem;">{{ \Illuminate\Support\Str::limit($entry->subdivision->name, 18) }}</span>
+                                                            @if($branchLabel)
+                                                                <span class="d-block font-weight-normal" style="opacity:.9;font-size:0.65rem;">{{ \Illuminate\Support\Str::limit($branchLabel, 18) }}</span>
                                                             @endif
                                                         </span>
                                                     @empty

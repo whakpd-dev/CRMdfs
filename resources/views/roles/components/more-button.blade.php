@@ -6,13 +6,11 @@
         </button>
         <div class="dropdown-menu" aria-labelledby="dropdownMenuButton3">
             {{-- edit section --}}
-            @can('edit_roles')
+            @can('manage_roles')
                 <a href="{{ route('roles.edit', $role) }}" class="dropdown-item d-flex align-items-center">
                     <i data-feather="edit-2" class="icon-sm mr-2"></i>
                     <span class="">{{ __('change') }}</span>
                 </a>
-            @endcan
-            @can('delete_roles')
                 <button class="dropdown-item d-flex align-items-center" type="button" data-toggle="modal"
                     data-target="#deleteModal" data-role="{{ $role->id }}" data-name="{{ $role->name }}">
                     <i data-feather="trash" class="icon-sm mr-2"></i>

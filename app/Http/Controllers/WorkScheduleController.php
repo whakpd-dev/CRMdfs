@@ -74,10 +74,9 @@ class WorkScheduleController extends Controller
 
         $userScheduleSubdivisionLabels = [];
         foreach ($schedules->groupBy('user_id') as $userId => $group) {
-            $userScheduleSubdivisionLabels[$userId] = $group->pluck('subdivision.name')
-                ->filter()
-                ->unique()
-                ->values();
+            $userScheduleSubdivisionLabels[$userId] = $group->map(
+                fn ($s) => $s->subdivision?->name ?? $s->subdivision_name
+            )->filter()->unique()->values();
         }
 
         if ($sortBy === 'subdivision') {
@@ -181,7 +180,7 @@ class WorkScheduleController extends Controller
 
             foreach ($users as $user) {
                 $subLabels = $schedules->where('user_id', $user->id)
-                    ->pluck('subdivision.name')
+                    ->map(fn ($s) => $s->subdivision?->name ?? $s->subdivision_name)
                     ->filter()
                     ->unique()
                     ->values();
@@ -212,7 +211,7 @@ class WorkScheduleController extends Controller
                             $end = Carbon::parse($entry->shift_end);
                             $totalMinutes += $end->diffInMinutes($start);
                         }
-                        $branch = $entry->subdivision?->name;
+                        $branch = $entry->subdivision?->name ?? $entry->subdivision_name;
                         if ($branch) {
                             $cell .= ' ('.$branch.')';
                         }
@@ -264,8 +263,9 @@ class WorkScheduleController extends Controller
                     $title .= '-'.substr($s->shift_end, 0, 5);
                 }
             }
-            if ($s->subdivision?->name) {
-                $title .= ' · '.$s->subdivision->name;
+            $calBranch = $s->subdivision?->name ?? $s->subdivision_name;
+            if ($calBranch) {
+                $title .= ' · '.$calBranch;
             }
 
             return [
@@ -316,7 +316,7 @@ class WorkScheduleController extends Controller
                 'id' => $s->user_id,
                 'name' => ($s->user?->name ?? '') . ' ' . ($s->user?->surname ?? ''),
                 'position' => $s->user?->position ?? null,
-                'subdivision' => $s->subdivision?->name ?? null,
+                'subdivision' => $s->subdivision?->name ?? $s->subdivision_name ?? null,
                 'shift_start' => $s->shift_start ? substr($s->shift_start, 0, 5) : null,
                 'shift_end' => $s->shift_end ? substr($s->shift_end, 0, 5) : null,
                 'shift_type' => $s->shift_type,

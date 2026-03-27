@@ -15,6 +15,9 @@ class RoleController extends Controller
      */
     public function index()
     {
+        if (auth()->user()->cannot('manage_roles')) {
+            abort(403);
+        }
         return view('roles.index');
     }
 
@@ -23,6 +26,9 @@ class RoleController extends Controller
      */
     public function create()
     {
+        if (auth()->user()->cannot('manage_roles')) {
+            abort(403);
+        }
         $permissions = Permission::all();
         return view('roles.create', compact('permissions'));
     }
@@ -32,7 +38,7 @@ class RoleController extends Controller
      */
     public function store(RoleRequest $request)
     {
-        if ($request->user()->cannot('create_roles') && !$request->user()->hasRole('Super-Admin')) {
+        if ($request->user()->cannot('manage_roles')) {
             abort(403);
         }
         $data = $request->validated();
@@ -56,6 +62,9 @@ class RoleController extends Controller
      */
     public function edit(Role $role)
     {
+        if (auth()->user()->cannot('manage_roles')) {
+            abort(403);
+        }
         $permissions = Permission::all();
 
         return view('roles.edit', compact('role', 'permissions'));
@@ -66,7 +75,7 @@ class RoleController extends Controller
      */
     public function update(RoleRequest $request, Role $role)
     {
-        if ($request->user()->cannot('edit_roles') && !$request->user()->hasRole('Super-Admin')) {
+        if ($request->user()->cannot('manage_roles')) {
             abort(403);
         }
         $data = $request->validated();
@@ -82,7 +91,7 @@ class RoleController extends Controller
      */
     public function destroy(Request $request, Role $role)
     {
-        if ($request->user()->cannot('delete_roles') && !$request->user()->hasRole('Super-Admin')) {
+        if ($request->user()->cannot('manage_roles')) {
             abort(403);
         }
 

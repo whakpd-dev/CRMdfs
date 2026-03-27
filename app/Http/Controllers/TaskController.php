@@ -116,16 +116,44 @@ class TaskController extends Controller
         }
     }
 
+    /**
+     * Can the current user edit this task (regular or cycling)?
+     *
+     * Admin / Super-Admin → always.
+     * Author → always.
+     * Manager of the responsible user (via isManagerOf) → yes (includes Руководитель компании over подчинённые).
+     * Has edit_tasks AccessSetting → yes, but only if manager or author (prevents plain Сотрудник from editing others' tasks).
+     */
+    protected function canEditTask(Task $task, ?User $currentUser = null): bool
+    {
+        $currentUser = $currentUser ?? User::find(auth()->id());
+        if (! $currentUser) {
+            return false;
+        }
+
+        if ($this->isAdmin()) {
+            return true;
+        }
+
+        if ($task->user_id === $currentUser->id) {
+            return true;
+        }
+
+        $task->loadMissing('responsible');
+        $responsibleUser = $task->responsible;
+
+        if ($responsibleUser && $currentUser->isManagerOf($responsibleUser)) {
+            return true;
+        }
+
+        return false;
+    }
+
     public function edit(Task $task)
     {
-        if ($task->cycling) {
-            $currentUser = User::find(auth()->id());
-            $isAdmin = $this->isAdmin();
-
-            // Non-admins can only edit their own cycling tasks
-            if (!$isAdmin && $task->user_id !== $currentUser->id) {
-                return redirect()->route('tasks.cycling')->with('error', 'У вас нет прав на редактирование этой циклической задачи');
-            }
+        if (! $this->canEditTask($task)) {
+            $route = $task->cycling ? 'tasks.cycling' : 'tasks.index';
+            return redirect()->route($route)->with('error', 'У вас нет прав на редактирование этой задачи');
         }
 
         $editData = $this->taskRepository->editData($task);
@@ -136,14 +164,9 @@ class TaskController extends Controller
     {
         $wasCycling = $task->cycling;
 
-        if ($wasCycling) {
-            $currentUser = User::find(auth()->id());
-            $isAdmin = $this->isAdmin();
-
-            // Non-admins can only update their own cycling tasks
-            if (!$isAdmin && $task->user_id !== $currentUser->id) {
-                return redirect()->route('tasks.cycling')->with('error', 'У вас нет прав на редактирование этой циклической задачи');
-            }
+        if (! $this->canEditTask($task)) {
+            $route = $wasCycling ? 'tasks.cycling' : 'tasks.index';
+            return redirect()->route($route)->with('error', 'У вас нет прав на редактирование этой задачи');
         }
 
         // DEBUG: Log initial state
@@ -271,10 +294,7 @@ class TaskController extends Controller
             $currentUser = User::find(auth()->id());
             $isAdmin = $this->isAdmin();
 
-            // Determine if user can edit this task
-            // User can edit if they created the task OR if they have edit_tasks permission
-            $canEdit = ($task->user_id == $currentUser->id) ||
-                $this->accessSettingService->userHasAccess($currentUser, 'edit_tasks');
+            $canEdit = $this->canEditTask($task, $currentUser);
 
             // Determine if user can complete this task
             // User can complete tasks only if they have complete_tasks permission

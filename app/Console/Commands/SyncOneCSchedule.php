@@ -339,7 +339,7 @@ class SyncOneCSchedule extends Command
                     try {
                         WorkSchedule::updateOrCreate(
                             ['external_employee_id' => $employeeKey, 'date' => $date->format('Y-m-d'), 'subdivision_id' => $crmSubdivisionId],
-                            ['user_id' => $userId, 'shift_start' => $shiftStart, 'shift_end' => $shiftEnd, 'shift_type' => 'work', 'source' => '1c', 'synced_at' => now()]
+                            ['user_id' => $userId, 'shift_start' => $shiftStart, 'shift_end' => $shiftEnd, 'shift_type' => 'work', 'source' => '1c', 'synced_at' => now(), 'subdivision_name' => $subdivisionName]
                         );
                         $synced++;
                     } catch (\Exception $e) {
@@ -369,7 +369,7 @@ class SyncOneCSchedule extends Command
                         try {
                             WorkSchedule::updateOrCreate(
                                 ['external_employee_id' => $employeeKey, 'date' => $date->format('Y-m-d'), 'subdivision_id' => $crmSubdivisionId],
-                                ['user_id' => $userId, 'shift_start' => $shiftStart, 'shift_end' => $shiftEnd, 'shift_type' => 'work', 'source' => '1c', 'synced_at' => now()]
+                                ['user_id' => $userId, 'shift_start' => $shiftStart, 'shift_end' => $shiftEnd, 'shift_type' => 'work', 'source' => '1c', 'synced_at' => now(), 'subdivision_name' => $subdivisionName]
                             );
                             $synced++;
                         } catch (\Exception $e) {
