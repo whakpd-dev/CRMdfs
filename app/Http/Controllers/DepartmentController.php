@@ -147,7 +147,7 @@ class DepartmentController extends Controller
 
         $department = Department::create($data);
 
-        $department->parent()->update(['leaf' => false']);
+        $department->parent()->update(['leaf' => false]);
 
         return redirect()->route('departments.index', ['department_id' => $department->id]);
     }
