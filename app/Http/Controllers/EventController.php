@@ -22,7 +22,11 @@ class EventController extends Controller
         $today = Carbon::today();
         $weekAhead = $today->copy()->addDays(7);
 
-        $visibleUserIds = $this->getVisibleUserIds();
+        if ($this->isAdmin() || $this->hasGlobalTaskAndAnalyticsScope()) {
+            $visibleUserIds = null;
+        } else {
+            $visibleUserIds = $this->getCoBoardUserIds();
+        }
 
         $baseQuery = User::whereNotNull('birth_date');
         if ($visibleUserIds !== null) {
@@ -51,6 +55,7 @@ class EventController extends Controller
         if ($visibleUserIds !== null) {
             $annivQuery->whereIn('id', $visibleUserIds);
         }
+
 
         $workAnniversaries = $annivQuery->get(['id', 'name', 'surname', 'date_of_entry', 'position']);
 

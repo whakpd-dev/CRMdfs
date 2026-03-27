@@ -863,6 +863,14 @@
                         select.append(`<option value="${user.id}">${displayName}</option>`);
                     });
 
+                    if (!response.users || response.users.length === 0) {
+                        $('#delegation-empty-hint').removeClass('d-none');
+                        $('#confirm-delegation-btn').prop('disabled', true);
+                    } else {
+                        $('#delegation-empty-hint').addClass('d-none');
+                        $('#confirm-delegation-btn').prop('disabled', false);
+                    }
+
                     // Initialize Select2
                     select.select2({
                         dropdownParent: $('#taskDelegationModal'),

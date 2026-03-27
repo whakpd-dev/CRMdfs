@@ -3,6 +3,8 @@
         const baseUrl = document.querySelector('meta[name="base-url"]').content;
         let subdivisionTree = null;
         let panzoomInstance = null;
+        let panzoomWheelHandler = null;
+        let panzoomChangeHandler = null;
 
 
         // Initialize the tree
@@ -144,6 +146,7 @@
                 const $node = $(this);
                 const subdivisionId = getSubdivisionIdFromNode(nodeId);
                 const isRootNode = $node.hasClass('level-1');
+                const canManage = typeof window.subdivisionCanManage !== 'undefined' && window.subdivisionCanManage;
 
                 // Add eye icon to all nodes (with panzoom-exclude to prevent pan interference)
                 if (!$node.find('.eye-icon').length) {
@@ -152,16 +155,16 @@
                     );
                 }
 
-                // Add plus icon to ALL nodes (unlimited levels, with panzoom-exclude)
-                if (!$node.find('.plus-icon').length) {
+                // Add plus icon — только администраторам
+                if (canManage && !$node.find('.plus-icon').length) {
                     $node.append('<div class="plus-icon panzoom-exclude" data-node-id="' + nodeId +
                         '" data-parent-id="' + subdivisionId +
                         '" title="Добавить подразделение"><i data-feather="plus" class="icon-sm"></i></div>'
                     );
                 }
 
-                // Add move icon to all nodes EXCEPT root (level 1)
-                if (!isRootNode && !$node.find('.move-icon').length) {
+                // Add move icon — только администраторам, не корень
+                if (canManage && !isRootNode && !$node.find('.move-icon').length) {
                     const subdivisionName = $node.find('.node-name').text() || $node.text().trim();
                     $node.append('<div class="move-icon panzoom-exclude" data-subdivision-id="' + subdivisionId +
                         '" data-subdivision-name="' + subdivisionName +
@@ -195,7 +198,7 @@
                 e.stopImmediatePropagation();
                 const nodeId = $(this).data('node-id');
                 const subdivisionId = getSubdivisionIdFromNode(nodeId);
-                openDetailsModal(subdivisionId);
+                window.openDetailsModal(subdivisionId);
                 return false;
             });
 
@@ -405,18 +408,38 @@
             });
         }
 
+        function destroyPanzoom() {
+            var wrapper = document.getElementById('subdivision-tree-wrapper');
+            var elem = document.getElementById('subdivision-tree');
+            if (panzoomWheelHandler && wrapper) {
+                wrapper.removeEventListener('wheel', panzoomWheelHandler);
+                panzoomWheelHandler = null;
+            }
+            if (panzoomChangeHandler && elem) {
+                elem.removeEventListener('panzoomchange', panzoomChangeHandler);
+                panzoomChangeHandler = null;
+            }
+            if (panzoomInstance && typeof panzoomInstance.destroy === 'function') {
+                panzoomInstance.destroy();
+            }
+            panzoomInstance = null;
+        }
+
         function initializePanzoom() {
-            const elem = document.getElementById('subdivision-tree');
-            
-            if (!elem) {
-                console.error('Tree container not found');
+            var elem = document.getElementById('subdivision-tree');
+            var wrapper = document.getElementById('subdivision-tree-wrapper');
+
+            if (!elem || !wrapper) {
+                console.error('Tree container or wrapper not found');
                 return;
             }
 
+            destroyPanzoom();
+
             panzoomInstance = Panzoom(elem, {
-                maxScale: 3,
+                maxScale: 5,
                 minScale: 0.05,
-                step: 0.15,
+                step: 0.08,
                 startScale: 1,
                 canvas: true,
                 contain: 'outside',
@@ -424,51 +447,70 @@
                 excludeClass: 'panzoom-exclude'
             });
 
-            console.log('Panzoom initialized:', panzoomInstance);
-
-            // Update zoom percentage display
             updateZoomDisplay();
 
-            // Listen to zoom changes to update display
-            elem.addEventListener('panzoomchange', function(event) {
+            panzoomChangeHandler = function() {
                 updateZoomDisplay();
-            });
+            };
+            elem.addEventListener('panzoomchange', panzoomChangeHandler);
 
             $('#zoom-in-btn').off('click').on('click', function() {
-                panzoomInstance.zoomIn();
+                if (panzoomInstance) panzoomInstance.zoomIn();
             });
 
             $('#zoom-out-btn').off('click').on('click', function() {
-                panzoomInstance.zoomOut();
+                if (panzoomInstance) panzoomInstance.zoomOut();
             });
 
             $('#zoom-reset-btn').off('click').on('click', function() {
-                panzoomInstance.reset();
+                if (panzoomInstance) panzoomInstance.reset();
             });
 
             $('#zoom-fit-btn').off('click').on('click', function() {
                 fitTreeToScreen();
             });
 
-            var parent = elem.parentElement;
-            parent.addEventListener('wheel', panzoomInstance.zoomWithWheel);
+            panzoomWheelHandler = function(e) {
+                if (!panzoomInstance) return;
+                panzoomInstance.zoomWithWheel(e);
+            };
+            wrapper.addEventListener('wheel', panzoomWheelHandler, { passive: false });
 
-            setTimeout(function() { fitTreeToScreen(); }, 300);
+            setTimeout(function() {
+                fitTreeToScreen();
+                requestAnimationFrame(function() {
+                    fitTreeToScreen();
+                });
+            }, 320);
         }
 
         function fitTreeToScreen() {
             if (!panzoomInstance) return;
             var elem = document.getElementById('subdivision-tree');
-            var container = elem.parentElement;
+            var container = document.getElementById('subdivision-tree-wrapper');
+            if (!elem || !container) return;
+
             var cW = container.clientWidth;
-            var cH = container.clientHeight || 500;
+            var cH = container.clientHeight;
+            if (cH < 1) cH = Math.max(500, window.innerHeight - 220);
+            if (cW < 1) return;
+
             var tW = elem.scrollWidth;
             var tH = elem.scrollHeight;
             if (tW === 0 || tH === 0) return;
-            var scale = Math.min(cW / tW, cH / tH, 1);
-            scale = Math.max(scale, 0.05);
-            panzoomInstance.zoom(scale, { animate: true });
-            panzoomInstance.pan(0, 0, { animate: true });
+
+            var maxScale = 5;
+            var raw = Math.min(cW / tW, cH / tH);
+            var scale = Math.min(Math.max(raw, 0.05), maxScale);
+
+            panzoomInstance.reset({ animate: false });
+            panzoomInstance.zoom(scale, { animate: false });
+
+            var scaledW = tW * scale;
+            var scaledH = tH * scale;
+            var panX = (cW - scaledW) / 2;
+            var panY = (cH - scaledH) / 2;
+            panzoomInstance.pan(panX, panY, { animate: true });
             updateZoomDisplay();
         }
 
@@ -483,129 +525,6 @@
             $('#parentSubdivisionId').val(parentId || '');
             $('#subdivisionName').val('');
             $('#createSubdivisionModal').modal('show');
-        }
-
-        function openDetailsModal(subdivisionId) {
-            if (!subdivisionId) {
-                // Handle root node - show basic info
-                showRootNodeDetails();
-                return;
-            }
-
-            $('#subdivisionDetailsModal').modal('show');
-            $('#detailsLoading').show();
-            $('#detailsContent').hide();
-            $('#detailsError').hide();
-
-            // Fetch subdivision details
-            $.ajax({
-                url: `${baseUrl}/subdivisions/${subdivisionId}`,
-                method: 'GET',
-                success: function(response) {
-                    if (response.success) {
-                        displaySubdivisionDetails(response.data);
-                    } else {
-                        showDetailsError(response.message || 'Ошибка при загрузке данных');
-                    }
-                },
-                error: function(xhr) {
-                    const message = xhr.responseJSON?.message || 'Ошибка при загрузке данных';
-                    showDetailsError(message);
-                },
-                complete: function() {
-                    $('#detailsLoading').hide();
-                }
-            });
-        }
-
-        function showRootNodeDetails() {
-            // $('#subdivisionDetailsModalLabel').text('Leadership - Корневой узел');
-            // $('#subdivisionNameDisplay').text('Leadership');
-            $('#subdivisionLevelDisplay').text('Корневой (1)');
-            $('#headUserInfo').html('<p class="text-muted">Не применимо для корневого узла</p>');
-            $('#usersList').html('<p class="text-muted">Пользователи назначаются дочерним подразделениям</p>');
-            $('#totalUsersCount').text('0');
-
-            $('#detailsLoading').hide();
-            $('#detailsContent').show();
-            $('#detailsError').hide();
-            $('#subdivisionDetailsModal').modal('show');
-        }
-
-        function displaySubdivisionDetails(data) {
-            const subdivision = data.subdivision;
-            const headUser = data.head_user;
-            const users = data.users;
-            const totalCount = data.total_count;
-
-            // Update modal title and basic info
-            $('#subdivisionDetailsModalLabel').text(`${subdivision.name} - Детали`);
-            $('#subdivisionNameDisplay').text(subdivision.name);
-            $('#subdivisionLevelDisplay').text(`Уровень ${subdivision.level}`);
-
-            // Update head user info
-            if (headUser) {
-
-                const headUserRole = headUser.roles && headUser.roles.length > 0 ?
-                    headUser.roles.map(role => role.name).join(', ') :
-                    'Руководитель отдела';
-                $('#headUserInfo').html(`
-                <div class="d-flex align-items-center">
-                    <div class="mr-3">
-                        <i data-feather="user" class=" text-primary"></i>
-                    </div>
-                    <div>
-                        <p class="mb-1"><strong>${headUser.name}${headUser.surname ? ' ' + headUser.surname : ''}${headUser.position ? ' ' + headUser.position : ''}</strong></p>
-                        <p class="mb-0 text-muted">${headUser.phone || 'Телефон не указан'}</p>
-                        <small class="text-primary">${headUserRole}</small>
-                    </div>
-                </div>
-            `);
-            } else {
-                $('#headUserInfo').html('<p class="text-muted">Руководитель не назначен</p>');
-            }
-
-            // Update users list
-            if (users && users.length > 0) {
-                let usersHtml =
-                    '<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Имя</th><th>Телефон</th><th>Роль</th></tr></thead><tbody>';
-                users.forEach(user => {
-                    console.log(user);
-                    const displayName = user.name + (user.surname ? ' ' + user.surname : '') + (user
-                        .position ? ' ' + user.position : '');
-                    usersHtml += `
-                    <tr>
-                        <td>${displayName}</td>
-                        <td>${user.phone || 'Не указан'}</td>
-                        <td><span class="badge bg-secondary text-white">${user.role}</span></td>
-                    </tr>
-                `;
-                });
-                usersHtml += '</tbody></table></div>';
-                $('#usersList').html(usersHtml);
-            } else {
-                $('#usersList').html('<p class="text-muted">Нет сотрудников</p>');
-            }
-
-            // Update total count
-            $('#totalUsersCount').text(totalCount);
-
-            // Store subdivision data in edit and delete buttons
-            $('#editSubdivisionBtn').data('subdivision', subdivision);
-            $('#deleteSubdivisionBtn').data('subdivision', subdivision);
-
-            // Show content
-            $('#detailsContent').show();
-            $('#detailsError').hide();
-
-            // Replace feather icons
-            feather.replace();
-        }
-
-        function showDetailsError(message) {
-            $('#errorMessage').text(message);
-            $('#detailsError').show();
-            $('#detailsContent').hide();
         }
 
         function openMoveModal(subdivisionId, subdivisionName) {
@@ -795,6 +714,7 @@
         });
 
         function reloadTree() {
+            destroyPanzoom();
             $('#tree-loading').show();
             $('#subdivision-tree').empty();
 
@@ -825,185 +745,6 @@
             $('#createSubdivisionForm')[0].reset();
             $('.form-control').removeClass('is-invalid');
             $('.invalid-feedback').text('');
-        });
-
-        // Edit subdivision button handler
-        $(document).on('click', '#editSubdivisionBtn', function() {
-            const subdivisionData = $(this).data('subdivision');
-            if (subdivisionData) {
-                // Close details modal
-                $('#subdivisionDetailsModal').modal('hide');
-
-                // Populate edit form
-                $('#editSubdivisionId').val(subdivisionData.id);
-                $('#editSubdivisionName').val(subdivisionData.name);
-
-                // Show edit modal
-                $('#editSubdivisionModal').modal('show');
-            }
-        });
-
-        // Delete subdivision button handler
-        $(document).on('click', '#deleteSubdivisionBtn', function() {
-            const subdivisionData = $(this).data('subdivision');
-            if (subdivisionData) {
-                // Close details modal
-                $('#subdivisionDetailsModal').modal('hide');
-
-                // Populate delete confirmation
-                $('#deleteSubdivisionName').text(subdivisionData.name);
-
-                // Show inheritance info if has children
-                let infoHtml = '';
-                if (subdivisionData.children && subdivisionData.children.length > 0) {
-                    if (subdivisionData.parent_id) {
-                        infoHtml =
-                            `<p class="text-info"><i data-feather="info" class="mr-1"></i>Дочерние подразделения (${subdivisionData.children.length}) будут перемещены к родительскому подразделению.</p>`;
-                    } else {
-                        infoHtml =
-                            `<p class="text-info"><i data-feather="info" class="mr-1"></i>Дочерние подразделения (${subdivisionData.children.length}) станут корневыми подразделениями.</p>`;
-                    }
-                }
-                $('#deleteSubdivisionInfo').html(infoHtml);
-
-                // Store subdivision data for deletion
-                $('#confirmDeleteSubdivision').data('subdivision', subdivisionData);
-
-                // Show delete modal
-                $('#deleteSubdivisionModal').modal('show');
-
-                // Replace feather icons
-                feather.replace();
-            }
-        });
-
-        // Handle edit form submission
-        $('#editSubdivisionForm').on('submit', function(e) {
-            e.preventDefault();
-
-            const form = $(this);
-            const submitBtn = form.find('button[type="submit"]');
-            const spinner = submitBtn.find('.spinner-border');
-            const subdivisionId = $('#editSubdivisionId').val();
-
-            // Show loading state
-            submitBtn.prop('disabled', true);
-            spinner.show();
-
-            // Clear previous errors
-            $('.form-control').removeClass('is-invalid');
-            $('.invalid-feedback').text('');
-
-            $.ajax({
-                url: `${baseUrl}/subdivisions/${subdivisionId}`,
-                method: 'PUT',
-                data: form.serialize(),
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                },
-                success: function(response) {
-                    $('#editSubdivisionModal').modal('hide');
-
-                    // Show success message
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Успешно!',
-                        text: 'Подразделение успешно обновлено',
-                        timer: 3000,
-                        showConfirmButton: false
-                    });
-
-                    // Reload page
-                    location.reload();
-                },
-                error: function(xhr) {
-                    if (xhr.status === 422) {
-                        // Validation errors
-                        const errors = xhr.responseJSON.errors;
-                        Object.keys(errors).forEach(field => {
-                            const input = form.find(`[name="${field}"]`);
-                            input.addClass('is-invalid');
-                            input.siblings('.invalid-feedback').text(errors[field][
-                                0
-                            ]);
-                        });
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Ошибка!',
-                            text: 'Произошла ошибка при обновлении подразделения'
-                        });
-                    }
-                },
-                complete: function() {
-                    submitBtn.prop('disabled', false);
-                    spinner.hide();
-                }
-            });
-        });
-
-        // Handle delete confirmation
-        $('#confirmDeleteSubdivision').on('click', function() {
-            const subdivisionData = $(this).data('subdivision');
-            const btn = $(this);
-            const spinner = btn.find('.spinner-border');
-
-            if (!subdivisionData) return;
-
-            // Show loading state
-            btn.prop('disabled', true);
-            spinner.show();
-
-            $.ajax({
-                url: `${baseUrl}/subdivisions/${subdivisionData.id}`,
-                method: 'DELETE',
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                },
-                success: function(response) {
-                    $('#deleteSubdivisionModal').modal('hide');
-
-                    // Show success message
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Успешно!',
-                        text: 'Подразделение успешно удалено',
-                        timer: 3000,
-                        showConfirmButton: false
-                    });
-
-                    // Reload page
-                    location.reload();
-                },
-                error: function(xhr) {
-                    let errorMessage = 'Произошла ошибка при удалении подразделения';
-                    if (xhr.responseJSON && xhr.responseJSON.message) {
-                        errorMessage = xhr.responseJSON.message;
-                    }
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Ошибка!',
-                        text: errorMessage
-                    });
-                },
-                complete: function() {
-                    btn.prop('disabled', false);
-                    spinner.hide();
-                }
-            });
-        });
-
-        // Reset edit modal when hidden
-        $('#editSubdivisionModal').on('hidden.bs.modal', function() {
-            $('#editSubdivisionForm')[0].reset();
-            $('.form-control').removeClass('is-invalid');
-            $('.invalid-feedback').text('');
-        });
-
-        // Reset delete modal when hidden
-        $('#deleteSubdivisionModal').on('hidden.bs.modal', function() {
-            $('#deleteSubdivisionInfo').html('');
-            $('#confirmDeleteSubdivision').removeData('subdivision');
         });
     });
 </script>

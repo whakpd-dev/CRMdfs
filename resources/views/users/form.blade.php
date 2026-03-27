@@ -153,7 +153,7 @@
                                 @include('form-inputs.date-select', [
                                     'inputName' => 'birth_date',
                                     'attrName' => 'birth_date',
-                                    'attrValue' => isset($user) ? $user->birth_date->format('d-m-Y') : null,
+                                    'attrValue' => isset($user) ? $user->birth_date?->format('d-m-Y') : null,
                                     'label' => 'Дата рождения',
                                     'required' => true,
                                     'inputId' => 'datePickerExample',

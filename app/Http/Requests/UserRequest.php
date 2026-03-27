@@ -51,7 +51,11 @@ class UserRequest extends FormRequest
         });
 
         $validator->addExtension('phone_mask', function ($attribute, $value, $parameters, $validator) {
-            return preg_match('/^\+7 \([0-9]{3}\) [0-9]{3}\-[0-9]{2}\-[0-9]{2}$/', $value);
+            if ($value === null || $value === '') {
+                return true;
+            }
+
+            return (bool) preg_match('/^\+7 \([0-9]{3}\) [0-9]{3}\-[0-9]{2}\-[0-9]{2}$/', $value);
         });
     }
 
@@ -182,18 +186,20 @@ class UserRequest extends FormRequest
                 'regex:/^[a-zA-Z0-9\!\@\#\$\%\^\&\*\(\)\_\+\-\=\{\}\:\;\"\'\<\>\,\.\?\/\|\\\\]+$/',
             ];
         } else {
+            $editedUserId = $this->editedUserId();
+
             $rules['username'] = [
                 'nullable',
                 'string',
                 'max:50',
                 'regex:/^[a-zA-Z0-9\s\.-]+$/',
-                'unique:users,username,' . $this->user->id,
+                'unique:users,username,' . $editedUserId,
             ];
             $rules['phone'] = [
                 'nullable',
                 'string',
                 'phone_mask',
-                'unique:users,phone,' . $this->user->id,
+                'unique:users,phone,' . $editedUserId,
             ];
             $rules['image'] = [
                 'nullable',
@@ -220,10 +226,28 @@ class UserRequest extends FormRequest
                 'string',
                 'email',
                 'max:255',
-                'unique:users,email,' . $this->user->id,
+                'unique:users,email,' . $editedUserId,
             ];
         }
 
         return $rules;
+    }
+
+    /**
+     * ID пользователя из маршрута users/{user} (редактируемая запись), не текущий авторизованный пользователь.
+     */
+    private function editedUserId(): int
+    {
+        $param = $this->route('user');
+
+        if ($param instanceof User) {
+            return (int) $param->getKey();
+        }
+
+        if ($param !== null && $param !== '') {
+            return (int) $param;
+        }
+
+        return (int) auth()->id();
     }
 }

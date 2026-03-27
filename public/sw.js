@@ -1,4 +1,5 @@
-const CACHE_NAME = 'tasker-v1';
+// При смене статики/критичных правок — увеличить версию, чтобы клиенты сбросили Cache Storage
+const CACHE_NAME = 'tasker-v2';
 const STATIC_ASSETS = [
   '/admin/assets/vendors/core/core.css',
   '/admin/assets/vendors/core/core.js',

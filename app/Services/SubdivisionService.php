@@ -156,9 +156,10 @@ class SubdivisionService
         }
 
         $allUsers = $subdivision->allUsers();
-        $headUser = $allUsers->first(function ($user) {
-            return $user->roles->contains('name', 'Руководитель отдела');
-        });
+        $headUser = $subdivision->head_user;
+        if ($headUser) {
+            $headUser->loadMissing('roles');
+        }
 
         return [
             'subdivision' => $subdivision,

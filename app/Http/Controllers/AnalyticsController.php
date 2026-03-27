@@ -15,15 +15,20 @@ class AnalyticsController extends Controller
 
     public function index()
     {
-        $visibleUserIds = $this->getVisibleUserIds();
-
-        if ($visibleUserIds === null) {
+        if ($this->isAdmin() || $this->hasGlobalTaskAndAnalyticsScope()) {
             $employees = \App\Models\User::orderBy('surname')->orderBy('name')->get(['id', 'surname', 'name']);
+            $departments = \App\Models\Department::orderBy('name')->get(['id', 'name']);
         } else {
-            $employees = \App\Models\User::whereIn('id', $visibleUserIds)->orderBy('surname')->orderBy('name')->get(['id', 'surname', 'name']);
+            $coIds = $this->getCoBoardUserIds();
+            $employees = \App\Models\User::whereIn('id', $coIds)->orderBy('surname')->orderBy('name')->get(['id', 'surname', 'name']);
+            $allowedDeptIds = $this->getAllowedBoardDepartmentIds();
+            if ($allowedDeptIds === []) {
+                $departments = collect();
+            } else {
+                $departments = \App\Models\Department::whereIn('id', $allowedDeptIds)->orderBy('name')->get(['id', 'name']);
+            }
         }
 
-        $departments = \App\Models\Department::orderBy('name')->get(['id', 'name']);
         return view('analytics.index', compact('employees', 'departments'));
     }
 
@@ -34,9 +39,20 @@ class AnalyticsController extends Controller
     {
         $filters = $request->only(['from', 'to', 'employee_id', 'department_id']);
 
-        $visibleUserIds = $this->getVisibleUserIds();
-        if ($visibleUserIds !== null) {
-            $filters['visible_user_ids'] = $visibleUserIds;
+        if ($this->isAdmin() || $this->hasGlobalTaskAndAnalyticsScope()) {
+            // без ограничений
+        } else {
+            $filters['visible_user_ids'] = $this->getCoBoardUserIds();
+            $allowedDeptIds = $this->getAllowedBoardDepartmentIds();
+            if ($allowedDeptIds === []) {
+                $filters['restrict_department_ids'] = [];
+            } else {
+                $filters['restrict_department_ids'] = $allowedDeptIds;
+                if (! empty($filters['department_id'])
+                    && ! in_array((int) $filters['department_id'], $allowedDeptIds, true)) {
+                    $filters['department_id'] = null;
+                }
+            }
         }
 
         $data = $this->analytics->getMetrics($filters);

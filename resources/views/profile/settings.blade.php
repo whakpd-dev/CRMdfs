@@ -110,17 +110,17 @@
                             <hr>
                             <h5 class="mb-3">Настройки уведомлений</h5>
                             @php
-                                $userSettings = $user->notificationSettings->keyBy('notification_type_slug');
+                                $userSettings = $user->notificationSettings->keyBy('notification_type_id');
                             @endphp
                             <div class="row">
                                 @foreach($notificationTypes as $type)
                                     <div class="col-md-6 mb-2">
                                         <div class="custom-control custom-switch">
                                             <input type="checkbox" class="custom-control-input"
-                                                   id="notif_{{ $type->slug }}" name="notifications[]"
-                                                   value="{{ $type->slug }}"
-                                                   {{ ($userSettings[$type->slug]->enabled ?? true) ? 'checked' : '' }}>
-                                            <label class="custom-control-label" for="notif_{{ $type->slug }}">{{ $type->name }}</label>
+                                                   id="notif_{{ $type->id }}" name="notifications[]"
+                                                   value="{{ $type->id }}"
+                                                   {{ ($userSettings[$type->id]->enabled ?? true) ? 'checked' : '' }}>
+                                            <label class="custom-control-label" for="notif_{{ $type->id }}">{{ $type->name }}</label>
                                         </div>
                                     </div>
                                 @endforeach

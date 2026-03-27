@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Subdivision;
+use App\Models\User;
 use App\Services\SubdivisionService;
 use App\Traits\SubdivisionAccess;
 use Illuminate\Http\Request;
@@ -22,27 +23,39 @@ class SubdivisionController extends Controller
 
     public function index(Request $request)
     {
-        if ($this->isAdmin()) {
+        if (! $this->canAccessSubdivisionsPage()) {
+            abort(403);
+        }
+
+        if ($this->isAdmin() || auth()->user()->hasRole('Руководитель компании')) {
             $treeData = $this->subdivisionService->buildTreeantData();
         } else {
             $treeData = $this->buildRestrictedTreeData();
         }
 
-        $listData = Subdivision::withCount('users')
+        $listQuery = Subdivision::withCount('users')
             ->with(['children' => function ($q) {
                 $q->withCount('users')
-                  ->with(['children' => function ($q2) {
-                      $q2->withCount('users')
-                        ->with(['children' => function ($q3) {
-                            $q3->withCount('users')->orderBy('name');
-                        }])
-                        ->orderBy('name');
-                  }])
-                  ->orderBy('name');
+                    ->with(['children' => function ($q2) {
+                        $q2->withCount('users')
+                            ->with(['children' => function ($q3) {
+                                $q3->withCount('users')->orderBy('name');
+                            }])
+                            ->orderBy('name');
+                    }])
+                    ->orderBy('name');
             }])
             ->whereNull('parent_id')
-            ->orderBy('name')
-            ->get();
+            ->orderBy('name');
+
+        if ($this->isAdmin() || auth()->user()->hasRole('Руководитель компании')) {
+            $listData = $listQuery->get();
+        } else {
+            $visibleIds = $this->getVisibleSubdivisions()->pluck('id')->all();
+            $listData = $listQuery->get()->filter(
+                fn (Subdivision $root) => $this->subdivisionTreeContainsAnyVisibleId($root, $visibleIds)
+            );
+        }
 
         $view = $request->input('view', 'list');
 
@@ -50,11 +63,28 @@ class SubdivisionController extends Controller
     }
 
     /**
+     * @param  array<int>  $visibleIds
+     */
+    private function subdivisionTreeContainsAnyVisibleId(Subdivision $node, array $visibleIds): bool
+    {
+        if (in_array($node->id, $visibleIds, true)) {
+            return true;
+        }
+        foreach ($node->children as $child) {
+            if ($this->subdivisionTreeContainsAnyVisibleId($child, $visibleIds)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Store a newly created subdivision.
      */
     public function store(Request $request): JsonResponse
     {
-        if (!$this->isAdmin()) {
+        if (! $this->isAdmin()) {
             return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
         }
 
@@ -65,7 +95,7 @@ class SubdivisionController extends Controller
 
         try {
             $subdivision = $this->subdivisionService->createSubdivision($request->only(['name', 'parent_id']));
-            
+
             return response()->json([
                 'success' => true,
                 'message' => 'Подразделение успешно создано',
@@ -84,10 +114,14 @@ class SubdivisionController extends Controller
      */
     public function show(int $id): JsonResponse
     {
+        if (! $this->canAccessSubdivisionsPage()) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
         try {
-            if (!$this->isAdmin()) {
+            if (! $this->isAdmin()) {
                 $visibleSubs = $this->getVisibleSubdivisions()->pluck('id')->toArray();
-                if (!in_array($id, $visibleSubs)) {
+                if (! in_array($id, $visibleSubs)) {
                     return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
                 }
             }
@@ -111,7 +145,7 @@ class SubdivisionController extends Controller
      */
     public function update(Request $request, int $id): JsonResponse
     {
-        if (!$this->isAdmin()) {
+        if (! $this->isAdmin()) {
             return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
         }
 
@@ -121,14 +155,14 @@ class SubdivisionController extends Controller
 
         try {
             $updated = $this->subdivisionService->updateSubdivision($id, $request->only(['name']));
-            
+
             if ($updated) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Подразделение успешно обновлено',
                 ]);
             }
-            
+
             return response()->json([
                 'success' => false,
                 'message' => 'Не удалось обновить подразделение',
@@ -146,20 +180,20 @@ class SubdivisionController extends Controller
      */
     public function destroy(int $id): JsonResponse
     {
-        if (!$this->isAdmin()) {
+        if (! $this->isAdmin()) {
             return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
         }
 
         try {
             $deleted = $this->subdivisionService->deleteSubdivision($id);
-            
+
             if ($deleted) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Подразделение успешно удалено',
                 ]);
             }
-            
+
             return response()->json([
                 'success' => false,
                 'message' => 'Не удалось удалить подразделение',
@@ -177,8 +211,12 @@ class SubdivisionController extends Controller
      */
     public function getTreeData(): JsonResponse
     {
+        if (! $this->canAccessSubdivisionsPage()) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
         try {
-            if ($this->isAdmin()) {
+            if ($this->isAdmin() || auth()->user()->hasRole('Руководитель компании')) {
                 $treeData = $this->subdivisionService->buildTreeantData();
             } else {
                 $treeData = $this->buildRestrictedTreeData();
@@ -201,12 +239,16 @@ class SubdivisionController extends Controller
      */
     public function getForDropdown(): JsonResponse
     {
+        if (! $this->canAccessSubdivisionsPage()) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
         try {
-            if ($this->isAdmin()) {
+            if ($this->isAdmin() || auth()->user()->hasRole('Руководитель компании')) {
                 $subdivisions = $this->subdivisionService->getForDropdown();
             } else {
                 $visible = $this->getVisibleSubdivisions();
-                $subdivisions = $visible->map(fn($s) => [
+                $subdivisions = $visible->map(fn ($s) => [
                     'id' => $s->id,
                     'text' => str_repeat('— ', max(0, $s->level - 1)) . $s->name,
                 ])->values()->toArray();
@@ -229,7 +271,7 @@ class SubdivisionController extends Controller
      */
     public function move(Request $request, int $id): JsonResponse
     {
-        if (!$this->isAdmin()) {
+        if (! $this->isAdmin()) {
             return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
         }
 
@@ -239,16 +281,16 @@ class SubdivisionController extends Controller
 
         try {
             $newParentId = $request->input('new_parent_id');
-            
+
             $moved = $this->subdivisionService->moveSubdivision($id, $newParentId);
-            
+
             if ($moved) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Подразделение успешно перемещено',
                 ]);
             }
-            
+
             return response()->json([
                 'success' => false,
                 'message' => 'Не удалось переместить подразделение',
@@ -262,14 +304,14 @@ class SubdivisionController extends Controller
     }
 
     /**
-     * Build tree data restricted to the current user's subdivision branch.
+     * Дерево от подразделения пользователя вниз (без соседних веток верхнего уровня).
      */
     private function buildRestrictedTreeData(): array
     {
         $user = auth()->user();
         $subdivision = $user->subdivision;
 
-        if (!$subdivision) {
+        if (! $subdivision) {
             return [
                 'chart' => [
                     'container' => '#subdivision-tree',
@@ -286,8 +328,7 @@ class SubdivisionController extends Controller
             ];
         }
 
-        $rootNode = $subdivision->root_ancestor;
-        $rootNode->load('descendants.users');
+        $subdivision->loadMissing('children');
 
         return [
             'chart' => [
@@ -297,7 +338,7 @@ class SubdivisionController extends Controller
                 'connectors' => ['type' => 'step'],
                 'node' => ['HTMLclass' => 'subdivision-node', 'collapsable' => true],
             ],
-            'nodeStructure' => $this->buildNodeStructure($rootNode),
+            'nodeStructure' => $this->buildNodeStructure($subdivision),
         ];
     }
 
@@ -326,24 +367,90 @@ class SubdivisionController extends Controller
     }
 
     /**
+     * Assign a user as head of subdivision.
+     */
+    public function assignHead(Request $request, int $id): JsonResponse
+    {
+        if (! $this->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
+        $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+        ]);
+
+        $subdivision = Subdivision::findOrFail($id);
+        $user = User::findOrFail($request->user_id);
+
+        $previousHead = User::where('subdivision_id', $id)
+            ->whereHas('roles', fn ($q) => $q->where('name', 'Руководитель отдела'))
+            ->first();
+
+        if ($previousHead && $previousHead->id !== $user->id) {
+            $previousHead->removeRole('Руководитель отдела');
+            if (! $previousHead->hasAnyRole(['Super-Admin', 'Администратор', 'Руководитель компании'])) {
+                $previousHead->assignRole('Сотрудник');
+            }
+        }
+
+        if (! $user->hasRole('Руководитель отдела')) {
+            $user->assignRole('Руководитель отдела');
+        }
+        if ($user->subdivision_id !== $id) {
+            $user->update(['subdivision_id' => $id]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$user->name} {$user->surname} назначен(а) руководителем",
+        ]);
+    }
+
+    /**
+     * Fire (soft-delete) a user from subdivision detail card.
+     */
+    public function fireUser(Request $request, int $subdivisionId): JsonResponse
+    {
+        if (! $this->isAdmin()) {
+            return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
+        }
+
+        $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+        ]);
+
+        $user = User::findOrFail($request->user_id);
+
+        if ($user->hasRole('Super-Admin')) {
+            return response()->json(['success' => false, 'message' => 'Нельзя уволить Super-Admin'], 403);
+        }
+
+        $user->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => "{$user->name} {$user->surname} уволен(а)",
+        ]);
+    }
+
+    /**
      * Export org structure as a printable HTML page (for PDF via browser print).
      */
     public function exportPdf()
     {
+        if (! $this->canAccessSubdivisionsPage()) {
+            abort(403);
+        }
+
         $currentUser = auth()->user();
         $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+        $isCompanyHead = $currentUser->hasRole('Руководитель компании');
 
-        if ($isAdmin) {
+        if ($isAdmin || $isCompanyHead) {
             $rootNodes = Subdivision::root()->ordered()->with('descendants.users')->get();
         } else {
             $subdivision = $currentUser->subdivision;
-            if ($subdivision) {
-                $rootNode = $subdivision->root_ancestor;
-                $rootNode->load('descendants.users');
-                $rootNodes = collect([$rootNode]);
-            } else {
-                $rootNodes = collect();
-            }
+            $rootNodes = $subdivision ? collect([$subdivision]) : collect();
         }
 
         return view('subdivisions.export-pdf', compact('rootNodes'));

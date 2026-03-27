@@ -80,9 +80,14 @@
 
     // Redirect to task URL from parsed title (fallback to task_id)
     $(document).on('click', '#notif-list .dropdown-item', function (e) {
-        const url = $(this).data('task-url');
+        let url = $(this).data('task-url');
         const taskId = $(this).data('task-id');
+        // Normalize bare /tasks/{id} paths to query-param form so the kanban page opens
         if (url) {
+            const match = url.match(/\/tasks\/(\d+)\s*$/);
+            if (match) {
+                url = `${baseURl}/tasks?task_id=${match[1]}`;
+            }
             e.preventDefault();
             window.location.href = url;
         } else if (taskId) {

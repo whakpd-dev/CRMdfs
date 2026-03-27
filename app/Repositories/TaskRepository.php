@@ -19,21 +19,32 @@ class TaskRepository
      */
     public function getTasksForAnalytics(array $filters): Collection
     {
+        if (array_key_exists('restrict_department_ids', $filters) && $filters['restrict_department_ids'] === []) {
+            return collect();
+        }
+
         $query = Task::query()
             ->with(['responsible', 'departments'])
             ->whereNotNull('responsible_id');
 
-        if (!empty($filters['visible_user_ids'])) {
+        if (! empty($filters['visible_user_ids'])) {
             $query->whereIn('responsible_id', $filters['visible_user_ids']);
         }
 
-        if (!empty($filters['employee_id'])) {
+        if (! empty($filters['employee_id'])) {
             $query->where('responsible_id', $filters['employee_id']);
         }
 
-        if (!empty($filters['department_id'])) {
+        if (! empty($filters['department_id'])) {
             $query->whereHas('departments', function ($q) use ($filters) {
                 $q->where('departments.id', $filters['department_id']);
+            });
+        }
+
+        if (! empty($filters['restrict_department_ids'])) {
+            $ids = $filters['restrict_department_ids'];
+            $query->whereHas('departments', function ($q) use ($ids) {
+                $q->whereIn('departments.id', $ids);
             });
         }
 

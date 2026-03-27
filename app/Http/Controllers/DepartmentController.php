@@ -21,21 +21,39 @@ class DepartmentController extends Controller
         $this->accessSettingService = $accessSettingService;
     }
 
+    protected function assertCanEditDepartments(): void
+    {
+        if (! $this->accessSettingService->userHasAccess(auth()->user(), 'edit_departments')) {
+            abort(403, 'Редактирование досок задач недоступно');
+        }
+    }
+
     public function index()
     {
+        $allowedBoardIds = $this->getAllowedBoardDepartmentIds();
+
         $departments = Department::root()->orderBy('order')->get();
 
-        $visibleUserIds = $this->getVisibleUserIds();
-        if ($visibleUserIds !== null) {
-            $departments = $this->filterDepartmentsByVisibleUsers($departments, $visibleUserIds);
+        if ($allowedBoardIds !== null) {
+            if ($allowedBoardIds === []) {
+                $departments = collect();
+            } else {
+                $departments = $departments->filter(
+                    fn (Department $d) => $this->departmentBranchIntersectsAllowed($d, $allowedBoardIds)
+                );
+            }
         }
 
-        $treeview = $this->generateHTMLForDepartmentsTreeView($departments, $this->ancestorIds());
+        $treeview = $this->generateHTMLForDepartmentsTreeView(
+            $departments,
+            $this->ancestorIds(),
+            $allowedBoardIds
+        );
 
         return view('departments.index', compact('treeview'));
     }
 
-    public function generateHTMLForDepartmentsTreeView($departments, $ids)
+    public function generateHTMLForDepartmentsTreeView($departments, $ids, ?array $allowedBoardIds = null)
     {
         $user = auth()->user();
         $canEditDepartments = $this->accessSettingService->userHasAccess($user, 'edit_departments');
@@ -44,10 +62,18 @@ class DepartmentController extends Controller
         foreach ($departments as $department) {
             $html .= '<li class="position-relative">';
 
-            if (in_array($department->id, $ids) && $department->children()->exists()) {
+            $childCollection = $department->children()->orderBy('order')->get();
+            if ($allowedBoardIds !== null) {
+                $childCollection = $childCollection->filter(
+                    fn (Department $c) => $this->departmentBranchIntersectsAllowed($c, $allowedBoardIds)
+                );
+            }
+            $hasChildren = $childCollection->isNotEmpty();
+
+            if (in_array($department->id, $ids) && $hasChildren) {
                 $html .= '<span class="opened"></span>';
             } else {
-                if ($department->children()->exists()) {
+                if ($hasChildren) {
                     $html .= '<span class="closed"></span>';
                 }
             }
@@ -60,28 +86,27 @@ class DepartmentController extends Controller
                             <img src="' . url('admin/img/edit.svg') . '" alt="add" style="display: block;">
                            </a>';
 
-                if (!$department->children()->exists()) {
+                if (! $hasChildren) {
                     $html .= '<a href="javascript:void(0)" class="btn btn-accept p-1 delete_department_btn" title="Удалить доску задач" data-department-id="' . $department->id . '"><img src="' . url('admin/img/trash.svg') . '" alt="add" style="display: block;"></a>';
                 }
             }
 
             $html .= $department->name;
 
-            // Add eye icon for viewing details (always visible) - positioned after the name
             $html .= ' <a href="javascript:void(0)" class="btn btn-info p-1 view_department_btn ml-2" title="Просмотр деталей" data-department-id="' . $department->id . '"><i data-feather="eye" class="icon-sm text-white"></i></a>';
 
-            // Add move arrow icon (always visible for departments that can be moved)
             if ($canEditDepartments) {
                 $html .= ' <a href="javascript:void(0)" class="btn btn-warning p-1 move_department_btn ml-1" title="Переместить доску задач" data-department-id="' . $department->id . '" data-department-name="' . htmlspecialchars($department->name) . '"><i data-feather="move" class="icon-sm text-white"></i></a>';
             }
 
-            if ($department->children()->exists()) {
-                $h = '<ul>' . $this->generateHTMLForDepartmentsTreeView($department->children()->orderBy('order')->get(), $ids) . '</ul>';
+            if ($hasChildren) {
+                $h = '<ul>' . $this->generateHTMLForDepartmentsTreeView($childCollection, $ids, $allowedBoardIds) . '</ul>';
                 $html .= $h;
             }
 
             $html .= '</li>';
         }
+
         return $html;
     }
 
@@ -105,33 +130,33 @@ class DepartmentController extends Controller
 
     public function store(DepartmentRequest $request)
     {
+        $this->assertCanEditDepartments();
+
         $data = $request->validated();
 
         $data['leaf'] = true;
-        $data['root'] = !isset($data['parent_id']);
+        $data['root'] = ! isset($data['parent_id']);
         $data['order'] = (Department::whereParentId($data['parent_id'])->max('order') ?? 0) + 1;
-        
-        // Explicitly handle checkbox - set to false if not present in request
+
         $data['custom_uploader_enabled'] = $request->has('custom_uploader_enabled');
 
         $department = Department::create($data);
 
-        $department->parent()->update(['leaf' => false]);
-
-
+        $department->parent()->update(['leaf' => false']);
 
         return redirect()->route('departments.index', ['department_id' => $department->id]);
     }
 
     public function update(DepartmentRequest $request, string $department)
     {
+        $this->assertCanEditDepartments();
+
         $department = Department::find($department);
 
         $data = $request->validated();
 
         unset($data['parent_id']);
 
-        // Explicitly handle checkbox - set to false if not present in request
         $data['custom_uploader_enabled'] = $request->has('custom_uploader_enabled');
 
         $department->update($data);
@@ -147,23 +172,30 @@ class DepartmentController extends Controller
         try {
             $department = Department::with(['users.roles', 'children.users.roles'])->find($id);
 
-            if (!$department) {
+            if (! $department) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Доска задач не найдена',
                 ], 404);
             }
 
+            $allowedBoardIds = $this->getAllowedBoardDepartmentIds();
+            if ($allowedBoardIds !== null && ! in_array($department->id, $allowedBoardIds, true)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Нет доступа',
+                ], 403);
+            }
+
+            $headUser = $department->users->first(function ($user) {
+                return $user->roles->contains('name', 'Руководитель отдела');
+            });
+
             $allUsers = $department->users;
 
-            // Get users from child departments recursively
             foreach ($department->children as $child) {
                 $allUsers = $allUsers->merge($this->getAllUsersRecursively($child));
             }
-
-            $headUser = $allUsers->first(function ($user) {
-                return $user->roles->contains('name', 'Руководитель отдела');
-            });
 
             $details = [
                 'department' => $department,
@@ -201,23 +233,24 @@ class DepartmentController extends Controller
         }
     }
 
-
     public function move(Request $request, Department $department)
     {
+        if (! $this->accessSettingService->userHasAccess(auth()->user(), 'edit_departments')) {
+            return response()->json(['error' => 'Редактирование досок недоступно'], 403);
+        }
+
         $request->validate([
             'new_parent_id' => 'nullable|exists:departments,id',
-            'set_as_root' => 'boolean'
+            'set_as_root' => 'boolean',
         ]);
 
         $newParentId = $request->input('new_parent_id');
         $setAsRoot = $request->input('set_as_root', false);
 
-        // Prevent moving a department to itself or its descendants
         if ($newParentId && $this->isDescendant($department->id, $newParentId)) {
             return response()->json(['error' => 'Нельзя переместить отдел в свой дочерний отдел'], 422);
         }
 
-        // Update the old parent's leaf status if needed
         $oldParent = $department->parent;
 
         if ($setAsRoot) {
@@ -227,7 +260,6 @@ class DepartmentController extends Controller
             $department->parent_id = $newParentId;
             $department->root = is_null($newParentId);
 
-            // Update new parent's leaf status
             if ($newParentId) {
                 Department::find($newParentId)->update(['leaf' => false]);
             }
@@ -235,8 +267,7 @@ class DepartmentController extends Controller
 
         $department->save();
 
-        // Update old parent's leaf status if it has no more children
-        if ($oldParent && !$oldParent->children()->exists()) {
+        if ($oldParent && ! $oldParent->children()->exists()) {
             $oldParent->update(['leaf' => true]);
         }
 
@@ -245,16 +276,16 @@ class DepartmentController extends Controller
 
     public function getForDropdown()
     {
-        $departments = Department::with('parent')->get();
+        $all = Department::with('parent')->get();
+        $allowedBoardIds = $this->getAllowedBoardDepartmentIds();
 
-        $visibleUserIds = $this->getVisibleUserIds();
-        if ($visibleUserIds !== null) {
-            $visibleDeptIds = \DB::table('department_user')
-                ->whereIn('user_id', $visibleUserIds)
-                ->pluck('department_id')
-                ->unique()
-                ->toArray();
-            $departments = $departments->filter(fn($d) => in_array($d->id, $visibleDeptIds));
+        if ($allowedBoardIds === null) {
+            $departments = $all;
+        } elseif ($allowedBoardIds === []) {
+            return response()->json([]);
+        } else {
+            $allowedSet = array_flip($allowedBoardIds);
+            $departments = $all->filter(fn ($d) => isset($allowedSet[$d->id]));
         }
 
         $hierarchicalData = $this->buildHierarchicalDropdownData($departments);
@@ -285,7 +316,7 @@ class DepartmentController extends Controller
                 $prefix = str_repeat('— ', $level);
                 $result[] = [
                     'id' => $department->id,
-                    'text' => $prefix . $department->name
+                    'text' => $prefix . $department->name,
                 ];
 
                 $children = $this->buildHierarchicalDropdownData($departments, $department->id, $level + 1);
@@ -310,45 +341,14 @@ class DepartmentController extends Controller
         return $users;
     }
 
-    /**
-     * Filter departments collection keeping only those that have at least one visible user
-     * (directly or in children).
-     */
-    private function filterDepartmentsByVisibleUsers($departments, array $visibleUserIds)
-    {
-        $visibleDeptIds = \DB::table('department_user')
-            ->whereIn('user_id', $visibleUserIds)
-            ->pluck('department_id')
-            ->unique()
-            ->toArray();
-
-        $allDeptIds = $this->expandDepartmentAncestors($visibleDeptIds);
-
-        return $departments->filter(fn($d) => in_array($d->id, $allDeptIds));
-    }
-
-    /**
-     * Given a set of department IDs, expand to include all ancestor IDs
-     * so the tree remains properly connected.
-     */
-    private function expandDepartmentAncestors(array $deptIds): array
-    {
-        $all = collect($deptIds);
-        foreach ($deptIds as $id) {
-            $dept = Department::find($id);
-            while ($dept && $dept->parent_id) {
-                $all->push($dept->parent_id);
-                $dept = $dept->parent;
-            }
-        }
-        return $all->unique()->toArray();
-    }
-
     public function destroy(string $department)
     {
+        $this->assertCanEditDepartments();
+
         $department = Department::find($department);
 
         $department->delete();
+
         return redirect()->back()->with('success', 'Доска задач успешно удалена');
     }
 
@@ -366,7 +366,20 @@ class DepartmentController extends Controller
             ]);
         }
 
-        // Check if any of the selected departments has custom uploader enabled
+        $allowedBoardIds = $this->getAllowedBoardDepartmentIds();
+        if ($allowedBoardIds !== null) {
+            $departmentIds = array_values(array_filter(
+                $departmentIds,
+                fn ($id) => in_array((int) $id, $allowedBoardIds, true)
+            ));
+            if ($departmentIds === []) {
+                return response()->json([
+                    'enabled' => false,
+                    'label' => null,
+                ]);
+            }
+        }
+
         $department = Department::whereIn('id', $departmentIds)
             ->where('custom_uploader_enabled', true)
             ->first();

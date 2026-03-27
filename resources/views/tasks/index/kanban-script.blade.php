@@ -200,21 +200,17 @@
         // Track if we're dragging to distinguish from clicks
         window.isDragging = false;
 
-        // Detect touch device to disable drag & drop on mobile
-        const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
-
         columns.forEach(column => {
             new Sortable(column, {
                 group: 'tasks',
-                disabled: isTouchDevice,
-                delay: 0,
-                delayOnTouchOnly: false,
+                disabled: false,
+                delay: 150,
+                delayOnTouchOnly: true,
                 fallbackOnBody: true,
                 fallbackTolerance: 5,
                 filter: '.task-status-locked',
                 preventOnFilter: false,
                 onMove: function(evt) {
-                    if (isTouchDevice) return false;
                     const canChangeStatus = evt.dragged.getAttribute(
                         'data-can-change-status');
                     return canChangeStatus === 'true';

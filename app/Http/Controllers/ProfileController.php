@@ -57,13 +57,13 @@ class ProfileController extends Controller
 
         // Save notification preferences
         if ($request->has('notifications')) {
-            $enabledTypes = $request->input('notifications', []);
-            $allTypes = \App\Models\NotificationType::pluck('slug')->toArray();
+            $enabledIds = $request->input('notifications', []);
+            $allTypes = \App\Models\NotificationType::all();
 
-            foreach ($allTypes as $slug) {
+            foreach ($allTypes as $type) {
                 \App\Models\UserNotificationSetting::updateOrCreate(
-                    ['user_id' => $user->id, 'notification_type_slug' => $slug],
-                    ['enabled' => in_array($slug, $enabledTypes)]
+                    ['user_id' => $user->id, 'notification_type_id' => $type->id],
+                    ['enabled' => in_array($type->id, $enabledIds)]
                 );
             }
         }

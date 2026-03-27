@@ -55,7 +55,7 @@
                 'icon' => 'server',
             ])
 
-            @role('Super-Admin|Администратор')
+            @role('Super-Admin|Администратор|Руководитель отдела|Руководитель компании')
                 @include('partials.sidebar.navItem', [
                     'name' => 'Подразделения',
                     'routeName' => 'subdivisions.index',

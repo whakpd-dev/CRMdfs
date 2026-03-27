@@ -14,22 +14,26 @@
                 <div class="card-body">
                     <form method="GET" class="schedule-filter-form">
                         <div class="row align-items-end">
-                            <div class="col-12 col-md-3 mb-2 mb-md-0">
+                            <div class="col-6 col-md-2 mb-2 mb-md-0">
                                 <label class="small text-muted mb-1">Период с</label>
                                 <input type="date" name="from" value="{{ $from->format('Y-m-d') }}" class="form-control form-control-sm">
                             </div>
-                            <div class="col-12 col-md-3 mb-2 mb-md-0">
+                            <div class="col-6 col-md-2 mb-2 mb-md-0">
                                 <label class="small text-muted mb-1">Период по</label>
                                 <input type="date" name="to" value="{{ $to->format('Y-m-d') }}" class="form-control form-control-sm">
                             </div>
                             <div class="col-12 col-md-3 mb-2 mb-md-0">
                                 <label class="small text-muted mb-1">Подразделение</label>
-                                <select name="subdivision_id" class="form-control form-control-sm">
-                                    <option value="">Все</option>
+                                <select name="subdivision_id" id="schedule-subdivision-select" class="form-control form-control-sm" style="width:100%">
+                                    <option value="">Все подразделения</option>
                                     @foreach($subdivisions as $sub)
-                                        <option value="{{ $sub->id }}" {{ $subdivisionId == $sub->id ? 'selected' : '' }}>{{ $sub->name }}</option>
+                                        <option value="{{ $sub->id }}" {{ $subdivisionId == $sub->id ? 'selected' : '' }}>{{ str_repeat('— ', max(0, ($sub->level ?? 1) - 1)) }}{{ $sub->name }}</option>
                                     @endforeach
                                 </select>
+                            </div>
+                            <div class="col-12 col-md-2 mb-2 mb-md-0">
+                                <label class="small text-muted mb-1">Поиск сотрудника</label>
+                                <input type="text" name="search" value="{{ $search ?? '' }}" class="form-control form-control-sm" placeholder="ФИО...">
                             </div>
                             <div class="col-12 col-md-3">
                                 <div class="schedule-actions">
@@ -85,6 +89,9 @@
                                 <i data-feather="chevron-right"></i>
                             </button>
                             <button type="button" class="btn btn-sm btn-outline-secondary ml-2" id="calToday">Сегодня</button>
+                            <span class="small text-muted ml-2 d-none d-md-inline cal-legend-today" title="Текущая дата в сетке">
+                                <span class="cal-legend-ring d-inline-block align-middle mr-1"></span> сегодня
+                            </span>
                         </div>
 
                         {{-- Weekday headers --}}
@@ -159,28 +166,55 @@
                                         <tr>
                                             <td><strong>{{ $user->name }} {{ $user->surname }}</strong></td>
                                             <td><small class="text-muted">{{ $user->position ?? '—' }}</small></td>
-                                            <td><small>{{ $user->subdivision?->name ?? '—' }}</small></td>
+                                            <td><small>@php
+                                                    $subLabels = $userScheduleSubdivisionLabels[$user->id] ?? collect();
+                                                @endphp
+                                                @if($subLabels->isNotEmpty())
+                                                    {{ $subLabels->count() > 1 ? $subLabels->implode(', ') : $subLabels->first() }}
+                                                @else
+                                                    {{ $user->subdivision?->name ?? '—' }}
+                                                @endif
+                                            </small></td>
                                             @foreach($dates as $date)
                                                 @php
-                                                    $entry = $schedules->first(fn($s) => $s->user_id === $user->id && $s->date->format('Y-m-d') === $date->format('Y-m-d'));
-                                                    $tagColor = '#28a745';
-                                                    if ($entry && isset($scheduleTags[$entry->shift_type])) {
-                                                        $tagColor = $scheduleTags[$entry->shift_type]->color;
-                                                    }
+                                                    $entries = $schedules->filter(fn($s) => $s->user_id === $user->id && $s->date->format('Y-m-d') === $date->format('Y-m-d'))->values();
+                                                    $hasManual = $entries->contains(fn($e) => $e->source === 'manual');
+                                                    $markSubdivisions = $entries->map(fn($e) => [
+                                                        'id' => $e->subdivision_id,
+                                                        'name' => $e->subdivision?->name ?? 'Без филиала',
+                                                    ])->unique(fn ($x) => $x['id'] === null ? '_null' : (string) $x['id'])->values();
+                                                    $cellLabels = $taskLabelsMap[$user->id . '_' . $date->format('Y-m-d')] ?? [];
                                                 @endphp
                                                 <td class="text-center {{ $date->isWeekend() ? 'bg-light' : '' }} {{ $canMark ? 'schedule-cell' : '' }}"
-                                                    @if($canMark) data-user-id="{{ $user->id }}" data-date="{{ $date->format('Y-m-d') }}" data-user-name="{{ $user->name }} {{ $user->surname }}" data-source="{{ $entry->source ?? '' }}" @endif>
-                                                    @if($entry)
-                                                        <span class="badge" style="background-color: {{ $tagColor }}; color: #fff;" title="{{ $scheduleTags[$entry->shift_type]->name ?? $entry->shift_type }}{{ $entry->source === 'manual' ? ' (вручную)' : '' }}">
+                                                    @if($canMark) data-user-id="{{ $user->id }}" data-date="{{ $date->format('Y-m-d') }}" data-user-name="{{ $user->name }} {{ $user->surname }}" data-has-manual="{{ $hasManual ? '1' : '0' }}" data-mark-subdivisions="{{ e($markSubdivisions->toJson(JSON_UNESCAPED_UNICODE)) }}" @endif>
+                                                    @forelse($entries as $entry)
+                                                        @php
+                                                            $tagColor = '#28a745';
+                                                            if (isset($scheduleTags[$entry->shift_type])) {
+                                                                $tagColor = $scheduleTags[$entry->shift_type]->color;
+                                                            }
+                                                            $branchHint = $entry->subdivision?->name ? $entry->subdivision->name.' · ' : '';
+                                                        @endphp
+                                                        <span class="badge d-inline-block mb-1" style="background-color: {{ $tagColor }}; color: #fff; font-size: 0.7rem; white-space: normal; max-width: 100%;" title="{{ $branchHint }}{{ $scheduleTags[$entry->shift_type]->name ?? $entry->shift_type }}{{ $entry->source === 'manual' ? ' (вручную)' : '' }}">
                                                             @if($entry->shift_start)
                                                                 {{ substr($entry->shift_start, 0, 5) }}
-                                                                @if($entry->shift_end) - {{ substr($entry->shift_end, 0, 5) }} @endif
+                                                                @if($entry->shift_end)-{{ substr($entry->shift_end, 0, 5) }}@endif
                                                             @else
                                                                 {{ $scheduleTags[$entry->shift_type]->name ?? $entry->shift_type }}
                                                             @endif
+                                                            @if($entry->subdivision?->name)
+                                                                <span class="d-block font-weight-normal" style="opacity:.9;font-size:0.65rem;">{{ \Illuminate\Support\Str::limit($entry->subdivision->name, 18) }}</span>
+                                                            @endif
                                                         </span>
-                                                    @else
+                                                    @empty
                                                         <span class="text-muted">—</span>
+                                                    @endforelse
+                                                    @if(!empty($cellLabels))
+                                                        <div class="task-label-dots">
+                                                            @foreach(collect($cellLabels)->unique('label_name')->take(4) as $tl)
+                                                                <span class="task-label-dot" style="background:{{ $tl['label_color'] }}" title="{{ $tl['label_name'] }}: {{ $tl['task_title'] }}"></span>
+                                                            @endforeach
+                                                        </div>
                                                     @endif
                                                 </td>
                                             @endforeach
@@ -196,12 +230,21 @@
                                 </tfoot>
                             </table>
 
-                            @if(collect($scheduleTags)->isNotEmpty())
-                                <div class="mt-3 d-flex flex-wrap" style="gap: 12px;">
-                                    <small class="text-muted mr-2">Легенда:</small>
+                            @if(collect($scheduleTags)->isNotEmpty() || $allTaskLabels->isNotEmpty())
+                                <div class="mt-3 d-flex flex-wrap align-items-center" style="gap: 12px;">
+                                    <small class="text-muted mr-2"><strong>Смены:</strong></small>
                                     @foreach($scheduleTags as $tag)
                                         <span class="badge" style="background-color: {{ $tag->color }}; color: #fff;">{{ $tag->name }}</span>
                                     @endforeach
+                                    @if($allTaskLabels->isNotEmpty())
+                                        <span class="mx-2 text-muted">|</span>
+                                        <small class="text-muted mr-2"><strong>Задачи:</strong></small>
+                                        @foreach($allTaskLabels as $tl)
+                                            <span class="d-inline-flex align-items-center" style="gap:3px;font-size:11px;">
+                                                <span class="task-label-dot-legend" style="background:{{ $tl->color }}"></span>{{ $tl->name }}
+                                            </span>
+                                        @endforeach
+                                    @endif
                                 </div>
                             @endif
                         @endif
@@ -224,6 +267,10 @@
                         <strong id="markUserName"></strong><br>
                         <span class="text-muted" id="markDate"></span>
                     </p>
+                    <div id="markSubdivisionWrap" class="mt-2" style="display:none;">
+                        <label class="small text-muted d-block mb-1">Подразделение (филиал)</label>
+                        <select id="markSubdivisionSelect" class="form-control form-control-sm"></select>
+                    </div>
                     <div class="mark-tags-grid">
                         @foreach($scheduleTags as $tag)
                             <button type="button" class="mark-tag-btn" data-shift-type="{{ $tag->shift_type }}" style="border-color: {{ $tag->color }}; color: {{ $tag->color }};">
@@ -298,6 +345,27 @@
     }
     #markTimeFields .flex-fill { min-width: 0; }
     #markTimeFields .d-flex { gap: 8px; }
+
+    .task-label-dots {
+        display: flex;
+        gap: 2px;
+        justify-content: center;
+        margin-top: 2px;
+    }
+    .task-label-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+        cursor: help;
+    }
+    .task-label-dot-legend {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+    }
 
     /* ===== Custom Calendar ===== */
     .cal-card {
@@ -415,10 +483,12 @@
         color: #ced4da;
     }
 
+    /* «Сегодня»: тот же размер круга, что у остальных дней — только кольцо (без увеличенного диска) */
     .cal-day.cal-day-today .cal-day-num {
-        background: #228be6;
-        color: #fff;
+        background: transparent;
+        color: #228be6;
         font-weight: 700;
+        box-shadow: 0 0 0 2px #228be6;
     }
 
     .cal-day.cal-day-weekend .cal-day-num {
@@ -642,9 +712,17 @@
             padding: 4px 8px;
         }
 
-        .cal-header {
-            padding: 12px;
-        }
+    .cal-legend-ring {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        box-shadow: 0 0 0 2px #228be6;
+        vertical-align: middle;
+    }
+
+    .cal-header {
+        padding: 12px;
+    }
 
         .cal-title {
             font-size: 1rem;
@@ -689,26 +767,69 @@
 <script>
 $(function(){
     feather.replace();
+
+    if ($.fn.select2) {
+        $('#schedule-subdivision-select').select2({
+            placeholder: 'Все подразделения',
+            allowClear: true,
+            width: '100%'
+        });
+    }
+
     var exportBaseUrl = '{{ route("schedule.export") }}';
     function updateExportLink() {
         var from = $('input[name="from"]').val();
         var to = $('input[name="to"]').val();
-        var subdivisionId = $('select[name="subdivision_id"]').val();
+        var subdivisionId = $('#schedule-subdivision-select').val();
         var params = '?from=' + from + '&to=' + to;
         if (subdivisionId) params += '&subdivision_id=' + subdivisionId;
         $('#csv-export-link').attr('href', exportBaseUrl + params);
     }
-    $('input[name="from"], input[name="to"], select[name="subdivision_id"]').on('change', updateExportLink);
+    $('input[name="from"], input[name="to"]').on('change', updateExportLink);
+    $('#schedule-subdivision-select').on('change', updateExportLink);
 
     @if($canMark)
     var markUserId, markDate, selectedType;
     var csrfToken = $('meta[name="csrf-token"]').attr('content');
 
+    var scheduleMarkCtx = window.scheduleMarkCtx || {
+        chosenSubdivisionId: '',
+        getSubdivisionForApi: function() {
+            if ($('#markSubdivisionWrap').is(':visible')) {
+                return $('#markSubdivisionSelect').val() || '';
+            }
+            return this.chosenSubdivisionId === undefined || this.chosenSubdivisionId === null ? '' : String(this.chosenSubdivisionId);
+        },
+        applySubs: function(subs) {
+            this.chosenSubdivisionId = '';
+            $('#markSubdivisionWrap').hide();
+            $('#markSubdivisionSelect').empty();
+            if (subs.length > 1) {
+                $('#markSubdivisionWrap').show();
+                subs.forEach(function(s) {
+                    var val = (s.id === null || s.id === undefined) ? '' : String(s.id);
+                    $('#markSubdivisionSelect').append($('<option>', { value: val, text: s.name || '—' }));
+                });
+            } else if (subs.length === 1) {
+                var v = subs[0].id;
+                this.chosenSubdivisionId = (v === null || v === undefined) ? '' : String(v);
+            }
+        }
+    };
+    window.scheduleMarkCtx = scheduleMarkCtx;
+
     $(document).on('click', '.schedule-cell', function() {
         markUserId = $(this).data('user-id');
         markDate = $(this).data('date');
         var userName = $(this).data('user-name');
-        var source = $(this).data('source');
+        var hasManual = $(this).attr('data-has-manual') === '1';
+        var rawSubs = $(this).attr('data-mark-subdivisions');
+        var subs = [];
+        try {
+            subs = rawSubs ? JSON.parse(rawSubs) : [];
+        } catch (e) { subs = []; }
+
+        scheduleMarkCtx.applySubs(subs);
 
         $('#markUserName').text(userName);
         $('#markDate').text(markDate);
@@ -720,7 +841,7 @@ $(function(){
         $('#markTimeFields').hide();
         $('#markShiftStart').val('');
         $('#markShiftEnd').val('');
-        $('#markDeleteBtn').toggle(source === 'manual');
+        $('#markDeleteBtn').toggle(hasManual);
         $('#scheduleMarkModal').modal('show');
     });
 
@@ -739,17 +860,24 @@ $(function(){
         var btn = $(this);
         btn.prop('disabled', true).text('...');
 
+        var postData = {
+            user_id: markUserId,
+            date: markDate,
+            shift_type: selectedType,
+            shift_start: selectedType === 'work' ? $('#markShiftStart').val() || null : null,
+            shift_end: selectedType === 'work' ? $('#markShiftEnd').val() || null : null,
+        };
+        if ($('#markSubdivisionWrap').is(':visible')) {
+            postData.subdivision_id = $('#markSubdivisionSelect').val();
+        } else if (scheduleMarkCtx.getSubdivisionForApi() !== '') {
+            postData.subdivision_id = scheduleMarkCtx.getSubdivisionForApi();
+        }
+
         $.ajax({
             url: '{{ route("schedule.mark.store") }}',
             method: 'POST',
             headers: {'X-CSRF-TOKEN': csrfToken},
-            data: {
-                user_id: markUserId,
-                date: markDate,
-                shift_type: selectedType,
-                shift_start: selectedType === 'work' ? $('#markShiftStart').val() || null : null,
-                shift_end: selectedType === 'work' ? $('#markShiftEnd').val() || null : null,
-            },
+            data: postData,
             success: function(r) {
                 if (r.success) {
                     $('#scheduleMarkModal').modal('hide');
@@ -767,21 +895,47 @@ $(function(){
         });
     });
 
+    $(document).on('click', '.cal-mark-btn', function(e) {
+        e.stopPropagation();
+        markUserId = $(this).data('user-id');
+        markDate = $(this).data('date');
+        var userName = $(this).data('user-name');
+        scheduleMarkCtx.applySubs([]);
+        $('#markUserName').text(userName);
+        $('#markDate').text(markDate);
+        selectedType = null;
+        $('.mark-tag-btn').removeClass('active').each(function() { $(this).css('background', '#fff'); });
+        $('#markSaveBtn').prop('disabled', true);
+        $('#markTimeFields').hide();
+        $('#markShiftStart').val('');
+        $('#markShiftEnd').val('');
+        $('#markDeleteBtn').hide();
+        $('#scheduleMarkModal').modal('show');
+    });
+
     $('#markDeleteBtn').on('click', function() {
         var btn = $(this);
         btn.prop('disabled', true);
+        var delData = { user_id: markUserId, date: markDate };
+        if ($('#markSubdivisionWrap').is(':visible')) {
+            delData.subdivision_id = $('#markSubdivisionSelect').val();
+        } else if (scheduleMarkCtx.getSubdivisionForApi() !== '') {
+            delData.subdivision_id = scheduleMarkCtx.getSubdivisionForApi();
+        }
         $.ajax({
             url: '{{ route("schedule.mark.delete") }}',
             method: 'DELETE',
             headers: {'X-CSRF-TOKEN': csrfToken},
-            data: { user_id: markUserId, date: markDate },
+            data: delData,
             success: function(r) {
                 if (r.success) {
                     $('#scheduleMarkModal').modal('hide');
                     location.reload();
                 }
             },
-            error: function() { alert('Ошибка удаления'); },
+            error: function(xhr) {
+                alert(xhr.responseJSON?.message || 'Ошибка удаления');
+            },
             complete: function() { btn.prop('disabled', false); }
         });
     });
@@ -1038,61 +1192,6 @@ $(function() {
         return five;
     }
 
-    @if($canMark)
-    var markUserId, markDate, selectedType;
-    var csrfToken = $('meta[name="csrf-token"]').attr('content');
-
-    $(document).on('click', '.cal-mark-btn', function(e) {
-        e.stopPropagation();
-        markUserId = $(this).data('user-id');
-        markDate = $(this).data('date');
-        var userName = $(this).data('user-name');
-
-        $('#markUserName').text(userName);
-        $('#markDate').text(markDate);
-        selectedType = null;
-        $('.mark-tag-btn').removeClass('active').each(function() { $(this).css('background','#fff'); });
-        $('#markSaveBtn').prop('disabled', true);
-        $('#markTimeFields').hide();
-        $('#markShiftStart').val('');
-        $('#markShiftEnd').val('');
-        $('#markDeleteBtn').hide();
-        $('#scheduleMarkModal').modal('show');
-    });
-
-    $(document).on('click', '.mark-tag-btn', function() {
-        $('.mark-tag-btn').removeClass('active').each(function() { $(this).css('background','#fff'); });
-        $(this).addClass('active').css('background', $(this).css('border-color'));
-        selectedType = $(this).data('shift-type');
-        $('#markSaveBtn').prop('disabled', false);
-        $('#markTimeFields').toggle(selectedType === 'work');
-    });
-
-    $('#markSaveBtn').on('click', function() {
-        if (!selectedType) return;
-        var btn = $(this);
-        btn.prop('disabled',true).text('...');
-        $.ajax({
-            url: '{{ route("schedule.mark.store") }}',
-            method: 'POST',
-            headers: {'X-CSRF-TOKEN': csrfToken},
-            data: {
-                user_id: markUserId, date: markDate, shift_type: selectedType,
-                shift_start: selectedType==='work' ? ($('#markShiftStart').val()||null) : null,
-                shift_end: selectedType==='work' ? ($('#markShiftEnd').val()||null) : null,
-            },
-            success: function(r) {
-                if (r.success) {
-                    $('#scheduleMarkModal').modal('hide');
-                    if (selectedDate) loadDayDetails(selectedDate);
-                    renderCalendar();
-                } else { alert(r.message||'Ошибка'); }
-            },
-            error: function(xhr) { alert(xhr.responseJSON?.message||'Ошибка'); },
-            complete: function() { btn.prop('disabled',false).text('Сохранить'); }
-        });
-    });
-    @endif
 });
 </script>
 @endif

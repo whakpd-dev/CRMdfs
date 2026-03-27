@@ -119,6 +119,8 @@ Route::middleware(['auth'])
         Route::get('subdivisions/export-pdf', [SubdivisionController::class, 'exportPdf'])->name('subdivisions.export-pdf');
         Route::resource('subdivisions', SubdivisionController::class);
         Route::post('subdivisions/{subdivision}/move', [SubdivisionController::class, 'move'])->name('subdivisions.move');
+        Route::post('subdivisions/{subdivision}/assign-head', [SubdivisionController::class, 'assignHead'])->name('subdivisions.assign-head');
+        Route::post('subdivisions/{subdivision}/fire-user', [SubdivisionController::class, 'fireUser'])->name('subdivisions.fire-user');
         Route::get('subdivisions/tree/data', [SubdivisionController::class, 'getTreeData'])->name('subdivisions.tree.data');
         Route::get('subdivisions/dropdown/data', [SubdivisionController::class, 'getForDropdown'])->name('subdivisions.dropdown.data');
 

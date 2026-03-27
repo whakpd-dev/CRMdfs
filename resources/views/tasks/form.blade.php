@@ -775,16 +775,29 @@
             $('#assign_by_position').on('change', function() {
                 if ($(this).is(':checked')) {
                     $('#position-select-wrapper').slideDown();
-                    $('#responsible_ids').closest('.form-group').hide();
                 } else {
                     $('#position-select-wrapper').slideUp();
                     $posSelect.val('').trigger('change');
-                    $('#responsible_ids').closest('.form-group').show();
                 }
             });
-            if ($('#assign_by_position').is(':checked')) {
-                $('#responsible_ids').closest('.form-group').hide();
-            }
+
+            $posSelect.on('change', function() {
+                var position = $(this).val();
+                if (!position) {
+                    $('#responsible_ids').val([]).trigger('change');
+                    updateTaskModeVisibility();
+                    return;
+                }
+                var matchIds = [];
+                $('#responsible_ids option').each(function() {
+                    var text = $(this).text();
+                    if (text.indexOf(position) !== -1) {
+                        matchIds.push($(this).val());
+                    }
+                });
+                $('#responsible_ids').val(matchIds).trigger('change');
+                updateTaskModeVisibility();
+            });
 
             // Form validation before submission
             $('form').on('submit', function(e) {

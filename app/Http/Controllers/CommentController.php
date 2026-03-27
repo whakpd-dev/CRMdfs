@@ -246,18 +246,12 @@ class CommentController extends Controller
      */
     private function canAccessTask($taskId): bool
     {
-        $visibleUserIds = $this->getVisibleUserIds();
-        if ($visibleUserIds === null) {
-            return true;
-        }
-
         $task = Task::find($taskId);
-        if (!$task) {
+        if (! $task) {
             return true;
         }
 
-        $taskUserIds = collect([$task->user_id, $task->responsible_id])->filter()->toArray();
-        return !empty(array_intersect($taskUserIds, $visibleUserIds)) || in_array(auth()->id(), $taskUserIds);
+        return $this->userCanViewTask($task);
     }
 
     /**

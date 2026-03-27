@@ -277,14 +277,26 @@ class User extends Authenticatable implements HasMedia
 
     public function isManagerOf(User $target): bool
     {
-        if (!$this->hasRole('Руководитель отдела') && !$this->hasRole('Руководитель компании') && !$this->hasRole('Super-Admin') && !$this->hasRole('Администратор')) {
+        if (! $this->hasRole('Руководитель отдела') && ! $this->hasRole('Руководитель компании') && ! $this->hasRole('Super-Admin') && ! $this->hasRole('Администратор')) {
             return false;
         }
+
+        // Руководитель отдела не управляет задачами других руководителей в своём поддереве.
+        if ($this->hasRole('Руководитель отдела')
+            && ! $this->hasRole('Руководитель компании')
+            && ! $this->hasRole('Super-Admin')
+            && ! $this->hasRole('Администратор')) {
+            if ($target->hasRole('Руководитель отдела') || $target->hasRole('Руководитель компании')) {
+                return false;
+            }
+        }
+
         $subdivision = $this->subdivision;
-        if (!$subdivision) {
+        if (! $subdivision) {
             return false;
         }
         $subordinateIds = $subdivision->allUsers()->pluck('id')->toArray();
+
         return in_array($target->id, $subordinateIds);
     }
 

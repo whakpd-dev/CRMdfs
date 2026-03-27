@@ -35,18 +35,14 @@ class TaskController extends Controller
     {
         $currentUser = User::find(auth()->id());
         $isAdmin = $this->isAdmin();
-        $visibleUserIds = $this->getVisibleUserIds();
+        $globalScope = $this->hasGlobalTaskAndAnalyticsScope();
 
-        if ($isAdmin) {
+        if ($isAdmin || $globalScope) {
             $departments = Department::orderBy('name')->get();
-        } else {
-            $departments = $currentUser->departments()->orderBy('name')->get();
-        }
-
-        if ($visibleUserIds === null) {
             $users = User::query()->orderBy('name')->get();
         } else {
-            $users = User::whereIn('id', $visibleUserIds)->orderBy('name')->get();
+            $departments = $currentUser->departments()->orderBy('name')->get();
+            $users = User::whereIn('id', $this->getCoBoardUserIds())->orderBy('name')->get();
         }
 
         if (request()->filled('task_id')) {
@@ -87,9 +83,8 @@ class TaskController extends Controller
             $q->whereIn('department_id', $departmentIds);
         });
 
-        $visibleUserIds = $this->getVisibleUserIds();
-        if ($visibleUserIds !== null) {
-            $query->whereIn('id', $visibleUserIds);
+        if (! $this->isAdmin() && ! $this->hasGlobalTaskAndAnalyticsScope()) {
+            $query->whereIn('id', $this->getCoBoardUserIds());
         }
 
         $users = $query->with('roles')->orderBy('name')->get(['id', 'name', 'surname', 'position']);
@@ -257,23 +252,22 @@ class TaskController extends Controller
     /**
      * Get task details for modal via AJAX
      */
-    public function show(Task $task)
+    public function show(Request $request, Task $task)
     {
-        try {
-            $task->load(['responsible', 'responsibles', 'observers', 'departments', 'subtasks', 'user', 'labels']);
+        $task->loadMissing(['responsible', 'responsibles', 'observers', 'departments', 'subtasks', 'user', 'labels']);
 
-            $visibleUserIds = $this->getVisibleUserIds();
-            if ($visibleUserIds !== null) {
-                $taskUserIds = collect([$task->user_id, $task->responsible_id])
-                    ->merge($task->responsibles->pluck('id'))
-                    ->merge($task->observers->pluck('id'))
-                    ->filter()->unique()->toArray();
-
-                if (empty(array_intersect($taskUserIds, $visibleUserIds)) && !in_array(auth()->id(), $taskUserIds)) {
-                    return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
-                }
+        if (!$this->userCanViewTask($task)) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
             }
+            abort(403);
+        }
 
+        if (!$request->expectsJson()) {
+            return redirect()->route('tasks.index', ['task_id' => $task->id]);
+        }
+
+        try {
             $currentUser = User::find(auth()->id());
             $isAdmin = $this->isAdmin();
 
@@ -454,33 +448,49 @@ class TaskController extends Controller
     public function getDepartmentUsers(Task $task)
     {
         try {
-            // $currentUser = auth()->user();
-
-            // // Check if current user is the responsible user
-            // if ($task->responsible_id !== $currentUser->id) {
-            //     return response()->json([
-            //         'success' => false,
-            //         'message' => 'Только ответственный может делегировать задачу'
-            //     ], 403);
-            // }
-
-            $responsible = $task->responsible;
-            if (!$responsible) {
+            $currentUser = auth()->user();
+            if ($task->responsible_id !== $currentUser->id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'У задачи нет ответственного'
+                    'message' => 'Только ответственный может делегировать задачу',
+                ], 403);
+            }
+
+            $task->loadMissing(['departments', 'responsible']);
+            $responsible = $task->responsible;
+            if (! $responsible) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'У задачи нет ответственного',
                 ], 400);
             }
 
-            // Get users from the same departments as the task
             $taskDepartmentIds = $task->departments->pluck('id');
-            $users = User::whereHas('departments', function ($query) use ($taskDepartmentIds) {
-                $query->whereIn('department_id', $taskDepartmentIds);
-            })->where('id', '!=', $responsible->id)->get(['id', 'name', 'surname', 'position']);
+
+            $users = User::query()
+                ->where('id', '!=', $responsible->id)
+                ->where(function ($q) use ($taskDepartmentIds, $responsible) {
+                    if ($taskDepartmentIds->isNotEmpty() && $responsible->subdivision_id) {
+                        $q->whereHas('departments', function ($query) use ($taskDepartmentIds) {
+                            $query->whereIn('department_id', $taskDepartmentIds);
+                        })->orWhere('subdivision_id', $responsible->subdivision_id);
+                    } elseif ($taskDepartmentIds->isNotEmpty()) {
+                        $q->whereHas('departments', function ($query) use ($taskDepartmentIds) {
+                            $query->whereIn('department_id', $taskDepartmentIds);
+                        });
+                    } elseif ($responsible->subdivision_id) {
+                        $q->where('subdivision_id', $responsible->subdivision_id);
+                    } else {
+                        $q->whereRaw('0 = 1');
+                    }
+                })
+                ->orderBy('surname')
+                ->orderBy('name')
+                ->get(['id', 'name', 'surname', 'position']);
 
             return response()->json([
                 'success' => true,
-                'users' => $users
+                'users' => $users,
             ]);
         } catch (Exception $e) {
             return response()->json([
@@ -510,24 +520,28 @@ class TaskController extends Controller
                 'new_responsible_id' => 'required|exists:users,id'
             ]);
 
-            $newResponsible = User::find($request->new_responsible_id);
+            $newResponsible = User::with('departments')->find($request->new_responsible_id);
             $currentResponsible = $task->responsible;
 
-            if (!$currentResponsible) {
+            if (! $currentResponsible) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'У задачи нет текущего ответственного'
+                    'message' => 'У задачи нет текущего ответственного',
                 ], 400);
             }
 
-            // Check if new responsible belongs to task's departments
-            $taskDepartmentIds = $task->departments->pluck('id');
-            $newDepartmentIds = $newResponsible->departments->pluck('id');
-
-            if ($taskDepartmentIds->intersect($newDepartmentIds)->isEmpty()) {
+            if (! $newResponsible) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'User must belong to the same department as the task.'
+                    'message' => 'Пользователь не найден',
+                ], 404);
+            }
+
+            $task->loadMissing('departments');
+            if (! $this->newResponsibleMatchesDelegationScope($task, $newResponsible, $currentResponsible)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Делегировать можно сотруднику из отдела задачи или из того же подразделения (филиала), что у вас.',
                 ], 400);
             }
 
@@ -614,5 +628,24 @@ class TaskController extends Controller
         }
 
         return view('tasks.cycling.summary', compact('task', 'instances', 'from', 'to', 'total', 'completed', 'percentage', 'missedDays', 'lastComment', 'mediaCount'));
+    }
+
+    /**
+     * Кандидат на делегирование: пересечение отделов с задачей или то же подразделение, что у текущего ответственного.
+     */
+    private function newResponsibleMatchesDelegationScope(Task $task, User $newResponsible, User $currentResponsible): bool
+    {
+        $taskDepartmentIds = $task->departments->pluck('id');
+        $newDepartmentIds = $newResponsible->departments->pluck('id');
+        if ($taskDepartmentIds->isNotEmpty() && $newDepartmentIds->intersect($taskDepartmentIds)->isNotEmpty()) {
+            return true;
+        }
+        if ($currentResponsible->subdivision_id
+            && $newResponsible->subdivision_id
+            && (int) $currentResponsible->subdivision_id === (int) $newResponsible->subdivision_id) {
+            return true;
+        }
+
+        return false;
     }
 }

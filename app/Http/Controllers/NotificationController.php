@@ -75,7 +75,8 @@ class NotificationController extends Controller
             $text = $n->data['title'] ?? $n->type_code;
             $status = $n->read_at ? 'Прочитано' : 'Непрочитано';
             $taskId = $n->data['task_id'] ?? null;
-            $linkedText = $taskId ? "<a href='/tasks/{$taskId}' target='_blank'>{$text}</a>" : $text;
+            $taskUrl = $taskId ? route('tasks.index', ['task_id' => $taskId]) : null;
+            $linkedText = $taskUrl ? "<a href='{$taskUrl}'>{$text}</a>" : $text;
             return [
                 'text'    => $linkedText,
                 'status'  => $status,

@@ -224,6 +224,9 @@
                         <option value="">Загрузка...</option>
                     </select>
                 </div>
+                <div id="delegation-empty-hint" class="alert alert-warning d-none" role="alert">
+                    <small>Нет доступных сотрудников: делегирование возможно коллеге из <strong>отдела задачи</strong> или из <strong>вашего подразделения (филиала)</strong>. При необходимости добавьте отделы к задаче в редактировании.</small>
+                </div>
                 <div class="alert alert-info">
                     <small>Текущий ответственный будет автоматически добавлен в наблюдатели.</small>
                 </div>

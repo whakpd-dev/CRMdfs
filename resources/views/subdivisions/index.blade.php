@@ -168,8 +168,8 @@
                         @endforeach
                     </div>
                     @else
-                    {{-- TREE VIEW --}}
-                    <div style="overflow-x: auto; overflow-y: visible; height: 100%;">
+                    {{-- TREE VIEW: pan/zoom без нативного scroll --}}
+                    <div id="subdivision-tree-wrapper" class="subdivision-tree-viewport flex-grow-1 w-100">
                         <div id="subdivision-tree" style="transition: transform 0.2s ease;"></div>
                     </div>
                     <div id="tree-loading" class="text-center py-4" style="display: none;">
@@ -328,19 +328,24 @@
             font-size: 12px;
         }
 
-        /* Tree container improvements */
-        #subdivision-tree {
-            min-height: 400px;
-            padding: 20px;
-            width: 100%;
-            transform-origin: 0 0;
-            /* Required for Panzoom */
-        }
-
-        /* Panzoom parent container */
+        /* Tree: область под Treant + Panzoom */
+        .subdivision-tree-viewport,
         #subdivision-tree-wrapper {
             overflow: hidden;
             position: relative;
+            width: 100%;
+            flex: 1 1 auto;
+            min-height: min(70vh, calc(100vh - 220px));
+            touch-action: none;
+        }
+
+        #subdivision-tree {
+            min-height: 400px;
+            padding: 20px;
+            width: max-content;
+            min-width: 100%;
+            box-sizing: border-box;
+            transform-origin: 0 0;
         }
 
         /* Icon positioning improvements */
@@ -380,12 +385,19 @@
             height: 14px;
         }
 
-        /* Hide Treant.js default collapse switches visually but keep them functional */
-        .collapse-switch {
+        /* Hide Treant.js default collapse switches visually but keep them in DOM for Treant */
+        #subdivision-tree-wrapper .Treant .collapse-switch {
             position: absolute !important;
             left: -9999px !important;
             width: 20px !important;
             height: 20px !important;
+            opacity: 0 !important;
+            border: none !important;
+            background-color: transparent !important;
+        }
+
+        #subdivision-tree-wrapper .Treant .collapsed .collapse-switch {
+            background-color: transparent !important;
         }
 
         /* Node pointer events */
@@ -396,6 +408,7 @@
 @endpush
 
 @push('js')
+    @include('subdivisions.scripts.details-modal')
     @if(($view ?? 'list') === 'list')
     <script>
     $(function() {
@@ -420,40 +433,15 @@
             e.stopPropagation();
             var id = $(this).data('subdivision-id');
             if (!id) return;
-            var baseUrl = $('meta[name="base-url"]').attr('content');
-            $('#subdivisionDetailsModal').modal('show');
-            $('#detailsLoading').show();
-            $('#detailsContent').hide();
-            $.get(baseUrl + '/subdivisions/' + id, function(r) {
-                if (r.success) {
-                    var s = r.data.subdivision, u = r.data.users, h = r.data.head_user, t = r.data.total_count;
-                    $('#subdivisionDetailsModalLabel').text(s.name);
-                    $('#subdivisionNameDisplay').text(s.name);
-                    $('#subdivisionLevelDisplay').text('Уровень ' + s.level);
-                    $('#totalUsersCount').text(t);
-                    if (h) {
-                        $('#headUserInfo').html('<strong>' + h.name + ' ' + (h.surname||'') + '</strong><br><small class="text-muted">' + (h.position||'') + '</small>');
-                    } else {
-                        $('#headUserInfo').html('<span class="text-muted">Не назначен</span>');
-                    }
-                    if (u && u.length) {
-                        var html = '<table class="table table-sm"><thead><tr><th>Имя</th><th>Роль</th></tr></thead><tbody>';
-                        u.forEach(function(x) { html += '<tr><td>' + x.name + ' ' + (x.surname||'') + '</td><td><span class="badge bg-secondary text-white">' + x.role + '</span></td></tr>'; });
-                        html += '</tbody></table>';
-                        $('#usersList').html(html);
-                    } else {
-                        $('#usersList').html('<span class="text-muted">Нет сотрудников</span>');
-                    }
-                    $('#detailsContent').show();
-                    $('#editSubdivisionBtn').data('subdivision', s);
-                    $('#deleteSubdivisionBtn').data('subdivision', s);
-                }
-            }).always(function() { $('#detailsLoading').hide(); });
+            if (typeof window.openDetailsModal === 'function') {
+                window.openDetailsModal(id);
+            }
         });
     });
     </script>
     @else
     <script src="{{ customAsset('admin/js/panzoom.min.js') }}"></script>
+    <script>window.subdivisionCanManage = @json(auth()->user()->hasAnyRole(['Super-Admin', 'Администратор']));</script>
     <script>window.subdivisionTreeData = @json($treeData);</script>
     @include('subdivisions.scripts.tree')
     @endif

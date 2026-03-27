@@ -26,7 +26,7 @@ class RoleAccessSettingSeeder extends Seeder
                 'complete_tasks' => true,
             ],
             'Руководитель компании' => [
-                'edit_departments' => true,
+                'edit_departments' => false,
                 'edit_tasks' => true,
                 'complete_tasks' => true,
             ],

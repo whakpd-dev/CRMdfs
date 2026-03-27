@@ -49,12 +49,24 @@
                         <div id="headUserInfo">
                             <p class="text-muted">Руководитель не назначен</p>
                         </div>
+                        @if(auth()->user()->hasAnyRole(['Super-Admin', 'Администратор']))
+                        <div class="mt-2" id="assignHeadBlock" style="display:none;">
+                            <div class="input-group input-group-sm" style="max-width:400px;">
+                                <select id="assignHeadSelect" class="form-control form-control-sm">
+                                    <option value="">-- выбрать руководителя --</option>
+                                </select>
+                                <div class="input-group-append">
+                                    <button class="btn btn-sm btn-outline-primary" id="assignHeadBtn" type="button">Назначить</button>
+                                </div>
+                            </div>
+                        </div>
+                        @endif
                     </div>
 
                     <!-- Users List -->
                     <div class="mb-4">
                         <div class="d-flex justify-content-between align-items-center mb-3">
-                            <h6 class="fw-bold">Сотрудники</h6>
+                            <h6 class="fw-bold mb-0">Сотрудники</h6>
                             <span class="badge bg-primary text-white" id="totalUsersCount">0</span>
                         </div>
                         <div id="usersList">

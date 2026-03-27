@@ -68,8 +68,12 @@
                 $('#name').val(data.name);
                 $('#surname').val(data.surname);
                 $('#middle_name').val(data.middle_name);
-                $('#department_filter').val(data.department_id);
-                $('#subdivision_filter').val(data.subdivision_id);
+                if (data.department_id) {
+                    $('#department_filter').val(data.department_id).trigger('change.select2');
+                }
+                if (data.subdivision_id) {
+                    $('#subdivision_filter').val(data.subdivision_id).trigger('change.select2');
+                }
             },
             ajax: {
                 url: "{{ route('users.list') }}",

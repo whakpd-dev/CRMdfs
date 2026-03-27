@@ -51,6 +51,22 @@ class EloquentTaskRepository implements TaskRepository
         // Apply filters
         $query = Task::filter(new TaskFilter($request));
 
+        $currentUser = User::find(auth()->id());
+        if ($currentUser) {
+            $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
+            $globalScope = $currentUser->hasRole('Руководитель компании');
+            if (! $isAdmin && ! $globalScope) {
+                $userDepartmentIds = $currentUser->departments()->pluck('departments.id')->all();
+                if ($userDepartmentIds === []) {
+                    $query->whereRaw('0 = 1');
+                } else {
+                    $query->whereHas('departments', function ($q) use ($userDepartmentIds) {
+                        $q->whereIn('departments.id', $userDepartmentIds);
+                    });
+                }
+            }
+        }
+
         // Apply default sorting only if no custom sorting is applied
         if (!$request->has('sort_by') || !$request->has('sort_direction_new')) {
             $query->latest();
@@ -292,16 +308,16 @@ class EloquentTaskRepository implements TaskRepository
     {
         $currentUser = User::find(auth()->id());
         $isAdmin = $this->isAdmin();
-        if ($isAdmin) {
+        $globalScope = $this->hasGlobalTaskAndAnalyticsScope();
+        if ($isAdmin || $globalScope) {
             $departments = Department::all();
         } else {
             $departments = $currentUser->departments;
         }
 
-        $visibleUserIds = $this->getVisibleUserIds();
-        $users = $visibleUserIds === null
+        $users = ($isAdmin || $globalScope)
             ? User::query()->orderBy('name')->get()
-            : User::whereIn('id', $visibleUserIds)->orderBy('name')->get();
+            : User::whereIn('id', $this->getCoBoardUserIds())->orderBy('name')->get();
 
         return [
             'departments' => $departments,
@@ -563,7 +579,8 @@ class EloquentTaskRepository implements TaskRepository
     {
         $currentUser = User::find(auth()->id());
         $isAdmin = $this->isAdmin();
-        if ($isAdmin) {
+        $globalScope = $this->hasGlobalTaskAndAnalyticsScope();
+        if ($isAdmin || $globalScope) {
             $departments = Department::all();
         } else {
             $departments = $currentUser->departments;
@@ -580,10 +597,9 @@ class EloquentTaskRepository implements TaskRepository
             'schedule_dates' => $task->schedule?->scheduleDates?->toArray() ?? [],
         ]);
 
-        $visibleUserIds = $this->getVisibleUserIds();
-        $users = $visibleUserIds === null
+        $users = ($isAdmin || $globalScope)
             ? User::all()
-            : User::whereIn('id', $visibleUserIds)->get();
+            : User::whereIn('id', $this->getCoBoardUserIds())->get();
 
         return [
             'task' => $task,
@@ -598,7 +614,8 @@ class EloquentTaskRepository implements TaskRepository
     {
         $currentUser = User::find(auth()->id());
         $isAdmin = $currentUser->hasRole('Super-Admin') || $currentUser->hasRole('Администратор');
-        if ($task->needs_review && ($task->user_id !== auth()->id()) && !$isAdmin) {
+        $elevated = $isAdmin || $currentUser->hasRole('Руководитель компании');
+        if ($task->needs_review && ($task->user_id !== auth()->id()) && ! $elevated) {
             return false;
         }
 
@@ -628,15 +645,17 @@ class EloquentTaskRepository implements TaskRepository
                 ->filter($taskFilter)
                 ->whereDoesntHave('schedule');
             $isAdmin = $this->isAdmin();
+            $globalScope = $this->hasGlobalTaskAndAnalyticsScope();
 
-            $visibleUserIds = $this->getVisibleUserIds();
-            if ($visibleUserIds !== null) {
-                $query->where(function ($q) use ($visibleUserIds, $currentUser) {
-                    $q->whereIn('user_id', $visibleUserIds)
-                      ->orWhereIn('responsible_id', $visibleUserIds)
-                      ->orWhere('user_id', $currentUser->id)
-                      ->orWhere('responsible_id', $currentUser->id);
-                });
+            if (! $isAdmin && ! $globalScope) {
+                $userDepartmentIds = $currentUser->departments()->pluck('departments.id')->all();
+                if ($userDepartmentIds === []) {
+                    $query->whereRaw('0 = 1');
+                } else {
+                    $query->whereHas('departments', function ($q) use ($userDepartmentIds) {
+                        $q->whereIn('departments.id', $userDepartmentIds);
+                    });
+                }
             }
 
             // Get the filtered tasks with proper ordering
@@ -688,13 +707,20 @@ class EloquentTaskRepository implements TaskRepository
 
             // Transform tasks to include HTML
             $transformedTasks = $tasks->map(function ($task) use ($showCompleted, $canComplete, $currentUser, $isAdmin) {
-                // Check if user can change task status (admins or task responsible/executor)
                 $canChangeStatus =
                     $currentUser->hasRole('Super-Admin') ||
                     $currentUser->hasRole('Администратор') ||
                     $currentUser->id === $task->responsible_id ||
+                    $task->responsibles->contains('id', $currentUser->id) ||
                     $task->observers->contains('id', $currentUser->id) ||
                     $currentUser->id === $task->user_id;
+
+                if (!$canChangeStatus) {
+                    $responsibleUser = $task->responsible;
+                    if ($responsibleUser && $currentUser->isManagerOf($responsibleUser)) {
+                        $canChangeStatus = true;
+                    }
+                }
 
                 $data = [
                     'id' => $task->id,
@@ -740,15 +766,24 @@ class EloquentTaskRepository implements TaskRepository
     {
         try {
             $task = Task::findOrFail($taskId);
+            $task->loadMissing(['observers', 'responsibles']);
 
             // Get current user for permission checking
             $currentUser = User::find(auth()->id());
+
+            if (!$this->userHasAccessToTaskBoards($task, $currentUser)) {
+                return [
+                    'success' => false,
+                    'message' => 'Нет доступа к доске этой задачи',
+                ];
+            }
 
             // Check if user has permission to update task status
             $canChangeStatus =
                 $currentUser->hasRole('Super-Admin') ||
                 $currentUser->hasRole('Администратор') ||
                 $currentUser->id === $task->responsible_id ||
+                $task->responsibles->contains('id', $currentUser->id) ||
                 $task->observers->contains('id', $currentUser->id) ||
                 $currentUser->id === $task->user_id;
 
@@ -948,8 +983,8 @@ class EloquentTaskRepository implements TaskRepository
                     'observers'
                 ]);
 
-            if ($scope === 'all' && $isAdmin) {
-                // Admin sees all cycling tasks — no filter
+            if ($scope === 'all' && ($isAdmin || $user->hasRole('Руководитель компании'))) {
+                // Админ и руководитель компании — все циклические задачи
             } elseif ($scope === 'subordinates' && ($isAdmin || $isManager)) {
                 $subdivision = $user->subdivision;
                 if ($subdivision) {
@@ -1023,17 +1058,18 @@ class EloquentTaskRepository implements TaskRepository
         try {
             $schedule = Schedule::findOrFail($scheduleId);
 
-            // Check if user has admin role
             $isAdmin = $user->hasRole('Super-Admin') || $user->hasRole('Администратор');
 
-            // Get the original task to check ownership
             $task = $schedule->task;
+            $creator = $task ? User::find($task->user_id) : null;
+            $canManage = $isAdmin
+                || ($task && $task->user_id === $user->id)
+                || ($creator && $user->isManagerOf($creator));
 
-            // Non-admins can only delete their own cycling tasks
-            if (!$isAdmin && (!$task || $task->user_id !== $user->id)) {
+            if (! $canManage) {
                 return [
                     'success' => false,
-                    'message' => 'У вас нет прав на удаление этой циклической задачи'
+                    'message' => 'У вас нет прав на удаление этой циклической задачи',
                 ];
             }
 
