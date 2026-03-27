@@ -96,7 +96,7 @@ class DepartmentController extends Controller
             $html .= ' <a href="javascript:void(0)" class="btn btn-info p-1 view_department_btn ml-2" title="Просмотр деталей" data-department-id="' . $department->id . '"><i data-feather="eye" class="icon-sm text-white"></i></a>';
 
             if ($canEditDepartments) {
-                $html .= ' <a href="javascript:void(0)" class="btn btn-warning p-1 move_department_btn ml-1" title="Переместить доску задач" data-department-id="' . $department->id . '" data-department-name="' . htmlspecialchars($department->name) . '"><i data-feather="move" class="icon-sm text-white"></i></a>';
+                $html .= ' <a href="javascript:void(0)" class="btn btn-warning p-1 move_department_btn ml-1" title="Переместить доску задач" data-department-id="' . $department->id . '" data-department-name="' . htmlspecialchars((string) ($department->name ?? ''), ENT_QUOTES, 'UTF-8') . '"><i data-feather="move" class="icon-sm text-white"></i></a>';
             }
 
             if ($hasChildren) {
@@ -120,8 +120,13 @@ class DepartmentController extends Controller
         }
 
         $ids[] = $department->id;
+        $seen = [$department->id => true];
         while ($department->parent_id != null) {
+            if (isset($seen[$department->parent_id])) {
+                break;
+            }
             $ids[] = $department->parent_id;
+            $seen[$department->parent_id] = true;
             $department = $department->parent;
         }
 
@@ -296,8 +301,13 @@ class DepartmentController extends Controller
     private function isDescendant($parentId, $childId)
     {
         $child = Department::find($childId);
+        $seen = [];
 
         while ($child && $child->parent_id) {
+            if (isset($seen[$child->id])) {
+                break;
+            }
+            $seen[$child->id] = true;
             if ($child->parent_id == $parentId) {
                 return true;
             }

@@ -124,7 +124,12 @@ trait SubdivisionAccess
         $all = collect($deptIds);
         foreach ($deptIds as $id) {
             $dept = Department::find($id);
+            $seen = [];
             while ($dept && $dept->parent_id) {
+                if (isset($seen[$dept->id])) {
+                    break;
+                }
+                $seen[$dept->id] = true;
                 $all->push($dept->parent_id);
                 $dept = $dept->parent;
             }
@@ -140,12 +145,27 @@ trait SubdivisionAccess
      */
     protected function departmentBranchIntersectsAllowed(Department $node, array $allowedIds): bool
     {
+        $visited = [];
+
+        return $this->departmentBranchIntersectsAllowedRecursive($node, $allowedIds, $visited);
+    }
+
+    /**
+     * @param  array<int, true>  $visited
+     */
+    private function departmentBranchIntersectsAllowedRecursive(Department $node, array $allowedIds, array &$visited): bool
+    {
+        if (isset($visited[$node->id])) {
+            return false;
+        }
+        $visited[$node->id] = true;
+
         if (in_array($node->id, $allowedIds, true)) {
             return true;
         }
 
         foreach ($node->children as $child) {
-            if ($this->departmentBranchIntersectsAllowed($child, $allowedIds)) {
+            if ($this->departmentBranchIntersectsAllowedRecursive($child, $allowedIds, $visited)) {
                 return true;
             }
         }

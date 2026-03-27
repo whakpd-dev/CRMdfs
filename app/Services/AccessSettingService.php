@@ -133,13 +133,18 @@ class AccessSettingService
      * @param string $settingName
      * @return bool
      */
-    public function userHasAccess(User $user, string $settingName): bool
+    public function userHasAccess(?User $user, string $settingName): bool
     {
+        if ($user === null) {
+            return false;
+        }
+
         if (!in_array($settingName, $this->getAvailableSettings())) {
             return false;
         }
-        
+
         $settings = $this->getEffectiveUserSettings($user);
+
         return $settings[$settingName] ?? false;
     }
     
