@@ -565,10 +565,11 @@ class TaskController extends Controller
                 ], 400);
             }
 
-            // Update responsible
+            // Update responsible (column + pivot — modal and API prefer task_responsibles when non-empty)
             $oldResponsible = $currentResponsible;
             $task->responsible_id = $newResponsible->id;
             $task->save();
+            $task->responsibles()->sync([(int) $newResponsible->id]);
 
             event(new TaskDelegated($task, $oldResponsible, $newResponsible));
 
