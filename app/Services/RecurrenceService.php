@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Schedule;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\WorkSchedule;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -97,13 +98,28 @@ class RecurrenceService
                 $hour = (int) substr($time, 0, 2);
                 $minute = (int) substr($time, 3, 2);
 
-                $workDays = \App\Models\WorkSchedule::where('date', '>', $baseline->toDateString())
+                $template = $schedule->task;
+                $position = $template->responsible_position;
+                $subdivisionId = $template->responsible_subdivision_id;
+
+                $query = WorkSchedule::where('date', '>', $baseline->toDateString())
                     ->where('date', '<=', $nowTz->toDateString())
                     ->whereNotNull('user_id')
-                    ->where('shift_type', '!=', 'day_off')
-                    ->orderBy('date')
-                    ->get()
-                    ->unique('date');
+                    ->where('shift_type', '!=', 'day_off');
+
+                if ($position) {
+                    $query->whereHas('user', function ($q) use ($position, $subdivisionId) {
+                        $q->whereNull('deleted_at')
+                          ->where('position', $position);
+                        if ($subdivisionId) {
+                            $q->where('subdivision_id', $subdivisionId);
+                        }
+                    });
+                } elseif ($subdivisionId) {
+                    $query->where('subdivision_id', $subdivisionId);
+                }
+
+                $workDays = $query->orderBy('date')->get()->unique('date');
 
                 foreach ($workDays as $wd) {
                     $runAtTz = CarbonImmutable::parse($wd->date->format('Y-m-d') . " {$hour}:{$minute}:00", $tz);
@@ -166,124 +182,164 @@ class RecurrenceService
     {
         $created = 0;
         $template = $schedule->task;
+        $is1cMode = $schedule->mode === 'from_1c_schedule';
+        $position = $template->responsible_position;
+        $subdivisionId = $template->responsible_subdivision_id;
 
         foreach ($occurrences as $occurrenceUtc) {
-            // Application-level dedupe before attempting create
-            $exists = Task::where('schedule_id', $schedule->id)
-                ->where('scheduled_for', $occurrenceUtc->copy()->setTimezone('UTC'))
-                ->exists();
-            if ($exists) {
-                continue;
-            }
+            $tz = $schedule->timezone ?: config('app.timezone');
+            $scheduledDate = $occurrenceUtc->copy()->setTimezone($tz)->format('Y-m-d');
 
-            DB::beginTransaction();
-            try {
-                $newTask = $template->replicate();
-                $newTask->status = 'created';
-                $newTask->schedule_id = $schedule->id;
-                $newTask->is_reviewed = false;
-                $newTask->reviewer_id = null;
-                $newTask->completed_at = null;
-                $newTask->finished_at = null;
-                $newTask->rejected_at = null;
-                $newTask->waiting_after_resolution_at = null;
-                $newTask->scheduled_for = $occurrenceUtc->copy()->setTimezone('UTC');
-                $newTask->is_template = false; // Generated tasks are not templates
-
-                // Auto-assign by position if responsible_position is set and responsible_id is empty
-                if ($template->responsible_position && !$template->responsible_id) {
-                    $deptIds = $template->departments()->pluck('departments.id')->all();
-                    $userByPosition = User::where('position', $template->responsible_position)
-                        ->when(!empty($deptIds), function ($q) use ($deptIds) {
-                            $q->whereHas('departments', fn($q2) => $q2->whereIn('department_id', $deptIds));
-                        })
-                        ->first();
-                    if ($userByPosition) {
-                        $newTask->responsible_id = $userByPosition->id;
-                    }
-                }
-
-                // For 1C schedule mode, determine responsible from work schedule
-                if ($schedule->mode === 'from_1c_schedule') {
-                    $tz = $schedule->timezone ?: config('app.timezone');
-                    $scheduledDate = $occurrenceUtc->copy()->setTimezone($tz)->format('Y-m-d');
-                    $workEntry = \App\Models\WorkSchedule::where('date', $scheduledDate)
-                        ->whereNotNull('user_id')
-                        ->first();
-                    if ($workEntry) {
-                        $newTask->responsible_id = $workEntry->user_id;
-                    }
-                }
-
-                // Set completion_date if days_to_complete is specified
-                if ($schedule->days_to_complete !== null) {
-                    $tz = $schedule->timezone ?: config('app.timezone');
-
-                    // Extract time from template's completion_date, or default to 18:00
-                    $hour = 18;
-                    $minute = 0;
-                    if ($template->completion_date) {
-                        $templateCompletionTz = Carbon::parse($template->completion_date)->setTimezone($tz);
-                        $hour = $templateCompletionTz->hour;
-                        $minute = $templateCompletionTz->minute;
-                    }
-
-                    // Log::info($tz);
-                    // Log::info($hour);
-                    // Log::info($minute);
-
-                    // When days_to_complete is 0, set completion_date equal to scheduled_for with template's time
-                    if ($schedule->days_to_complete === 0) {
-                        $completionDate = $occurrenceUtc->copy()
-                            ->setTimezone($tz)
-                            ->setTime($hour, $minute, 0);
-                    } else {
-                        $completionDate = $occurrenceUtc->copy()
-                            ->setTimezone($tz)
-                            ->addDays($schedule->days_to_complete)
-                            ->setTime($hour, $minute, 0);
-                    }
-
-                    // Log::info($completionDate);
-                    $newTask->completion_date = $completionDate;
-                }
-
-                $newTask->save();
-
-                // Departments sync by IDs
-                $deptIds = $template->departments()->pluck('departments.id')->all();
-                if (!empty($deptIds)) {
-                    $newTask->departments()->sync($deptIds);
-                }
-
-                // Sync responsibles from template
-                $responsibleIds = $template->responsibles()->pluck('users.id')->all();
-                if (!empty($responsibleIds)) {
-                    $newTask->responsibles()->sync($responsibleIds);
-                }
-
-                // Clone subtasks fully per available fields; clear state
-                foreach ($template->subtasks as $subtask) {
-                    $newTask->subtasks()->create([
-                        'title' => $subtask->title,
-                        'is_completed' => false,
-                        'requires_media_confirmation' => $subtask->requires_media_confirmation ?? false,
-                    ]);
-                }
-
-                DB::commit();
-                $created++;
-            } catch (\Throwable $e) {
-                DB::rollBack();
-                // If unique index blocked us, skip; else rethrow
-                if (Str::contains(Str::lower($e->getMessage()), ['unique', 'duplicate'])) {
+            if ($is1cMode && $position) {
+                $responsibleUserIds = $this->findWorkingUsersByPositionOnDate(
+                    $scheduledDate, $position, $subdivisionId
+                );
+                if (empty($responsibleUserIds)) {
                     continue;
                 }
-                throw $e;
+            } elseif ($is1cMode && !$position && $subdivisionId) {
+                $wsQuery = WorkSchedule::where('date', $scheduledDate)
+                    ->whereNotNull('user_id')
+                    ->where('shift_type', '!=', 'day_off')
+                    ->where('subdivision_id', $subdivisionId);
+                $workEntry = $wsQuery->first();
+                $responsibleUserIds = $workEntry ? [$workEntry->user_id] : [];
+                if (empty($responsibleUserIds)) {
+                    continue;
+                }
+            } else {
+                $responsibleUserIds = [null];
+            }
+
+            foreach ($responsibleUserIds as $userId) {
+                $dedupeQuery = Task::where('schedule_id', $schedule->id)
+                    ->where('scheduled_for', $occurrenceUtc->copy()->setTimezone('UTC'));
+                if ($userId !== null) {
+                    $dedupeQuery->where('responsible_id', $userId);
+                }
+                if ($dedupeQuery->exists()) {
+                    continue;
+                }
+
+                DB::beginTransaction();
+                try {
+                    $newTask = $template->replicate();
+                    $newTask->status = 'created';
+                    $newTask->schedule_id = $schedule->id;
+                    $newTask->is_reviewed = false;
+                    $newTask->reviewer_id = null;
+                    $newTask->completed_at = null;
+                    $newTask->finished_at = null;
+                    $newTask->rejected_at = null;
+                    $newTask->waiting_after_resolution_at = null;
+                    $newTask->scheduled_for = $occurrenceUtc->copy()->setTimezone('UTC');
+                    $newTask->is_template = false;
+
+                    if ($userId !== null) {
+                        $newTask->responsible_id = $userId;
+                    } elseif ($template->responsible_position && !$template->responsible_id && !$is1cMode) {
+                        $deptIds = $template->departments()->pluck('departments.id')->all();
+                        $userByPosition = User::where('position', $template->responsible_position)
+                            ->whereNull('deleted_at')
+                            ->when(!empty($deptIds), function ($q) use ($deptIds) {
+                                $q->whereHas('departments', fn($q2) => $q2->whereIn('department_id', $deptIds));
+                            })
+                            ->first();
+                        if ($userByPosition) {
+                            $newTask->responsible_id = $userByPosition->id;
+                        }
+                    }
+
+                    $this->setCompletionDate($newTask, $schedule, $template, $occurrenceUtc);
+
+                    $newTask->save();
+
+                    $deptIds = $template->departments()->pluck('departments.id')->all();
+                    if (!empty($deptIds)) {
+                        $newTask->departments()->sync($deptIds);
+                    }
+
+                    if ($userId !== null) {
+                        $newTask->responsibles()->sync([$userId]);
+                    } else {
+                        $responsibleIds = $template->responsibles()->pluck('users.id')->all();
+                        if (!empty($responsibleIds)) {
+                            $newTask->responsibles()->sync($responsibleIds);
+                        }
+                    }
+
+                    foreach ($template->subtasks as $subtask) {
+                        $newTask->subtasks()->create([
+                            'title' => $subtask->title,
+                            'is_completed' => false,
+                            'requires_media_confirmation' => $subtask->requires_media_confirmation ?? false,
+                        ]);
+                    }
+
+                    DB::commit();
+                    $created++;
+                } catch (\Throwable $e) {
+                    DB::rollBack();
+                    if (Str::contains(Str::lower($e->getMessage()), ['unique', 'duplicate'])) {
+                        continue;
+                    }
+                    throw $e;
+                }
             }
         }
 
         return $created;
+    }
+
+    /**
+     * Find all non-deleted users working on a given date with the specified position
+     * and optionally in the specified subdivision.
+     */
+    private function findWorkingUsersByPositionOnDate(string $date, string $position, ?int $subdivisionId): array
+    {
+        return WorkSchedule::where('date', $date)
+            ->whereNotNull('user_id')
+            ->where('shift_type', '!=', 'day_off')
+            ->whereHas('user', function ($q) use ($position, $subdivisionId) {
+                $q->whereNull('deleted_at')
+                  ->where('position', $position);
+                if ($subdivisionId) {
+                    $q->where('subdivision_id', $subdivisionId);
+                }
+            })
+            ->pluck('user_id')
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function setCompletionDate(Task $newTask, Schedule $schedule, Task $template, Carbon $occurrenceUtc): void
+    {
+        if ($schedule->days_to_complete === null) {
+            return;
+        }
+
+        $tz = $schedule->timezone ?: config('app.timezone');
+        $hour = 18;
+        $minute = 0;
+        if ($template->completion_date) {
+            $templateCompletionTz = Carbon::parse($template->completion_date)->setTimezone($tz);
+            $hour = $templateCompletionTz->hour;
+            $minute = $templateCompletionTz->minute;
+        }
+
+        if ($schedule->days_to_complete === 0) {
+            $completionDate = $occurrenceUtc->copy()
+                ->setTimezone($tz)
+                ->setTime($hour, $minute, 0);
+        } else {
+            $completionDate = $occurrenceUtc->copy()
+                ->setTimezone($tz)
+                ->addDays($schedule->days_to_complete)
+                ->setTime($hour, $minute, 0);
+        }
+
+        $newTask->completion_date = $completionDate;
     }
 
     private function latestScheduledFor(Schedule $schedule): ?Carbon
