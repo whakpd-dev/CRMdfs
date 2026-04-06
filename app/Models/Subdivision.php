@@ -64,11 +64,11 @@ class Subdivision extends Model
     public function allUsers()
     {
         $users = $this->users;
-        
+
         foreach ($this->children as $child) {
             $users = $users->merge($child->allUsers());
         }
-        
+
         return $users;
     }
 
@@ -109,13 +109,13 @@ class Subdivision extends Model
         if ($this->color) {
             return $this->color;
         }
-        
+
         // Otherwise, traverse up to find the closest ancestor with a color (Level 2)
         $ancestor = $this->parent;
-        while ($ancestor && !$ancestor->color) {
+        while ($ancestor && ! $ancestor->color) {
             $ancestor = $ancestor->parent;
         }
-        
+
         return $ancestor?->color ?? '#FFD700'; // Fallback to gold
     }
 
@@ -128,7 +128,7 @@ class Subdivision extends Model
         while ($subdivision->parent !== null) {
             $subdivision = $subdivision->parent;
         }
-        
+
         return $subdivision;
     }
 
@@ -139,14 +139,14 @@ class Subdivision extends Model
     {
         $names = [];
         $subdivision = $this;
-        
+
         while ($subdivision !== null) {
             $names[] = $subdivision->name;
             $subdivision = $subdivision->parent;
         }
-        
+
         $names = array_reverse($names);
-        
+
         return implode(' / ', $names);
     }
 
@@ -164,6 +164,36 @@ class Subdivision extends Model
     public function scopeOrdered($query)
     {
         return $query->orderBy('order');
+    }
+
+    /**
+     * Return a flat collection ordered as a depth-first tree (parent then children).
+     */
+    public static function treeOrdered(): \Illuminate\Support\Collection
+    {
+        $all = static::orderBy('order')->orderBy('name')->get();
+        $grouped = $all->groupBy('parent_id');
+        $result = collect();
+
+        $walk = function ($parentId) use (&$walk, $grouped, &$result) {
+            foreach ($grouped->get($parentId, []) as $node) {
+                $result->push($node);
+                $walk($node->id);
+            }
+        };
+
+        foreach ($grouped->get(null, collect())->merge($grouped->get(0, collect())) as $root) {
+            $result->push($root);
+            $walk($root->id);
+        }
+
+        foreach ($all as $node) {
+            if (! $result->contains('id', $node->id)) {
+                $result->push($node);
+            }
+        }
+
+        return $result;
     }
 
     /**

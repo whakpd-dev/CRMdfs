@@ -24,7 +24,9 @@ class SyncOneCSchedule extends Command
     protected $description = 'Import work schedules, employees and subdivisions from 1C via OData API';
 
     private string $baseUrl;
+
     private string $login;
+
     private string $password;
 
     public function handle(): int
@@ -37,7 +39,7 @@ class SyncOneCSchedule extends Command
         $year = (int) ($this->option('year') ?: now()->year);
         $syncAll = $this->option('sync-all');
 
-        $this->info("=== 1C Sync ===");
+        $this->info('=== 1C Sync ===');
         $this->info("Period: {$month}/{$year}");
 
         if ($syncAll || $this->option('sync-subdivisions')) {
@@ -63,14 +65,16 @@ class SyncOneCSchedule extends Command
                 ->timeout(120)
                 ->get($url, $query);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 $this->error("OData request failed: {$response->status()} - {$response->body()}");
+
                 return null;
             }
 
             return $response->json();
         } catch (\Exception $e) {
             $this->error("OData connection error: {$e->getMessage()}");
+
             return null;
         }
     }
@@ -84,13 +88,14 @@ class SyncOneCSchedule extends Command
             '$filter' => 'DeletionMark eq false',
         ]);
 
-        if (!$data || empty($data['value'])) {
-            $this->error("No subdivisions found in 1C");
+        if (! $data || empty($data['value'])) {
+            $this->error('No subdivisions found in 1C');
+
             return;
         }
 
         $items = $data['value'];
-        $this->info("Found " . count($items) . " subdivisions in 1C");
+        $this->info('Found '.count($items).' subdivisions in 1C');
 
         $emptyGuid = '00000000-0000-0000-0000-000000000000';
 
@@ -102,13 +107,15 @@ class SyncOneCSchedule extends Command
         $created = 0;
         $updated = 0;
 
-        $rootItems = array_filter($items, fn($i) => $i['Parent_Key'] === $emptyGuid);
-        $childItems = array_filter($items, fn($i) => $i['Parent_Key'] !== $emptyGuid);
+        $rootItems = array_filter($items, fn ($i) => $i['Parent_Key'] === $emptyGuid);
+        $childItems = array_filter($items, fn ($i) => $i['Parent_Key'] !== $emptyGuid);
 
         $order = 1;
         foreach ($rootItems as $item) {
             $name = trim($item['Description']);
-            if (!$name || str_starts_with($name, 'АРХИВ')) continue;
+            if (! $name || str_starts_with($name, 'АРХИВ')) {
+                continue;
+            }
 
             $sub = Subdivision::where('external_1c_id', $item['Ref_Key'])->first();
             if ($sub) {
@@ -130,14 +137,18 @@ class SyncOneCSchedule extends Command
 
         foreach ($childItems as $item) {
             $name = trim($item['Description']);
-            if (!$name || str_starts_with($name, 'АРХИВ')) continue;
+            if (! $name || str_starts_with($name, 'АРХИВ')) {
+                continue;
+            }
 
             $parentSub = Subdivision::where('external_1c_id', $item['Parent_Key'])->first();
-            if (!$parentSub) {
+            if (! $parentSub) {
                 $parentItem = $byRef[$item['Parent_Key']] ?? null;
                 if ($parentItem) {
                     $parentName = trim($parentItem['Description']);
-                    if (str_starts_with($parentName, 'АРХИВ')) continue;
+                    if (str_starts_with($parentName, 'АРХИВ')) {
+                        continue;
+                    }
 
                     $grandParentSub = null;
                     if ($parentItem['Parent_Key'] !== $emptyGuid) {
@@ -156,7 +167,9 @@ class SyncOneCSchedule extends Command
                 }
             }
 
-            if (!$parentSub) continue;
+            if (! $parentSub) {
+                continue;
+            }
 
             $sub = Subdivision::where('external_1c_id', $item['Ref_Key'])->first();
             if ($sub) {
@@ -188,16 +201,17 @@ class SyncOneCSchedule extends Command
 
         $data = $this->odataGet('Catalog_Сотрудники', [
             '$select' => 'Ref_Key,Description,ФизЛицо_Key,Подразделение_Key,Должность_Key,DeletionMark,IsFolder',
-            '$filter' => "DeletionMark eq false and IsFolder eq false",
+            '$filter' => 'DeletionMark eq false and IsFolder eq false',
         ]);
 
-        if (!$data || empty($data['value'])) {
-            $this->error("No employees found in 1C");
+        if (! $data || empty($data['value'])) {
+            $this->error('No employees found in 1C');
+
             return;
         }
 
         $employees = $data['value'];
-        $this->info("Found " . count($employees) . " employees in 1C");
+        $this->info('Found '.count($employees).' employees in 1C');
 
         $subdivisionMap = Subdivision::whereNotNull('external_1c_id')
             ->pluck('id', 'external_1c_id')
@@ -210,7 +224,9 @@ class SyncOneCSchedule extends Command
         foreach ($employees as $emp) {
             $refKey = $emp['Ref_Key'];
             $name = trim($emp['Description']);
-            if (!$name) continue;
+            if (! $name) {
+                continue;
+            }
 
             $subdivisionKey = $emp['Подразделение_Key'] ?? null;
             $emptyGuid = '00000000-0000-0000-0000-000000000000';
@@ -232,6 +248,7 @@ class SyncOneCSchedule extends Command
                     }
                 }
                 $mapped++;
+
                 continue;
             }
 
@@ -261,6 +278,7 @@ class SyncOneCSchedule extends Command
                 }
                 $mapped++;
                 $this->line("  Mapped: {$name} -> User #{$existingUser->id}");
+
                 continue;
             }
 
@@ -276,20 +294,21 @@ class SyncOneCSchedule extends Command
         $this->info("\n--- Syncing schedules for {$month}/{$year} ---");
 
         $monthStart = Carbon::create($year, $month, 1)->startOfMonth();
-        $monthForFilter = $monthStart->format('Y-m-d') . 'T00:00:00';
+        $monthForFilter = $monthStart->format('Y-m-d').'T00:00:00';
 
         $data = $this->odataGet('Document_ПлановыйГрафик', [
             '$filter' => "Posted eq true and Месяц eq datetime'{$monthForFilter}'",
             '$select' => 'Ref_Key,Number,Date,Подразделение_Key,Месяц,МесяцРегистрацииСтрокой,Год,НовыйФормат',
         ]);
 
-        if (!$data || empty($data['value'])) {
+        if (! $data || empty($data['value'])) {
             $this->warn("No schedule documents found for {$month}/{$year}");
+
             return;
         }
 
         $documents = $data['value'];
-        $this->info("Found " . count($documents) . " schedule documents");
+        $this->info('Found '.count($documents).' schedule documents');
 
         $subdivisions = $this->loadSubdivisionNames();
         $daysInMonth = Carbon::create($year, $month, 1)->daysInMonth;
@@ -313,17 +332,18 @@ class SyncOneCSchedule extends Command
             $crmSubdivisionId = $subdivisionMap[$subdivisionKey] ?? null;
             $isNewFormat = $doc['НовыйФормат'] ?? false;
 
-            $this->info("\n  #{$doc['Number']} {$subdivisionName} (sub_id: {$crmSubdivisionId}, format: " . ($isNewFormat ? 'new' : 'old') . ")");
+            $this->info("\n  #{$doc['Number']} {$subdivisionName} (sub_id: {$crmSubdivisionId}, format: ".($isNewFormat ? 'new' : 'old').')');
 
             $singleDoc = $this->odataGet("Document_ПлановыйГрафик(guid'{$docKey}')", []);
-            if (!$singleDoc) {
-                $this->error("    Failed to fetch document");
+            if (! $singleDoc) {
+                $this->error('    Failed to fetch document');
+
                 continue;
             }
 
             if ($isNewFormat) {
                 $rows = $singleDoc['ИндивидуальныйГрафик'] ?? [];
-                $this->info("    Rows: " . count($rows));
+                $this->info('    Rows: '.count($rows));
 
                 foreach ($rows as $row) {
                     $employeeKey = $row['Сотрудник_Key'];
@@ -334,22 +354,21 @@ class SyncOneCSchedule extends Command
 
                     $totalEntries++;
 
-                    if ($this->option('dry-run')) continue;
+                    if ($this->option('dry-run')) {
+                        continue;
+                    }
 
                     try {
-                        WorkSchedule::updateOrCreate(
-                            ['external_employee_id' => $employeeKey, 'date' => $date->format('Y-m-d'), 'subdivision_id' => $crmSubdivisionId],
-                            ['user_id' => $userId, 'shift_start' => $shiftStart, 'shift_end' => $shiftEnd, 'shift_type' => 'work', 'source' => '1c', 'synced_at' => now(), 'subdivision_name' => $subdivisionName]
-                        );
+                        $this->upsertScheduleRow($employeeKey, $date->format('Y-m-d'), $shiftStart, $shiftEnd, $crmSubdivisionId, $userId, $subdivisionName);
                         $synced++;
                     } catch (\Exception $e) {
                         $skipped++;
-                        Log::warning("Schedule sync error", ['employee' => $employeeKey, 'date' => $date->format('Y-m-d'), 'error' => $e->getMessage()]);
+                        Log::warning('Schedule sync error', ['employee' => $employeeKey, 'date' => $date->format('Y-m-d'), 'error' => $e->getMessage()]);
                     }
                 }
             } else {
                 $rows = $singleDoc['График'] ?? [];
-                $this->info("    Rows: " . count($rows));
+                $this->info('    Rows: '.count($rows));
 
                 foreach ($rows as $row) {
                     $employeeKey = $row['Сотрудник_Key'];
@@ -357,24 +376,25 @@ class SyncOneCSchedule extends Command
 
                     for ($day = 1; $day <= $daysInMonth; $day++) {
                         $hours = (float) ($row["День{$day}"] ?? 0);
-                        if ($hours <= 0) continue;
+                        if ($hours <= 0) {
+                            continue;
+                        }
 
                         $totalEntries++;
                         $date = Carbon::create($year, $month, $day);
                         $shiftStart = Carbon::parse($row['ВремяНачала'])->format('H:i');
                         $shiftEnd = Carbon::parse($row['ВремяОкончания'])->format('H:i');
 
-                        if ($this->option('dry-run')) continue;
+                        if ($this->option('dry-run')) {
+                            continue;
+                        }
 
                         try {
-                            WorkSchedule::updateOrCreate(
-                                ['external_employee_id' => $employeeKey, 'date' => $date->format('Y-m-d'), 'subdivision_id' => $crmSubdivisionId],
-                                ['user_id' => $userId, 'shift_start' => $shiftStart, 'shift_end' => $shiftEnd, 'shift_type' => 'work', 'source' => '1c', 'synced_at' => now(), 'subdivision_name' => $subdivisionName]
-                            );
+                            $this->upsertScheduleRow($employeeKey, $date->format('Y-m-d'), $shiftStart, $shiftEnd, $crmSubdivisionId, $userId, $subdivisionName);
                             $synced++;
                         } catch (\Exception $e) {
                             $skipped++;
-                            Log::warning("Schedule sync error", ['employee' => $employeeKey, 'date' => $date->format('Y-m-d'), 'error' => $e->getMessage()]);
+                            Log::warning('Schedule sync error', ['employee' => $employeeKey, 'date' => $date->format('Y-m-d'), 'error' => $e->getMessage()]);
                         }
                     }
                 }
@@ -383,6 +403,48 @@ class SyncOneCSchedule extends Command
 
         $this->info("\n=== Schedule sync complete ===");
         $this->info("Total: {$totalEntries}, Synced: {$synced}, Errors: {$skipped}");
+    }
+
+    private function upsertScheduleRow(
+        string $employeeKey,
+        string $date,
+        string $shiftStart,
+        string $shiftEnd,
+        ?int $subdivisionId,
+        ?int $userId,
+        ?string $subdivisionName
+    ): void {
+        $query = WorkSchedule::where('external_employee_id', $employeeKey)
+            ->where('date', $date)
+            ->where('shift_start', $shiftStart);
+
+        if ($subdivisionId !== null) {
+            $query->where('subdivision_id', $subdivisionId);
+        } else {
+            $query->whereNull('subdivision_id');
+        }
+
+        $existing = $query->first();
+
+        $values = [
+            'user_id' => $userId,
+            'shift_start' => $shiftStart,
+            'shift_end' => $shiftEnd,
+            'shift_type' => 'work',
+            'source' => '1c',
+            'synced_at' => now(),
+            'subdivision_name' => $subdivisionName,
+            'subdivision_id' => $subdivisionId,
+        ];
+
+        if ($existing) {
+            $existing->update($values);
+        } else {
+            WorkSchedule::create(array_merge($values, [
+                'external_employee_id' => $employeeKey,
+                'date' => $date,
+            ]));
+        }
     }
 
     private function loadSubdivisionNames(): array
@@ -396,6 +458,7 @@ class SyncOneCSchedule extends Command
         foreach ($data['value'] ?? [] as $sub) {
             $result[$sub['Ref_Key']] = $sub['Description'];
         }
+
         return $result;
     }
 
@@ -406,14 +469,14 @@ class SyncOneCSchedule extends Command
         }
 
         $map = [
-            'а'=>'a','б'=>'b','в'=>'v','г'=>'g','д'=>'d','е'=>'e','ё'=>'yo','ж'=>'zh',
-            'з'=>'z','и'=>'i','й'=>'y','к'=>'k','л'=>'l','м'=>'m','н'=>'n','о'=>'o',
-            'п'=>'p','р'=>'r','с'=>'s','т'=>'t','у'=>'u','ф'=>'f','х'=>'kh','ц'=>'ts',
-            'ч'=>'ch','ш'=>'sh','щ'=>'shch','ъ'=>'','ы'=>'y','ь'=>'','э'=>'e','ю'=>'yu','я'=>'ya',
-            'А'=>'A','Б'=>'B','В'=>'V','Г'=>'G','Д'=>'D','Е'=>'E','Ё'=>'Yo','Ж'=>'Zh',
-            'З'=>'Z','И'=>'I','Й'=>'Y','К'=>'K','Л'=>'L','М'=>'M','Н'=>'N','О'=>'O',
-            'П'=>'P','Р'=>'R','С'=>'S','Т'=>'T','У'=>'U','Ф'=>'F','Х'=>'Kh','Ц'=>'Ts',
-            'Ч'=>'Ch','Ш'=>'Sh','Щ'=>'Shch','Ъ'=>'','Ы'=>'Y','Ь'=>'','Э'=>'E','Ю'=>'Yu','Я'=>'Ya',
+            'а' => 'a', 'б' => 'b', 'в' => 'v', 'г' => 'g', 'д' => 'd', 'е' => 'e', 'ё' => 'yo', 'ж' => 'zh',
+            'з' => 'z', 'и' => 'i', 'й' => 'y', 'к' => 'k', 'л' => 'l', 'м' => 'm', 'н' => 'n', 'о' => 'o',
+            'п' => 'p', 'р' => 'r', 'с' => 's', 'т' => 't', 'у' => 'u', 'ф' => 'f', 'х' => 'kh', 'ц' => 'ts',
+            'ч' => 'ch', 'ш' => 'sh', 'щ' => 'shch', 'ъ' => '', 'ы' => 'y', 'ь' => '', 'э' => 'e', 'ю' => 'yu', 'я' => 'ya',
+            'А' => 'A', 'Б' => 'B', 'В' => 'V', 'Г' => 'G', 'Д' => 'D', 'Е' => 'E', 'Ё' => 'Yo', 'Ж' => 'Zh',
+            'З' => 'Z', 'И' => 'I', 'Й' => 'Y', 'К' => 'K', 'Л' => 'L', 'М' => 'M', 'Н' => 'N', 'О' => 'O',
+            'П' => 'P', 'Р' => 'R', 'С' => 'S', 'Т' => 'T', 'У' => 'U', 'Ф' => 'F', 'Х' => 'Kh', 'Ц' => 'Ts',
+            'Ч' => 'Ch', 'Ш' => 'Sh', 'Щ' => 'Shch', 'Ъ' => '', 'Ы' => 'Y', 'Ь' => '', 'Э' => 'E', 'Ю' => 'Yu', 'Я' => 'Ya',
         ];
 
         return strtr($text, $map);

@@ -6,9 +6,9 @@ use App\Models\Subdivision;
 use App\Models\User;
 use App\Services\SubdivisionService;
 use App\Traits\SubdivisionAccess;
-use Illuminate\Http\Request;
-use Illuminate\Http\JsonResponse;
 use Exception;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class SubdivisionController extends Controller
 {
@@ -52,9 +52,9 @@ class SubdivisionController extends Controller
             $listData = $listQuery->get();
         } else {
             $visibleIds = $this->getVisibleSubdivisions()->pluck('id')->all();
-            $listData = $listQuery->get()->filter(
-                fn (Subdivision $root) => $this->subdivisionTreeContainsAnyVisibleId($root, $visibleIds)
-            );
+            $listData = $listQuery->get()
+                ->map(fn (Subdivision $root) => $this->pruneSubdivisionTree($root, $visibleIds))
+                ->filter();
         }
 
         $view = $request->input('view', 'list');
@@ -63,20 +63,29 @@ class SubdivisionController extends Controller
     }
 
     /**
+     * Recursively prune branches that don't lead to any visible subdivision.
+     * Returns the node with filtered children, or null if neither this node
+     * nor any descendant is in $visibleIds.
+     *
      * @param  array<int>  $visibleIds
      */
-    private function subdivisionTreeContainsAnyVisibleId(Subdivision $node, array $visibleIds): bool
+    private function pruneSubdivisionTree(Subdivision $node, array $visibleIds): ?Subdivision
     {
-        if (in_array($node->id, $visibleIds, true)) {
-            return true;
-        }
-        foreach ($node->children as $child) {
-            if ($this->subdivisionTreeContainsAnyVisibleId($child, $visibleIds)) {
-                return true;
-            }
+        $prunedChildren = $node->children
+            ->map(fn (Subdivision $child) => $this->pruneSubdivisionTree($child, $visibleIds))
+            ->filter()
+            ->values();
+
+        $nodeIsVisible = in_array($node->id, $visibleIds, true);
+
+        if (! $nodeIsVisible && $prunedChildren->isEmpty()) {
+            return null;
         }
 
-        return false;
+        $node->setRelation('children', $prunedChildren);
+        $node->setAttribute('users_count', $nodeIsVisible ? ($node->users_count ?? 0) : 0);
+
+        return $node;
     }
 
     /**
@@ -250,7 +259,7 @@ class SubdivisionController extends Controller
                 $visible = $this->getVisibleSubdivisions();
                 $subdivisions = $visible->map(fn ($s) => [
                     'id' => $s->id,
-                    'text' => str_repeat('— ', max(0, $s->level - 1)) . $s->name,
+                    'text' => str_repeat('— ', max(0, $s->level - 1)).$s->name,
                 ])->values()->toArray();
             }
 
@@ -346,12 +355,12 @@ class SubdivisionController extends Controller
     {
         $node = [
             'text' => ['name' => $sub->name],
-            'HTMLclass' => 'subdivision-node level-' . $sub->level,
-            'HTMLid' => 'subdivision-' . $sub->id,
+            'HTMLclass' => 'subdivision-node level-'.$sub->level,
+            'HTMLid' => 'subdivision-'.$sub->id,
         ];
 
-        $colorClass = 'subdivision-color-' . str_replace('#', '', strtolower($sub->effective_color));
-        $node['HTMLclass'] .= ' colored-node ' . $colorClass;
+        $colorClass = 'subdivision-color-'.str_replace('#', '', strtolower($sub->effective_color));
+        $node['HTMLclass'] .= ' colored-node '.$colorClass;
 
         if ($sub->children->isNotEmpty()) {
             $node['children'] = [];

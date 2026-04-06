@@ -11,6 +11,7 @@
 
     .kanban-board {
         display: flex;
+        align-items: stretch;
         padding: 10px 0;
         min-width: min-content;
         /* Ensure it doesn't shrink below column widths */
@@ -19,8 +20,9 @@
     .kanban-column-wrapper {
         flex: 0 0 280px;
         /* Fixed width columns - reduced to fit 4 columns */
+        display: flex;
+        flex-direction: column;
         margin-right: 15px;
-        height: 100%;
         background-color: #FFFFFF;
         border-radius: 20px;
         padding: 10px;
@@ -36,6 +38,7 @@
     }
 
     .kanban-column {
+        flex: 1 1 0;
         min-height: 300px;
         background-color: #FFFFFF;
         overflow-y: auto;
@@ -62,6 +65,11 @@
     .task-card:hover {
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
         transform: translateY(-2px);
+    }
+
+    /* Disable hover transform during drag so SortableJS calculates positions correctly */
+    .sortable-dragging .task-card:hover {
+        transform: none;
     }
 
     /* Mobile: vertical stack handled by mobile.css */

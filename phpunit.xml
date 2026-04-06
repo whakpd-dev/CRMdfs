@@ -4,6 +4,8 @@
          bootstrap="vendor/autoload.php"
          colors="true"
 >
+    <!-- Integration tests tagged @group database need a running MySQL (see .env / .env.testing). -->
+    <!-- Without DB: phpunit with exclude-group database -->
     <testsuites>
         <testsuite name="Unit">
             <directory suffix="Test.php">./tests/Unit</directory>

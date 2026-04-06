@@ -10,8 +10,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
 
 class Task extends Model implements HasMedia
 {
-
-    use SoftDeletes, InteractsWithMedia, HasFilter;
+    use HasFilter, InteractsWithMedia, SoftDeletes;
 
     const STATUSES = [
         'created' => 'создано',
@@ -19,13 +18,13 @@ class Task extends Model implements HasMedia
         'testing' => 'проверка',
         'waiting_after_resolution' => 'ожидание после решения',
         'completed' => 'готово',
-        'rejected' => 'отклонено'
+        'rejected' => 'отклонено',
     ];
 
     const PRIORITIES = [
         'low' => 'низкий',
         'medium' => 'средний',
-        'high' => 'высокий'
+        'high' => 'высокий',
     ];
 
     protected $fillable = [
@@ -35,9 +34,9 @@ class Task extends Model implements HasMedia
         'executor_id',
         'description',
         'completion_date',
-        'estimated_time', //in minutes
-        'status', //created, in progress, completed
-        'priority', //low, medium, high
+        'estimated_time', // in minutes
+        'status', // created, in progress, completed
+        'priority', // low, medium, high
         'result',
         'needs_review',
         'is_reviewed',
@@ -47,18 +46,18 @@ class Task extends Model implements HasMedia
         'review_date',
         'reminded_at',
         'overdue_notified_at',
-        'completed_at', //when status is completed
-        'finished_at', //when status is testing
-        'rejected_at', //when status is rejected
-        'waiting_after_resolution_at', //when status is waiting_after_resolution
+        'completed_at', // when status is completed
+        'finished_at', // when status is testing
+        'rejected_at', // when status is rejected
+        'waiting_after_resolution_at', // when status is waiting_after_resolution
         'completion_status',
-        'is_template', //whether this task is a template for recurring tasks
+        'is_template', // whether this task is a template for recurring tasks
         'task_mode',
         'closed_by',
         'closed_at',
         'responsible_position',
+        'responsible_subdivision_id',
     ];
-
 
     protected $casts = [
         'completion_date' => 'datetime',
@@ -84,6 +83,11 @@ class Task extends Model implements HasMedia
     public function responsible()
     {
         return $this->belongsTo(User::class, 'responsible_id');
+    }
+
+    public function responsibleSubdivision()
+    {
+        return $this->belongsTo(Subdivision::class, 'responsible_subdivision_id');
     }
 
     /**
@@ -114,12 +118,11 @@ class Task extends Model implements HasMedia
         return $this->belongsToMany(Department::class, 'task_department', 'task_id', 'department_id');
     }
 
-
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('tasks')
             ->useDisk('tasks');
-        
+
         $this->addMediaCollection('custom_department_files')
             ->useDisk('custom_department_files');
     }

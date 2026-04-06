@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Schedule;
+use App\Models\Subdivision;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\WorkSchedule;
@@ -17,9 +18,8 @@ class RecurrenceService
     /**
      * Compute due occurrences (scheduled_for datetimes, UTC) up to now, respecting mode.
      *
-     * @param Schedule $schedule
-     * @param bool $latestOnly Generate only the latest due, not all catch-up
-     * @param int $cap Safety cap for maximum occurrences to return
+     * @param  bool  $latestOnly  Generate only the latest due, not all catch-up
+     * @param  int  $cap  Safety cap for maximum occurrences to return
      * @return Carbon[] array of Carbon instances in UTC (ascending)
      */
     public function computeDueOccurrences(Schedule $schedule, bool $latestOnly = false, int $cap = 100): array
@@ -46,7 +46,7 @@ class RecurrenceService
                         $runAtTz = $runAtUtc->setTimezone($tz);
                     } else {
                         // Fallback for string values
-                        $runAtUtc = CarbonImmutable::parse($date->run_at . ' UTC');
+                        $runAtUtc = CarbonImmutable::parse($date->run_at.' UTC');
                         $runAtTz = $runAtUtc->setTimezone($tz);
                     }
 
@@ -59,7 +59,9 @@ class RecurrenceService
                         if ($latestOnly) {
                             // continue collecting to get the last; will slice later
                         }
-                        if (count($occurrences) >= $cap && !$latestOnly) break;
+                        if (count($occurrences) >= $cap && ! $latestOnly) {
+                            break;
+                        }
                     }
                 }
                 break;
@@ -80,11 +82,15 @@ class RecurrenceService
                 while ($cursor->lessThanOrEqualTo($endMonth)) {
                     foreach ($monthDays as $day) {
                         $dayExists = $this->dayExistsInMonth($cursor->year, $cursor->month, $day);
-                        if (!$dayExists) continue;
+                        if (! $dayExists) {
+                            continue;
+                        }
                         $runAtTz = CarbonImmutable::create($cursor->year, $cursor->month, $day, (int) substr($time, 0, 2), (int) substr($time, 3, 2), 0, $tz);
                         if ($runAtTz->lessThanOrEqualTo($nowTz) && $runAtTz->greaterThan($baseline)) {
                             $occurrences[] = Carbon::parse($runAtTz)->utc();
-                            if (count($occurrences) >= $cap && !$latestOnly) break 2;
+                            if (count($occurrences) >= $cap && ! $latestOnly) {
+                                break 2;
+                            }
                         }
                     }
                     $cursor = $cursor->addMonth();
@@ -107,25 +113,29 @@ class RecurrenceService
                     ->whereNotNull('user_id')
                     ->where('shift_type', '!=', 'day_off');
 
+                $subdivisionIds = $subdivisionId ? $this->getSubdivisionIdsWithDescendants($subdivisionId) : [];
+
                 if ($position) {
-                    $query->whereHas('user', function ($q) use ($position, $subdivisionId) {
+                    $query->whereHas('user', function ($q) use ($position, $subdivisionIds) {
                         $q->whereNull('deleted_at')
-                          ->where('position', $position);
-                        if ($subdivisionId) {
-                            $q->where('subdivision_id', $subdivisionId);
+                            ->where('position', $position);
+                        if (! empty($subdivisionIds)) {
+                            $q->whereIn('subdivision_id', $subdivisionIds);
                         }
                     });
-                } elseif ($subdivisionId) {
-                    $query->where('subdivision_id', $subdivisionId);
+                } elseif (! empty($subdivisionIds)) {
+                    $query->whereIn('subdivision_id', $subdivisionIds);
                 }
 
                 $workDays = $query->orderBy('date')->get()->unique('date');
 
                 foreach ($workDays as $wd) {
-                    $runAtTz = CarbonImmutable::parse($wd->date->format('Y-m-d') . " {$hour}:{$minute}:00", $tz);
+                    $runAtTz = CarbonImmutable::parse($wd->date->format('Y-m-d')." {$hour}:{$minute}:00", $tz);
                     if ($runAtTz->lessThanOrEqualTo($nowTz) && $runAtTz->greaterThan($baseline)) {
                         $occurrences[] = Carbon::parse($runAtTz)->utc();
-                        if (count($occurrences) >= $cap && !$latestOnly) break;
+                        if (count($occurrences) >= $cap && ! $latestOnly) {
+                            break;
+                        }
                     }
                 }
                 break;
@@ -154,7 +164,9 @@ class RecurrenceService
                     if ($latestOnly) {
                         // move to next and continue; we'll return only last occurrence later
                     }
-                    if (count($occurrences) >= $cap && !$latestOnly) break;
+                    if (count($occurrences) >= $cap && ! $latestOnly) {
+                        break;
+                    }
                     $next = $next->addDays($cycle);
                 }
                 break;
@@ -185,6 +197,9 @@ class RecurrenceService
         $is1cMode = $schedule->mode === 'from_1c_schedule';
         $position = $template->responsible_position;
         $subdivisionId = $template->responsible_subdivision_id;
+        $templateObserverIds = $template->relationLoaded('observers')
+            ? $template->observers->pluck('id')->all()
+            : $template->observers()->pluck('users.id')->all();
 
         foreach ($occurrences as $occurrenceUtc) {
             $tz = $schedule->timezone ?: config('app.timezone');
@@ -195,16 +210,33 @@ class RecurrenceService
                     $scheduledDate, $position, $subdivisionId
                 );
                 if (empty($responsibleUserIds)) {
+                    Log::warning('Scheduled task skipped (1C): no responsible users by position', [
+                        'schedule_id' => $schedule->id,
+                        'task_id' => $template->id,
+                        'scheduled_date' => $scheduledDate,
+                        'responsible_position' => $position,
+                        'responsible_subdivision_id' => $subdivisionId,
+                    ]);
+
                     continue;
                 }
-            } elseif ($is1cMode && !$position && $subdivisionId) {
+            } elseif ($is1cMode && ! $position && $subdivisionId) {
+                $subdivisionIds = $this->getSubdivisionIdsWithDescendants($subdivisionId);
                 $wsQuery = WorkSchedule::where('date', $scheduledDate)
                     ->whereNotNull('user_id')
                     ->where('shift_type', '!=', 'day_off')
-                    ->where('subdivision_id', $subdivisionId);
+                    ->whereIn('subdivision_id', $subdivisionIds);
                 $workEntry = $wsQuery->first();
                 $responsibleUserIds = $workEntry ? [$workEntry->user_id] : [];
                 if (empty($responsibleUserIds)) {
+                    Log::warning('Scheduled task skipped (1C): no work schedule row in subdivision tree', [
+                        'schedule_id' => $schedule->id,
+                        'task_id' => $template->id,
+                        'scheduled_date' => $scheduledDate,
+                        'responsible_position' => null,
+                        'responsible_subdivision_id' => $subdivisionId,
+                    ]);
+
                     continue;
                 }
             } else {
@@ -237,12 +269,12 @@ class RecurrenceService
 
                     if ($userId !== null) {
                         $newTask->responsible_id = $userId;
-                    } elseif ($template->responsible_position && !$template->responsible_id && !$is1cMode) {
+                    } elseif ($template->responsible_position && ! $template->responsible_id && ! $is1cMode) {
                         $deptIds = $template->departments()->pluck('departments.id')->all();
                         $userByPosition = User::where('position', $template->responsible_position)
                             ->whereNull('deleted_at')
-                            ->when(!empty($deptIds), function ($q) use ($deptIds) {
-                                $q->whereHas('departments', fn($q2) => $q2->whereIn('department_id', $deptIds));
+                            ->when(! empty($deptIds), function ($q) use ($deptIds) {
+                                $q->whereHas('departments', fn ($q2) => $q2->whereIn('department_id', $deptIds));
                             })
                             ->first();
                         if ($userByPosition) {
@@ -255,7 +287,7 @@ class RecurrenceService
                     $newTask->save();
 
                     $deptIds = $template->departments()->pluck('departments.id')->all();
-                    if (!empty($deptIds)) {
+                    if (! empty($deptIds)) {
                         $newTask->departments()->sync($deptIds);
                     }
 
@@ -263,9 +295,13 @@ class RecurrenceService
                         $newTask->responsibles()->sync([$userId]);
                     } else {
                         $responsibleIds = $template->responsibles()->pluck('users.id')->all();
-                        if (!empty($responsibleIds)) {
+                        if (! empty($responsibleIds)) {
                             $newTask->responsibles()->sync($responsibleIds);
                         }
+                    }
+
+                    if (! empty($templateObserverIds)) {
+                        $newTask->observers()->sync($templateObserverIds);
                     }
 
                     foreach ($template->subtasks as $subtask) {
@@ -297,20 +333,36 @@ class RecurrenceService
      */
     private function findWorkingUsersByPositionOnDate(string $date, string $position, ?int $subdivisionId): array
     {
+        $subdivisionIds = $subdivisionId ? $this->getSubdivisionIdsWithDescendants($subdivisionId) : [];
+
         return WorkSchedule::where('date', $date)
             ->whereNotNull('user_id')
             ->where('shift_type', '!=', 'day_off')
-            ->whereHas('user', function ($q) use ($position, $subdivisionId) {
+            ->whereHas('user', function ($q) use ($position, $subdivisionIds) {
                 $q->whereNull('deleted_at')
-                  ->where('position', $position);
-                if ($subdivisionId) {
-                    $q->where('subdivision_id', $subdivisionId);
+                    ->where('position', $position);
+                if (! empty($subdivisionIds)) {
+                    $q->whereIn('subdivision_id', $subdivisionIds);
                 }
             })
             ->pluck('user_id')
             ->unique()
             ->values()
             ->all();
+    }
+
+    /**
+     * Recursively collect a subdivision and all its descendants.
+     */
+    private function getSubdivisionIdsWithDescendants(int $subdivisionId): array
+    {
+        $ids = [$subdivisionId];
+        $children = Subdivision::where('parent_id', $subdivisionId)->pluck('id')->all();
+        foreach ($children as $childId) {
+            $ids = array_merge($ids, $this->getSubdivisionIdsWithDescendants($childId));
+        }
+
+        return $ids;
     }
 
     private function setCompletionDate(Task $newTask, Schedule $schedule, Task $template, Carbon $occurrenceUtc): void
@@ -354,14 +406,18 @@ class RecurrenceService
 
         // fallback: latest by created_at
         $latestByCreated = $schedule->scheduledTasks()->orderByDesc('created_at')->first();
+
         return $latestByCreated ? ($latestByCreated->created_at instanceof Carbon ? $latestByCreated->created_at : Carbon::parse($latestByCreated->created_at)) : null;
     }
 
     private function dayExistsInMonth(int $year, int $month, int $day): bool
     {
-        if ($day < 1 || $day > 31) return false;
+        if ($day < 1 || $day > 31) {
+            return false;
+        }
         $dt = CarbonImmutable::create($year, $month, 1, 0, 0, 0);
         $max = $dt->endOfMonth()->day;
+
         return $day <= $max;
     }
 }

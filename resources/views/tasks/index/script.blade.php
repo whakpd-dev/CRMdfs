@@ -530,8 +530,8 @@
             }
         });
 
-        // Function to load task comments
-        function loadTaskComments(taskId) {
+        // Function to load task comments (global so common-scripts can call it)
+        window.loadTaskComments = function(taskId) {
             // Show loading state immediately
             $('#task-comments-container').html(`
                 <div class="task-comments-loading text-center py-3">

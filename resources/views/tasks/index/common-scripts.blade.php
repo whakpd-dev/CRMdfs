@@ -455,14 +455,6 @@
                     feather.replace();
                 }
 
-                // Load comments for all subtasks if the function exists
-                if (typeof loadSubtaskComments === 'function' && response.subtasks && response.subtasks
-                    .length > 0) {
-                    response.subtasks.forEach(subtask => {
-                        loadSubtaskComments(subtask.id);
-                    });
-                }
-
                 // Load task comments (after content is set; shown.bs.modal may have run before AJAX completed)
                 if (typeof loadTaskComments === 'function') {
                     loadTaskComments(response.id);

@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -42,22 +43,40 @@ class OneCScheduleController extends Controller
                     $subdivisionId = $subdivisionMap[$subdivisionKey] ?? null;
                 }
 
-                WorkSchedule::updateOrCreate(
-                    [
+                $shiftStart = $entry['shift_start'] ?? null;
+
+                $findQuery = WorkSchedule::where('external_employee_id', $entry['employee_id'])
+                    ->where('date', $entry['date']);
+                if ($shiftStart) {
+                    $findQuery->where('shift_start', $shiftStart);
+                }
+                if ($subdivisionId !== null) {
+                    $findQuery->where('subdivision_id', $subdivisionId);
+                } else {
+                    $findQuery->whereNull('subdivision_id');
+                }
+
+                $existing = $findQuery->first();
+
+                $values = [
+                    'user_id' => $mapping?->user_id,
+                    'shift_start' => $shiftStart,
+                    'shift_end' => $entry['shift_end'] ?? null,
+                    'shift_type' => $entry['shift_type'] ?? null,
+                    'subdivision_name' => $entry['subdivision_name'] ?? null,
+                    'subdivision_id' => $subdivisionId,
+                    'source' => '1c',
+                    'synced_at' => now(),
+                ];
+
+                if ($existing) {
+                    $existing->update($values);
+                } else {
+                    WorkSchedule::create(array_merge($values, [
                         'external_employee_id' => $entry['employee_id'],
                         'date' => $entry['date'],
-                        'subdivision_id' => $subdivisionId,
-                    ],
-                    [
-                        'user_id' => $mapping?->user_id,
-                        'shift_start' => $entry['shift_start'] ?? null,
-                        'shift_end' => $entry['shift_end'] ?? null,
-                        'shift_type' => $entry['shift_type'] ?? null,
-                        'subdivision_name' => $entry['subdivision_name'] ?? null,
-                        'source' => '1c',
-                        'synced_at' => now(),
-                    ]
-                );
+                    ]));
+                }
                 $synced++;
             } catch (\Exception $e) {
                 Log::error('1C schedule sync error', ['entry' => $entry, 'error' => $e->getMessage()]);

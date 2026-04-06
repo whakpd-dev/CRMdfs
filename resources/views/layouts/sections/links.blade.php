@@ -242,6 +242,22 @@
         border-radius: 8px;
         background: #f8f9fa;
     }
+
+    /* Select2 single + allowClear: × must sit left of the dropdown arrow (all pages) */
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 32px !important;
+        left: auto !important;
+        z-index: 3;
+        font-size: 1.15rem;
+        line-height: 1;
+        margin-top: 0;
+        color: #666c8a;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-right: 52px !important;
+    }
 </style>
 
 <!-- Treant.js CDN -->

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Log;
 
@@ -34,7 +35,7 @@ class TaskRequest extends FormRequest
             }
         }
 
-        if (!$this->exists('needs_review')) {
+        if (! $this->exists('needs_review')) {
             $this->merge(['needs_review' => false]);
         }
 
@@ -42,30 +43,30 @@ class TaskRequest extends FormRequest
         if ($this->has('subtasks')) {
             $subtasks = $this->input('subtasks', []);
             foreach ($subtasks as $index => $subtask) {
-                if (!isset($subtask['requires_media_confirmation'])) {
+                if (! isset($subtask['requires_media_confirmation'])) {
                     $subtasks[$index]['requires_media_confirmation'] = false;
                 }
             }
             $this->merge(['subtasks' => $subtasks]);
         }
 
-        if (!$this->isMethod('PUT') && !$this->isMethod('PATCH')) {
+        if (! $this->isMethod('PUT') && ! $this->isMethod('PATCH')) {
             $this->merge(['user_id' => auth()->id()]);
             $this->merge(['status' => 'created']);
         }
 
         // Normalize responsible(s): keep backward compatibility with old responsible_id
         $responsibleIds = $this->input('responsible_ids', []);
-        if (!is_array($responsibleIds)) {
+        if (! is_array($responsibleIds)) {
             $responsibleIds = array_filter(explode(',', (string) $responsibleIds));
         }
-        $responsibleIds = array_values(array_filter($responsibleIds, fn($id) => !empty($id)));
+        $responsibleIds = array_values(array_filter($responsibleIds, fn ($id) => ! empty($id)));
 
         if (empty($responsibleIds) && $this->filled('responsible_id')) {
             $responsibleIds = [(int) $this->input('responsible_id')];
         }
 
-        if (!empty($responsibleIds)) {
+        if (! empty($responsibleIds)) {
             $this->merge([
                 'responsible_ids' => $responsibleIds,
                 // Keep single field for legacy code paths and UI that still read responsible_id
@@ -99,11 +100,19 @@ class TaskRequest extends FormRequest
      */
     public function rules(): array
     {
+        $mode = $this->input('mode');
+        $hasPosition = $this->filled('responsible_position');
+        $responsibleIdsRule = ($mode === 'from_1c_schedule' && $hasPosition)
+            ? 'nullable|array'
+            : 'required|array|min:1';
+
         return [
             'title' => 'required|string',
             'responsible_id' => 'nullable|exists:users,id',
-            'responsible_ids' => 'required|array|min:1',
+            'responsible_ids' => $responsibleIdsRule,
             'responsible_ids.*' => 'nullable|exists:users,id',
+            'responsible_position' => 'nullable|string',
+            'responsible_subdivision_id' => 'nullable|exists:subdivisions,id',
             'observers' => 'nullable|array',
             'observers.*' => 'nullable|exists:users,id',
             'description' => 'nullable|string',
@@ -172,9 +181,9 @@ class TaskRequest extends FormRequest
                 if ($task) {
                     $taskSubtaskIds = $task->subtasks()->pluck('id')->toArray();
                     $subtasks = $this->input('subtasks', []);
-                    
+
                     foreach ($subtasks as $index => $subtask) {
-                        if (isset($subtask['id']) && !in_array($subtask['id'], $taskSubtaskIds)) {
+                        if (isset($subtask['id']) && ! in_array($subtask['id'], $taskSubtaskIds)) {
                             $validator->errors()->add(
                                 "subtasks.{$index}.id",
                                 'Подзадача не принадлежит этой задаче'
@@ -183,7 +192,7 @@ class TaskRequest extends FormRequest
                     }
                 }
             }
-            
+
             // Check if custom department files are required
             $departmentIds = $this->input('departments', []);
 
@@ -191,10 +200,10 @@ class TaskRequest extends FormRequest
             Log::info('TaskRequest validation', [
                 'departments' => $departmentIds,
                 'custom_department_files_ids' => $this->input('custom_department_files_ids', []),
-                'all_input' => $this->all()
+                'all_input' => $this->all(),
             ]);
 
-            if (!empty($departmentIds)) {
+            if (! empty($departmentIds)) {
                 // Check if any selected department has custom uploader enabled
                 $department = \App\Models\Department::whereIn('id', $departmentIds)
                     ->where('custom_uploader_enabled', true)
@@ -208,7 +217,7 @@ class TaskRequest extends FormRequest
                     Log::info('Custom uploader validation', [
                         'department' => $department->id,
                         'custom_files' => $customFiles,
-                        'is_edit' => $this->isMethod('PUT') || $this->isMethod('PATCH')
+                        'is_edit' => $this->isMethod('PUT') || $this->isMethod('PATCH'),
                     ]);
 
                     // For edit mode, also check if task already has custom files
@@ -220,8 +229,38 @@ class TaskRequest extends FormRequest
                         }
                     }
 
-                    if (empty($customFiles) && !$hasExistingFiles) {
+                    if (empty($customFiles) && ! $hasExistingFiles) {
                         $validator->errors()->add('custom_department_files', 'Загрузите необходимые файлы');
+                    }
+                }
+            }
+
+            // Ответственные должны быть участниками хотя бы одной из выбранных досок
+            $departmentIds = array_values(array_filter(array_map(
+                'intval',
+                (array) $this->input('departments', [])
+            )));
+            $responsibleIds = array_values(array_filter(array_map(
+                'intval',
+                (array) $this->input('responsible_ids', [])
+            )));
+            $mode = $this->input('mode');
+            $skipResponsibleBoardCheck = $mode === 'from_1c_schedule' && $this->filled('responsible_position');
+
+            if (! $skipResponsibleBoardCheck && $departmentIds !== [] && $responsibleIds !== []) {
+                foreach ($responsibleIds as $rid) {
+                    $belongs = User::query()
+                        ->where('id', $rid)
+                        ->whereHas('departments', function ($q) use ($departmentIds) {
+                            $q->whereIn('id', $departmentIds);
+                        })
+                        ->exists();
+                    if (! $belongs) {
+                        $validator->errors()->add(
+                            'responsible_ids',
+                            'Каждый ответственный должен быть добавлен хотя бы на одну из выбранных досок.'
+                        );
+                        break;
                     }
                 }
             }

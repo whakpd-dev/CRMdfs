@@ -23,6 +23,13 @@
             var s2 = qs('#section-monthdays'); if (s2) s2.style.display = '';
         } else if (mode === 'on_specific_dates') {
             var s3 = qs('#section-dates'); if (s3) s3.style.display = '';
+        } else if (mode === 'from_1c_schedule') {
+            var s4 = qs('#section-1c-schedule'); if (s4) s4.style.display = '';
+        }
+
+        // Expose for tasks form (jQuery): показать фильтры по должности/подразделению для графика 1С
+        if (typeof window !== 'undefined' && window.jQuery) {
+            window.jQuery(document).trigger('scheduleModeChanged', [mode]);
         }
     }
 

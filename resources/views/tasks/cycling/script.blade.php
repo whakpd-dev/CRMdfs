@@ -19,8 +19,12 @@
                     return row.run_at_omsk;
                 }).filter(Boolean);
                 if (!dates.length) return 'Конкретные даты: —';
-                // Show as a multiline list
                 return 'Конкретные даты:\n' + dates.map(d => `• ${d}`).join('\n');
+            }
+            if (mode === 'from_1c_schedule') {
+                let s = 'По графику 1С';
+                if (schedule.time) s += `, в ${schedule.time}`;
+                return s;
             }
             return '';
         }
@@ -121,6 +125,11 @@
 
                             let actionsHtml = `
                                 <div class="d-flex">
+                                    <a href="${editUrl}"
+                                        class="btn btn-outline-secondary btn-sm mr-2"
+                                        title="Просмотр настроек">
+                                        <i data-feather="eye" class="icon-sm"></i>
+                                    </a>
                                     <a href="${copyUrl}"
                                         class="btn btn-info btn-sm mr-2"
                                         title="Копировать">

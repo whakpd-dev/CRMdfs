@@ -10,6 +10,9 @@ use Illuminate\Foundation\Testing\WithFaker;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
+/**
+ * @group database
+ */
 class AccessSettingsTest extends TestCase
 {
     use RefreshDatabase;

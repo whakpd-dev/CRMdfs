@@ -2,14 +2,12 @@
 
 namespace App\Repositories\Task;
 
-use App\Events\TaskCompleted;
-use App\Events\TaskCreated;
 use App\Events\TaskDelegated;
-use App\Events\TaskUpdated;
 use App\Filters\TaskFilter;
 use App\Http\Requests\TaskRequest;
 use App\Models\Department;
 use App\Models\Schedule;
+use App\Models\Subdivision;
 use App\Models\Subtask;
 use App\Models\Task;
 use App\Models\User;
@@ -17,18 +15,17 @@ use App\Services\FileUploadService;
 use App\Services\HtmlStorageUrlNormalizer;
 use App\Services\ScheduleConfigValidator;
 use App\Traits\SubdivisionAccess;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\ValidationException;
-use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\View;
 
 class EloquentTaskRepository implements TaskRepository
 {
     use SubdivisionAccess;
+
     public function list(Request $request)
     {
         // Process DataTables pagination parameters
@@ -40,11 +37,11 @@ class EloquentTaskRepository implements TaskRepository
         // No need to process search parameter here - it will be handled by the filter
 
         // Set default values for filters if not provided
-        if (!$request->has('cycling')) {
+        if (! $request->has('cycling')) {
             $request->merge(['cycling' => false]);
         }
 
-        if (!$request->has('reviewed')) {
+        if (! $request->has('reviewed')) {
             $request->merge(['reviewed' => false]);
         }
 
@@ -68,18 +65,17 @@ class EloquentTaskRepository implements TaskRepository
         }
 
         // Apply default sorting only if no custom sorting is applied
-        if (!$request->has('sort_by') || !$request->has('sort_direction_new')) {
+        if (! $request->has('sort_by') || ! $request->has('sort_direction_new')) {
             $query->latest();
         }
 
         $tasks = $query->paginate($per_page, ['*'], 'page', $page);
 
-
         $data = [
             'draw' => $request->get('draw'),
             'recordsTotal' => $tasks->total(),
             'recordsFiltered' => $tasks->total(),
-            'data' => $this->parse($tasks)
+            'data' => $this->parse($tasks),
         ];
 
         return response()->json($data);
@@ -95,13 +91,13 @@ class EloquentTaskRepository implements TaskRepository
         $data = $request->validated();
 
         // Convert completion_date string to Carbon instance if provided
-        if (!empty($data['completion_date'])) {
+        if (! empty($data['completion_date'])) {
             $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
         }
 
         // Normalize HTML content for description and subtasks' titles
         $normalizer = app(HtmlStorageUrlNormalizer::class);
-        if (!empty($data['description'])) {
+        if (! empty($data['description'])) {
             $data['description'] = $normalizer->normalize($data['description']);
         }
 
@@ -109,14 +105,14 @@ class EloquentTaskRepository implements TaskRepository
         $files = $data['files'] ?? [];
         $uploadedFileIds = $data['uploaded_file_ids'] ?? $data['task_files_ids'] ?? [];
         $customDepartmentFileIds = $data['custom_department_files_ids'] ?? [];
-        
+
         // Debug logging
         Log::info('EloquentTaskRepository@store - File IDs', [
             'uploaded_file_ids' => $data['uploaded_file_ids'] ?? null,
             'task_files_ids' => $data['task_files_ids'] ?? null,
-            'custom_department_files_ids' => $customDepartmentFileIds
+            'custom_department_files_ids' => $customDepartmentFileIds,
         ]);
-        
+
         unset($data['files'], $data['uploaded_file_ids'], $data['task_files_ids'], $data['custom_department_files_ids']);
 
         $departments = $data['departments'] ?? [];
@@ -129,19 +125,19 @@ class EloquentTaskRepository implements TaskRepository
         unset($data['subtasks']);
 
         $responsibleIds = $data['responsible_ids'] ?? [];
-        if (!is_array($responsibleIds)) {
+        if (! is_array($responsibleIds)) {
             $responsibleIds = array_filter(explode(',', (string) $responsibleIds));
         }
-        $responsibleIds = array_values(array_filter($responsibleIds, fn($id) => !empty($id)));
-        if (empty($responsibleIds) && !empty($data['responsible_id'])) {
+        $responsibleIds = array_values(array_filter($responsibleIds, fn ($id) => ! empty($id)));
+        if (empty($responsibleIds) && ! empty($data['responsible_id'])) {
             $responsibleIds = [(int) $data['responsible_id']];
         }
-        if (!empty($responsibleIds)) {
+        if (! empty($responsibleIds)) {
             $data['responsible_id'] = (int) $responsibleIds[0];
         }
         unset($data['responsible_ids']);
 
-        if (!empty($subtasks)) {
+        if (! empty($subtasks)) {
             foreach ($subtasks as $i => $subtask) {
                 if (isset($subtask['title']) && is_string($subtask['title']) && $subtask['title'] !== '') {
                     $subtasks[$i]['title'] = $normalizer->normalize($subtask['title']);
@@ -183,22 +179,22 @@ class EloquentTaskRepository implements TaskRepository
                     $taskData['is_template'] = (bool) $normalized['mode'];
                     $task = Task::create($taskData);
 
-                    if (!empty($files)) {
+                    if (! empty($files)) {
                         foreach ($files as $file) {
                             $task->addMedia($file)->preservingOriginal()->toMediaCollection('tasks');
                         }
                     }
-                    if (!empty($departments)) {
+                    if (! empty($departments)) {
                         $task->departments()->attach($departments);
                     }
-                    if (!empty($taskLabels)) {
+                    if (! empty($taskLabels)) {
                         $task->labels()->attach($taskLabels);
                     }
-                    if (!empty($observers)) {
+                    if (! empty($observers)) {
                         $task->observers()->attach($observers);
                     }
                     $task->responsibles()->sync([(int) $rid]);
-                    if (!empty($subtasks)) {
+                    if (! empty($subtasks)) {
                         foreach ($subtasks as $subtask) {
                             $task->subtasks()->create($subtask);
                         }
@@ -211,7 +207,7 @@ class EloquentTaskRepository implements TaskRepository
                             'time' => $normalized['time'],
                             'days_to_complete' => $normalized['days_to_complete'],
                         ]);
-                        if ($normalized['mode'] === 'on_specific_dates' && !empty($normalized['dates'])) {
+                        if ($normalized['mode'] === 'on_specific_dates' && ! empty($normalized['dates'])) {
                             $rows = [];
                             foreach ($normalized['dates'] as $d) {
                                 $rows[] = ['run_at' => $d['run_at_utc'], 'selected' => $d['selected']];
@@ -219,9 +215,12 @@ class EloquentTaskRepository implements TaskRepository
                             $schedule->scheduleDates()->createMany($rows);
                         }
                     }
-                    if (!$firstTask) $firstTask = $task;
+                    if (! $firstTask) {
+                        $firstTask = $task;
+                    }
                 }
                 DB::commit();
+
                 return $firstTask;
             } catch (\Throwable $e) {
                 DB::rollBack();
@@ -239,37 +238,37 @@ class EloquentTaskRepository implements TaskRepository
             $task = Task::create($data);
 
             // Handle old file uploads (if any)
-            if (!empty($files)) {
+            if (! empty($files)) {
                 foreach ($files as $file) {
                     $task->addMedia($file)->toMediaCollection('tasks');
                 }
             }
 
             // Finalize pending file uploads
-            if (!empty($uploadedFileIds)) {
+            if (! empty($uploadedFileIds)) {
                 app(FileUploadService::class)->finalizeFiles($uploadedFileIds, $task, 'tasks');
             }
 
             // Finalize custom department file uploads
-            if (!empty($customDepartmentFileIds)) {
+            if (! empty($customDepartmentFileIds)) {
                 app(FileUploadService::class)->finalizeFiles($customDepartmentFileIds, $task, 'custom_department_files');
             }
 
-            if (!empty($departments)) {
+            if (! empty($departments)) {
                 $task->departments()->attach($departments);
             }
-            if (!empty($taskLabels)) {
+            if (! empty($taskLabels)) {
                 $task->labels()->attach($taskLabels);
             }
-            if (!empty($observers)) {
+            if (! empty($observers)) {
                 $task->observers()->attach($observers);
             }
 
             // Sync responsibles from pivot (for multi-responsible mode)
-            if (!empty($responsibleIds)) {
+            if (! empty($responsibleIds)) {
                 $task->responsibles()->sync($responsibleIds);
             }
-            if (!empty($subtasks)) {
+            if (! empty($subtasks)) {
                 foreach ($subtasks as $subtask) {
                     $task->subtasks()->create($subtask);
                 }
@@ -284,7 +283,7 @@ class EloquentTaskRepository implements TaskRepository
                     'time' => $normalized['time'],
                     'days_to_complete' => $normalized['days_to_complete'],
                 ]);
-                if ($normalized['mode'] === 'on_specific_dates' && !empty($normalized['dates'])) {
+                if ($normalized['mode'] === 'on_specific_dates' && ! empty($normalized['dates'])) {
                     $rows = [];
                     foreach ($normalized['dates'] as $d) {
                         $rows[] = [
@@ -297,6 +296,7 @@ class EloquentTaskRepository implements TaskRepository
             }
 
             DB::commit();
+
             return $task;
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -322,8 +322,9 @@ class EloquentTaskRepository implements TaskRepository
         return [
             'departments' => $departments,
             'users' => $users,
+            'subdivisions' => Subdivision::treeOrdered(),
             'statuses' => Task::STATUSES,
-            'priorities' => Task::PRIORITIES
+            'priorities' => Task::PRIORITIES,
         ];
     }
 
@@ -332,13 +333,13 @@ class EloquentTaskRepository implements TaskRepository
         $data = $request->validated();
 
         // Convert completion_date if present
-        if (!empty($data['completion_date'])) {
+        if (! empty($data['completion_date'])) {
             $data['completion_date'] = Carbon::createFromFormat('d-m-Y H:i', $data['completion_date'], 'Asia/Omsk');
         }
 
         // Normalize HTML content for description and subtasks' titles
         $normalizer = app(HtmlStorageUrlNormalizer::class);
-        if (!empty($data['description'])) {
+        if (! empty($data['description'])) {
             $data['description'] = $normalizer->normalize($data['description']);
         }
 
@@ -346,15 +347,15 @@ class EloquentTaskRepository implements TaskRepository
         $files = $data['files'] ?? [];
         $uploadedFileIds = $data['uploaded_file_ids'] ?? $data['task_files_ids'] ?? [];
         $customDepartmentFileIds = $data['custom_department_files_ids'] ?? [];
-        
+
         // Debug logging
         Log::info('EloquentTaskRepository@update - File IDs', [
             'task_id' => $task->id,
             'uploaded_file_ids' => $data['uploaded_file_ids'] ?? null,
             'task_files_ids' => $data['task_files_ids'] ?? null,
-            'custom_department_files_ids' => $customDepartmentFileIds
+            'custom_department_files_ids' => $customDepartmentFileIds,
         ]);
-        
+
         unset($data['files'], $data['uploaded_file_ids'], $data['task_files_ids'], $data['custom_department_files_ids']);
 
         $departments = $data['departments'] ?? [];
@@ -367,19 +368,19 @@ class EloquentTaskRepository implements TaskRepository
         unset($data['subtasks']);
 
         $responsibleIds = $data['responsible_ids'] ?? [];
-        if (!is_array($responsibleIds)) {
+        if (! is_array($responsibleIds)) {
             $responsibleIds = array_filter(explode(',', (string) $responsibleIds));
         }
-        $responsibleIds = array_values(array_filter($responsibleIds, fn($id) => !empty($id)));
-        if (empty($responsibleIds) && !empty($data['responsible_id'])) {
+        $responsibleIds = array_values(array_filter($responsibleIds, fn ($id) => ! empty($id)));
+        if (empty($responsibleIds) && ! empty($data['responsible_id'])) {
             $responsibleIds = [(int) $data['responsible_id']];
         }
-        if (!empty($responsibleIds)) {
+        if (! empty($responsibleIds)) {
             $data['responsible_id'] = (int) $responsibleIds[0];
         }
         unset($data['responsible_ids']);
 
-        if (!empty($subtasks)) {
+        if (! empty($subtasks)) {
             foreach ($subtasks as $i => $subtask) {
                 if (isset($subtask['title']) && is_string($subtask['title']) && $subtask['title'] !== '') {
                     $subtasks[$i]['title'] = $normalizer->normalize($subtask['title']);
@@ -398,11 +399,15 @@ class EloquentTaskRepository implements TaskRepository
             'dates' => $data['dates'] ?? null,
             'days_to_complete' => $data['days_to_complete'] ?? null,
         ];
-        // Extract observers from data before updating the task
-        $observers = $data['observers'] ?? [];
+        // Observers: only sync when the client sent the key (empty multiselect often omits it — do not wipe pivot)
+        $observersPresent = array_key_exists('observers', $data);
+        $observers = $observersPresent ? ($data['observers'] ?? []) : null;
         unset($data['observers']);
 
         unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete'], $data['task_mode']);
+
+        // Creator (poster) is not changed through this update path
+        unset($data['user_id']);
 
         $oldResponsibleId = $task->responsible_id;
         $oldResponsibleIds = $task->responsibles()->pluck('users.id')->toArray();
@@ -411,62 +416,63 @@ class EloquentTaskRepository implements TaskRepository
         $task->update($data);
 
         // Handle old file uploads (if any)
-        if (!empty($files)) {
+        if (! empty($files)) {
             foreach ($files as $file) {
                 $task->addMedia($file)->toMediaCollection('tasks');
             }
         }
 
         // Finalize pending file uploads
-        if (!empty($uploadedFileIds)) {
+        if (! empty($uploadedFileIds)) {
             Log::info('Finalizing regular task files', ['ids' => $uploadedFileIds]);
             app(FileUploadService::class)->finalizeFiles($uploadedFileIds, $task, 'tasks');
         }
 
         // Finalize custom department file uploads
-        if (!empty($customDepartmentFileIds)) {
+        if (! empty($customDepartmentFileIds)) {
             Log::info('Finalizing custom department files', ['ids' => $customDepartmentFileIds, 'task_id' => $task->id]);
             app(FileUploadService::class)->finalizeFiles($customDepartmentFileIds, $task, 'custom_department_files');
             Log::info('Custom department files finalized', ['count' => $task->getMedia('custom_department_files')->count()]);
         }
 
-        if (!empty($departments)) {
+        if (! empty($departments)) {
             $task->departments()->sync($departments);
         }
 
         $task->labels()->sync($taskLabels);
 
-        // Sync observers (use sync to replace existing observers)
-        $task->observers()->sync($observers);
+        if ($observersPresent) {
+            $task->observers()->sync($observers ?? []);
+        }
 
         // Sync all assigned responsibles in pivot table
-        if (!empty($responsibleIds)) {
+        if (! empty($responsibleIds)) {
             $task->responsibles()->sync($responsibleIds);
         } else {
             $task->responsibles()->detach();
         }
 
-        if (!empty($subtasks)) {
+        if (! empty($subtasks)) {
             // Smart sync: update existing, create new, delete removed
             $submittedIds = [];
-            
+
             foreach ($subtasks as $subtaskData) {
                 // Skip empty subtasks
                 if (empty($subtaskData['title'])) {
                     continue;
                 }
-                
-                if (!empty($subtaskData['id'])) {
+
+                if (! empty($subtaskData['id'])) {
                     // Existing subtask - update it
                     $existingSubtask = $task->subtasks()->find($subtaskData['id']);
-                    
+
                     if ($existingSubtask) {
                         // Update only the fields that can change
                         $existingSubtask->update([
                             'title' => $subtaskData['title'],
                             'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
                         ]);
-                        
+
                         $submittedIds[] = $existingSubtask->id;
                     }
                 } else {
@@ -475,13 +481,13 @@ class EloquentTaskRepository implements TaskRepository
                         'title' => $subtaskData['title'],
                         'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
                     ]);
-                    
+
                     $submittedIds[] = $newSubtask->id;
                 }
             }
-            
+
             // Delete subtasks that were removed from the form
-            if (!empty($submittedIds)) {
+            if (! empty($submittedIds)) {
                 $task->subtasks()->whereNotIn('id', $submittedIds)->delete();
             } else {
                 // If no subtasks submitted, delete all
@@ -509,7 +515,7 @@ class EloquentTaskRepository implements TaskRepository
 
             // Replace schedule dates when in on_specific_dates mode; clear otherwise
             $schedule->scheduleDates()->delete();
-            if ($normalized['mode'] === 'on_specific_dates' && !empty($normalized['dates'])) {
+            if ($normalized['mode'] === 'on_specific_dates' && ! empty($normalized['dates'])) {
                 $rows = [];
                 foreach ($normalized['dates'] as $d) {
                     $rows[] = [
@@ -530,7 +536,7 @@ class EloquentTaskRepository implements TaskRepository
         }
 
         // Notify newly assigned responsibles
-        $newResponsibleIds = !empty($responsibleIds) ? array_map('intval', $responsibleIds) : [];
+        $newResponsibleIds = ! empty($responsibleIds) ? array_map('intval', $responsibleIds) : [];
         $addedIds = array_diff($newResponsibleIds, $oldResponsibleIds);
 
         if ($task->responsible_id != $oldResponsibleId && $task->responsible_id) {
@@ -538,7 +544,7 @@ class EloquentTaskRepository implements TaskRepository
             $addedIds = array_unique($addedIds);
         }
 
-        if (!empty($addedIds)) {
+        if (! empty($addedIds)) {
             $oldResponsible = User::find($oldResponsibleId) ?? $task->user;
             foreach ($addedIds as $newId) {
                 $newUser = User::find($newId);
@@ -556,8 +562,10 @@ class EloquentTaskRepository implements TaskRepository
         $task = Task::find($id);
         if ($task) {
             $task->delete();
+
             return true;
         }
+
         return false;
     }
 
@@ -569,9 +577,10 @@ class EloquentTaskRepository implements TaskRepository
                 $task->title,
                 $task->created_at->format('d.m.Y H:i'),
                 view('tasks.components.cycle', compact('task'))->render(),
-                view('tasks.components.more-button', compact('task'))->render()
+                view('tasks.components.more-button', compact('task'))->render(),
             ];
         }
+
         return $data;
     }
 
@@ -605,8 +614,9 @@ class EloquentTaskRepository implements TaskRepository
             'task' => $task,
             'departments' => $departments,
             'users' => $users,
+            'subdivisions' => Subdivision::treeOrdered(),
             'statuses' => Task::STATUSES,
-            'priorities' => Task::PRIORITIES
+            'priorities' => Task::PRIORITIES,
         ];
     }
 
@@ -622,7 +632,7 @@ class EloquentTaskRepository implements TaskRepository
         $task->update([
             'reviewer_id' => auth()->id(),
             'review_date' => now(),
-            'is_reviewed' => true
+            'is_reviewed' => true,
         ]);
 
         return true;
@@ -674,7 +684,7 @@ class EloquentTaskRepository implements TaskRepository
                         'Отклонено' => 2,
                         'Просроч. до 1 дня' => 3,
                         'Просроч. > 1 дня' => 4,
-                        'N/A' => 5
+                        'N/A' => 5,
                     ];
 
                     // Sort tasks by analytics status
@@ -689,11 +699,12 @@ class EloquentTaskRepository implements TaskRepository
                         if ($sortDirection === 'desc') {
                             return $orderB <=> $orderA;
                         }
+
                         return $orderA <=> $orderB;
                     })->values();
                 } else {
                     // For completed tasks, order by completed_at DESC to show latest completed first
-                    $tasks = $query->orderBy('completed_at',  $sortDirection)->get();
+                    $tasks = $query->orderBy('completed_at', $sortDirection)->get();
                 }
             } else {
                 // For regular tasks, use default latest() ordering
@@ -703,7 +714,6 @@ class EloquentTaskRepository implements TaskRepository
             // Check if user has permission to complete tasks
             $accessSettingService = app(\App\Services\AccessSettingService::class);
             $canComplete = $accessSettingService->userHasAccess($currentUser, 'complete_tasks');
-
 
             // Transform tasks to include HTML
             $transformedTasks = $tasks->map(function ($task) use ($showCompleted, $canComplete, $currentUser, $isAdmin) {
@@ -715,7 +725,7 @@ class EloquentTaskRepository implements TaskRepository
                     $task->observers->contains('id', $currentUser->id) ||
                     $currentUser->id === $task->user_id;
 
-                if (!$canChangeStatus) {
+                if (! $canChangeStatus) {
                     $responsibleUser = $task->responsible;
                     if ($responsibleUser && $currentUser->isManagerOf($responsibleUser)) {
                         $canChangeStatus = true;
@@ -734,8 +744,8 @@ class EloquentTaskRepository implements TaskRepository
                         'task' => $task,
                         'can_complete' => $canComplete,
                         'is_admin' => $isAdmin,
-                        'can_change_status' => $canChangeStatus
-                    ])->render()
+                        'can_change_status' => $canChangeStatus,
+                    ])->render(),
                 ];
 
                 // Add table HTML for completed tasks
@@ -748,13 +758,13 @@ class EloquentTaskRepository implements TaskRepository
 
             return [
                 'success' => true,
-                'tasks' => $transformedTasks
+                'tasks' => $transformedTasks,
             ];
         } catch (Exception $e) {
             return [
                 'success' => false,
                 'message' => 'Ошибка при загрузке задач',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }
@@ -771,7 +781,7 @@ class EloquentTaskRepository implements TaskRepository
             // Get current user for permission checking
             $currentUser = User::find(auth()->id());
 
-            if (!$this->userHasAccessToTaskBoards($task, $currentUser)) {
+            if (! $this->userHasAccessToTaskBoards($task, $currentUser)) {
                 return [
                     'success' => false,
                     'message' => 'Нет доступа к доске этой задачи',
@@ -788,7 +798,7 @@ class EloquentTaskRepository implements TaskRepository
                 $currentUser->id === $task->user_id;
 
             // Allow managers to change status of tasks assigned to their subordinates
-            if (!$canChangeStatus) {
+            if (! $canChangeStatus) {
                 $responsibleUser = User::withTrashed()->find($task->responsible_id);
                 if ($responsibleUser && $currentUser->isManagerOf($responsibleUser)) {
                     $canChangeStatus = true;
@@ -796,10 +806,10 @@ class EloquentTaskRepository implements TaskRepository
             }
 
             // If user doesn't have permission, return error
-            if (!$canChangeStatus) {
+            if (! $canChangeStatus) {
                 return [
                     'success' => false,
-                    'message' => 'У вас нет прав на изменение статуса этой задачи' // 'You don't have permission to change the status of this task'
+                    'message' => 'У вас нет прав на изменение статуса этой задачи', // 'You don't have permission to change the status of this task'
                 ];
             }
 
@@ -807,7 +817,7 @@ class EloquentTaskRepository implements TaskRepository
             if ($task->schedule()->exists()) {
                 return [
                     'success' => false,
-                    'message' => 'Нельзя изменить статус задачи, связанной с графиком'
+                    'message' => 'Нельзя изменить статус задачи, связанной с графиком',
                 ];
             }
 
@@ -817,7 +827,7 @@ class EloquentTaskRepository implements TaskRepository
                 if ($incompleteSubtasks > 0) {
                     return [
                         'success' => false,
-                        'message' => 'Завершите все подзадачи'
+                        'message' => 'Завершите все подзадачи',
                     ];
                 }
             }
@@ -828,7 +838,7 @@ class EloquentTaskRepository implements TaskRepository
                 if ($incompleteSubtasks > 0) {
                     return [
                         'success' => false,
-                        'message' => 'Завершите все подзадачи перед отправкой на проверку'
+                        'message' => 'Завершите все подзадачи перед отправкой на проверку',
                     ];
                 }
             }
@@ -837,7 +847,7 @@ class EloquentTaskRepository implements TaskRepository
 
             // Update task status
             $task->update([
-                'status' => $status
+                'status' => $status,
             ]);
 
             // Clear finished_at only when the previous status was not "testing"
@@ -861,20 +871,18 @@ class EloquentTaskRepository implements TaskRepository
                 $task->update(['completion_status' => null]);
             }
 
-
             // Handle status transitions
             switch ($status) {
                 case 'testing':
                     // When moved to testing, mark it as being tested but not yet reviewed
 
                     $updateData = [
-                        'finished_at' => now()
+                        'finished_at' => now(),
                     ];
 
-
-                    if (!$task->is_reviewed) {
+                    if (! $task->is_reviewed) {
                         $updateData = array_merge($updateData, [
-                            'needs_review' => true
+                            'needs_review' => true,
                         ]);
                     }
                     $task->update($updateData);
@@ -907,11 +915,11 @@ class EloquentTaskRepository implements TaskRepository
                         }
                     }
 
-                    if (!$task->is_reviewed) {
+                    if (! $task->is_reviewed) {
                         $updateData = array_merge($updateData, [
                             'reviewer_id' => auth()->id(),
                             'review_date' => now(),
-                            'is_reviewed' => true
+                            'is_reviewed' => true,
                         ]);
                     }
 
@@ -923,14 +931,14 @@ class EloquentTaskRepository implements TaskRepository
                     $updateData = [
                         'completed_at' => null,
                         'finished_at' => null,
-                        'rejected_at' => now()
+                        'rejected_at' => now(),
                     ];
 
-                    if (!$task->is_reviewed) {
+                    if (! $task->is_reviewed) {
                         $updateData = array_merge($updateData, [
                             'reviewer_id' => auth()->id(),
                             'review_date' => now(),
-                            'is_reviewed' => true
+                            'is_reviewed' => true,
                         ]);
                     }
 
@@ -950,13 +958,13 @@ class EloquentTaskRepository implements TaskRepository
             return [
                 'success' => true,
                 'message' => 'Статус задачи обновлен',
-                'task' => $task
+                'task' => $task,
             ];
         } catch (Exception $e) {
             return [
                 'success' => false,
                 'message' => 'Ошибка при обновлении статуса',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }
@@ -980,7 +988,7 @@ class EloquentTaskRepository implements TaskRepository
                         $q->where('selected', true)->orderBy('run_at');
                     },
                     'responsible',
-                    'observers'
+                    'observers',
                 ]);
 
             if ($scope === 'all' && ($isAdmin || $user->hasRole('Руководитель компании'))) {
@@ -991,7 +999,7 @@ class EloquentTaskRepository implements TaskRepository
                     $subordinateUserIds = $subdivision->allUsers()->pluck('id')->toArray();
                     $query->where(function ($q) use ($subordinateUserIds) {
                         $q->whereIn('responsible_id', $subordinateUserIds)
-                          ->orWhereIn('user_id', $subordinateUserIds);
+                            ->orWhereIn('user_id', $subordinateUserIds);
                     });
                 } else {
                     $query->where('user_id', $user->id);
@@ -1029,6 +1037,7 @@ class EloquentTaskRepository implements TaskRepository
                         } else {
                             $row->setAttribute('run_at_omsk', null);
                         }
+
                         return $row;
                     });
                     $schedule->setRelation('scheduleDates', $dates);
@@ -1039,13 +1048,13 @@ class EloquentTaskRepository implements TaskRepository
                 'success' => true,
                 'tasks' => $tasks,
                 'current_user_id' => $user->id,
-                'is_admin' => $isAdmin
+                'is_admin' => $isAdmin,
             ];
         } catch (Exception $e) {
             return [
                 'success' => false,
                 'message' => 'Ошибка при загрузке циклических задач',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }
@@ -1085,13 +1094,13 @@ class EloquentTaskRepository implements TaskRepository
 
             return [
                 'success' => true,
-                'message' => 'Удалено ' . $generatedCount . ' сгенерированных задач; расписание удалено'
+                'message' => 'Удалено '.$generatedCount.' сгенерированных задач; расписание удалено',
             ];
         } catch (Exception $e) {
             return [
                 'success' => false,
                 'message' => 'Ошибка при удалении циклической задачи',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ];
         }
     }

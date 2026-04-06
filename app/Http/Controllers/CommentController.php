@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CommentRequest;
 use App\Models\Comment;
 use App\Models\PendingFileUpload;
-use App\Models\Task;
 use App\Models\Subtask;
+use App\Models\Task;
 use App\Repositories\Comment\CommentRepository;
 use App\Traits\SubdivisionAccess;
 use Illuminate\Http\Request;
@@ -40,14 +40,15 @@ class CommentController extends Controller
                         'mime_type' => $item->mime_type,
                         'size' => $item->size,
                         'url' => $item->getUrl(),
-                        'is_image' => str_starts_with($item->mime_type, 'image/')
+                        'is_image' => str_starts_with($item->mime_type, 'image/'),
                     ];
                 });
+
                 return response()->json([
                     'success' => true,
                     'comment' => $existing,
                     'media' => $media,
-                    'message' => 'Комментарий успешно добавлен'
+                    'message' => 'Комментарий успешно добавлен',
                 ]);
             }
         }
@@ -78,7 +79,7 @@ class CommentController extends Controller
                     }
                 }
             } catch (\Exception $e) {
-                Log::error('Error associating media with comment: ' . $e->getMessage());
+                Log::error('Error associating media with comment: '.$e->getMessage());
             }
         }
 
@@ -96,7 +97,7 @@ class CommentController extends Controller
                 'mime_type' => $item->mime_type,
                 'size' => $item->size,
                 'url' => $item->getUrl(),
-                'is_image' => str_starts_with($item->mime_type, 'image/')
+                'is_image' => str_starts_with($item->mime_type, 'image/'),
             ];
         });
 
@@ -104,7 +105,7 @@ class CommentController extends Controller
             'success' => true,
             'comment' => $comment,
             'media' => $media,
-            'message' => 'Комментарий успешно добавлен'
+            'message' => 'Комментарий успешно добавлен',
         ]);
     }
 
@@ -113,14 +114,15 @@ class CommentController extends Controller
      */
     public function getTaskComments($taskId)
     {
-        if (!$this->canAccessTask($taskId)) {
+        if (! $this->canAccessTask($taskId)) {
             return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
         }
 
         $comments = $this->commentRepository->getTaskComments($taskId);
+
         return response()->json([
             'success' => true,
-            'comments' => $comments
+            'comments' => $comments,
         ]);
     }
 
@@ -130,7 +132,7 @@ class CommentController extends Controller
     public function getSubtaskComments($subtaskId)
     {
         $subtask = Subtask::find($subtaskId);
-        if ($subtask && !$this->canAccessTask($subtask->task_id)) {
+        if ($subtask && ! $this->canAccessTask($subtask->task_id)) {
             return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
         }
 
@@ -138,7 +140,7 @@ class CommentController extends Controller
 
         return response()->json([
             'success' => true,
-            'comments' => $comments
+            'comments' => $comments,
         ]);
     }
 
@@ -148,7 +150,7 @@ class CommentController extends Controller
     public function update(Request $request, $id)
     {
         $request->validate([
-            'content' => 'required|string'
+            'content' => 'required|string',
         ]);
 
         $comment = $this->commentRepository->update($id, $request->content);
@@ -162,7 +164,7 @@ class CommentController extends Controller
                     'mime_type' => $item->mime_type,
                     'size' => $item->size,
                     'url' => $item->getUrl(),
-                    'is_image' => str_starts_with($item->mime_type, 'image/')
+                    'is_image' => str_starts_with($item->mime_type, 'image/'),
                 ];
             });
 
@@ -170,13 +172,13 @@ class CommentController extends Controller
                 'success' => true,
                 'comment' => $comment,
                 'media' => $media,
-                'message' => 'Комментарий успешно обновлен'
+                'message' => 'Комментарий успешно обновлен',
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Не удалось обновить комментарий'
+            'message' => 'Не удалось обновить комментарий',
         ], 403);
     }
 
@@ -190,13 +192,13 @@ class CommentController extends Controller
         if ($result) {
             return response()->json([
                 'success' => true,
-                'message' => 'Комментарий успешно удален'
+                'message' => 'Комментарий успешно удален',
             ]);
         }
 
         return response()->json([
             'success' => false,
-            'message' => 'Не удалось удалить комментарий'
+            'message' => 'Не удалось удалить комментарий',
         ], 403);
     }
 
@@ -206,13 +208,14 @@ class CommentController extends Controller
     public function deleteMedia(Request $request, $commentId, $mediaId)
     {
         try {
-            $comment = Comment::findOrFail($commentId);
+            // Task/subtask comment lists use withTrashed(); UI can still show attachments on soft-deleted comments
+            $comment = Comment::withTrashed()->findOrFail($commentId);
 
             // Check if user owns the comment
             if ($comment->user_id !== Auth::id()) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'У вас нет прав на удаление этого файла'
+                    'message' => 'У вас нет прав на удаление этого файла',
                 ], 403);
             }
 
@@ -224,19 +227,20 @@ class CommentController extends Controller
 
                 return response()->json([
                     'success' => true,
-                    'message' => 'Файл успешно удален'
+                    'message' => 'Файл успешно удален',
                 ]);
             }
 
             return response()->json([
                 'success' => false,
-                'message' => 'Файл не найден'
+                'message' => 'Файл не найден',
             ], 404);
         } catch (\Exception $e) {
-            Log::error('Error deleting comment media: ' . $e->getMessage());
+            Log::error('Error deleting comment media: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
-                'message' => 'Ошибка при удалении файла'
+                'message' => 'Ошибка при удалении файла',
             ], 500);
         }
     }
@@ -263,12 +267,13 @@ class CommentController extends Controller
             $fromStorage = \Illuminate\Support\Facades\Storage::disk($fromDisk);
             $toStorage = \Illuminate\Support\Facades\Storage::disk($toDisk);
 
-            $oldPath = $media->id . '/' . $media->file_name;
-            $newPath = $media->id . '/' . $media->file_name;
+            $oldPath = $media->id.'/'.$media->file_name;
+            $newPath = $media->id.'/'.$media->file_name;
 
             // Check if source file exists
-            if (!$fromStorage->exists($oldPath)) {
+            if (! $fromStorage->exists($oldPath)) {
                 Log::warning('Source file not found for media move', ['media_id' => $media->id, 'path' => $oldPath]);
+
                 return false;
             }
 
@@ -286,8 +291,9 @@ class CommentController extends Controller
                 'media_id' => $media->id,
                 'from_disk' => $fromDisk,
                 'to_disk' => $toDisk,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
+
             return false;
         }
     }

@@ -10,6 +10,9 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
+/**
+ * @group database
+ */
 class AccessSettingServiceTest extends TestCase
 {
     use RefreshDatabase;

@@ -194,6 +194,34 @@
             openAndPopulateTaskModal(taskId);
         }
 
+        /** Equal drop zone height: all columns match the tallest (fixes short columns when dragging from a long one). */
+        function equalizeKanbanColumnHeights() {
+            if ($('#show_completed').is(':checked')) {
+                return;
+            }
+            const kanbanView = document.getElementById('kanban-view');
+            if (!kanbanView || window.getComputedStyle(kanbanView).display === 'none') {
+                return;
+            }
+            const cols = document.querySelectorAll('#kanban-view .kanban-board .kanban-column');
+            if (!cols.length) {
+                return;
+            }
+            cols.forEach(function(col) {
+                col.style.minHeight = '';
+            });
+            var maxH = 300;
+            cols.forEach(function(col) {
+                var h = col.scrollHeight;
+                if (h > maxH) {
+                    maxH = h;
+                }
+            });
+            cols.forEach(function(col) {
+                col.style.minHeight = maxH + 'px';
+            });
+        }
+
         // Initialize Sortable for each kanban column
         const columns = document.querySelectorAll('.kanban-column');
 
@@ -204,10 +232,17 @@
             new Sortable(column, {
                 group: 'tasks',
                 disabled: false,
-                delay: 150,
+                delay: 120,
                 delayOnTouchOnly: true,
+                touchStartThreshold: 5,
                 fallbackOnBody: true,
-                fallbackTolerance: 5,
+                fallbackTolerance: 3,
+                emptyInsertThreshold: 80,
+                animation: 150,
+                ghostClass: 'task-card-ghost',
+                chosenClass: 'task-card-chosen',
+                dragClass: 'task-card-drag',
+                fallbackClass: 'task-card-fallback',
                 filter: '.task-status-locked',
                 preventOnFilter: false,
                 onMove: function(evt) {
@@ -217,6 +252,7 @@
                 },
                 onStart: function() {
                     window.isDragging = true;
+                    document.body.classList.add('sortable-dragging');
                 },
                 onEnd: function(evt) {
                     const taskId = evt.item.getAttribute('data-id');
@@ -228,6 +264,9 @@
                         function(response) {
                             showNotification('Статус задачи обновлен', 'success');
                             evt.item.setAttribute('data-status', newStatus);
+                            requestAnimationFrame(function() {
+                                equalizeKanbanColumnHeights();
+                            });
                         },
                         function(error) {
                             const errorMessage = error.responseJSON?.message || error
@@ -239,12 +278,18 @@
                         }
                     );
 
+                    document.body.classList.remove('sortable-dragging');
+
                     setTimeout(() => {
                         window.isDragging = false;
                     }, 20);
                 }
             });
         });
+
+        $(window).on('resize', debounce(function() {
+            equalizeKanbanColumnHeights();
+        }, 200));
 
         // Function to show notification
         function showNotification(message, type) {
@@ -486,6 +531,12 @@
 
                     // Initialize tooltips for user avatars
                     $('[data-toggle="tooltip"]').tooltip();
+
+                    if (!showCompleted) {
+                        requestAnimationFrame(function() {
+                            equalizeKanbanColumnHeights();
+                        });
+                    }
 
                     // Update mobile status tab counters
                     if (typeof updateMobileStatusCounts === 'function') {

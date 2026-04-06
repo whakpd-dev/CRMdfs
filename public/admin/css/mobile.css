@@ -515,7 +515,7 @@
 
     .mobile-view-board .kanban-board {
         flex-direction: row;
-        align-items: flex-start;
+        align-items: stretch;
         min-width: max-content;
         padding: 0;
         gap: 8px;

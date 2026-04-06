@@ -28,7 +28,7 @@ class ManageScheduledTasks extends Command
     public function handle()
     {
         $service = app(RecurrenceService::class);
-        $schedules = Schedule::with('task')->get();
+        $schedules = Schedule::with(['task.observers', 'task.subtasks', 'task.departments'])->get();
 
         $cap = config('scheduling.max_catchup_per_schedule', 100) ?? 100;
         $latestOnly = (bool) $this->option('latest-only');
@@ -38,6 +38,7 @@ class ManageScheduledTasks extends Command
                 $occurrences = $service->computeDueOccurrences($schedule, $latestOnly, $cap);
                 if (empty($occurrences)) {
                     $this->info("Schedule #{$schedule->id}: no due occurrences");
+
                     continue;
                 }
 
@@ -45,11 +46,11 @@ class ManageScheduledTasks extends Command
                 $count = count($occurrences);
                 $this->info("Schedule #{$schedule->id}: due={$count}, created={$created}");
 
-                if ($count >= $cap && !$latestOnly) {
+                if ($count >= $cap && ! $latestOnly) {
                     $this->warn("Schedule #{$schedule->id}: safety cap ({$cap}) reached; additional occurrences were not generated this run");
                 }
             } catch (\Throwable $e) {
-                $this->error("Schedule #{$schedule->id}: error - " . $e->getMessage());
+                $this->error("Schedule #{$schedule->id}: error - ".$e->getMessage());
             }
         }
     }

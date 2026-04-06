@@ -7,6 +7,14 @@
             margin-bottom: 12px;
             border: #0c14274f 2px solid !important;
         }
+
+        .select2-selection__clear {
+            right: 20px !important;
+            z-index: 12;
+            font-size: 22px;
+            top: 2px;
+            color: #666c8a;
+        }
     </style>
 @endpush
 
@@ -185,7 +193,7 @@
                                                 ? (array) request('responsible_ids')
                                                 : (request('responsible_id') ? [request('responsible_id')] : []))),
                                     'inputName' => 'responsible_ids[]',
-                                    'required' => true,
+                                    'required' => false,
                                 ])
 
                                 <div class="form-group" id="position-assign-group">
@@ -197,6 +205,27 @@
                                     <div id="position-select-wrapper" style="{{ (isset($task) && $task->responsible_position) ? '' : 'display:none;' }}">
                                         <select name="responsible_position" id="responsible_position" class="form-control select2">
                                             <option value="">Выберите должность</option>
+                                        </select>
+                                    </div>
+                                    @php
+                                        $subdivisionDefault = old(
+                                            'responsible_subdivision_id',
+                                            isset($task)
+                                                ? $task->responsible_subdivision_id
+                                                : (isset($copySource)
+                                                    ? $copySource->responsible_subdivision_id
+                                                    : null),
+                                        );
+                                    @endphp
+                                    <div id="responsible-subdivision-wrapper" class="mt-2" style="display:none;">
+                                        <label for="responsible_subdivision_id" class="d-block">Подразделение (фильтр по графику 1С)</label>
+                                        <select name="responsible_subdivision_id" id="responsible_subdivision_id" class="form-control select2">
+                                            <option value="">— Все подразделения —</option>
+                                            @foreach ($subdivisions ?? [] as $sub)
+                                                @php $indent = str_repeat('— ', max(0, ($sub->level ?? 1) - 1)); @endphp
+                                                <option value="{{ $sub->id }}" {{ (string) $subdivisionDefault === (string) $sub->id ? 'selected' : '' }}>
+                                                    {{ $indent }}{{ $sub->name }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                 </div>
@@ -453,6 +482,10 @@
                                                 ])
                                             </div>
                                         </div>
+
+                                        <div id="section-1c-schedule" class="schedule-mode-section" style="display:none">
+                                            <p class="text-muted small mb-2">Укажите должность и при необходимости подразделение — ответственные подставятся из планового графика 1С. Если в смене несколько человек с этой должностью, для каждого будет создана отдельная задача.</p>
+                                        </div>
                                     </div>
 
                                     <div class="" id="days-to-complete-section" style="display:none">
@@ -649,6 +682,8 @@
                 $.ajax({
                     url: '{{ route('departments.custom-uploader-settings') }}',
                     type: 'GET',
+                    cache: false,
+                    timeout: 90000,
                     data: {
                         department_ids: departmentIds
                     },
@@ -672,38 +707,28 @@
                 const departmentIds = $('#departments').val();
 
                 if (!departmentIds || departmentIds.length === 0) {
-                    return; // No departments selected, do nothing
+                    return;
                 }
 
-                // Show loading indicator
+                const savedResponsibleIds = $('#responsible_ids').val() || [];
+                const savedObserversIds = $('#observers').val() || [];
+
+                $('#responsible_ids, #observers').empty();
                 $('#responsible_ids, #observers').prop('disabled', true);
 
-                // Make AJAX request to get users by departments
                 $.ajax({
                     url: '{{ route('tasks.users-by-departments') }}',
                     type: 'GET',
+                    cache: false,
+                    timeout: 90000,
                     data: {
                         department_ids: departmentIds
                     },
                     success: function(response) {
-                        // Store currently selected values
-                        const responsibleIds = $('#responsible_ids').val() || [];
-                        const observersIds = $('#observers').val();
-
-                        // Clear and rebuild user selects
                         $('#responsible_ids, #observers').empty();
 
-                        // Add users from response
                         if (response.users && response.users.length > 0) {
                             response.users.forEach(function(user) {
-                                // Format user name with role and surname as in user-select.blade.php
-                                // var roleNames = '';
-                                // if (user.roles && user.roles.length) {
-                                //     roleNames = user.roles.map(function(role) {
-                                //         return role
-                                //             .name; // Extract name from Spatie role object
-                                //     }).join(', ') + ' ';
-                                // }
                                 var displayName = user.name + ' ' + user.surname + ' ' +
                                     (user.position ? user.position : '');
 
@@ -714,24 +739,22 @@
                             });
                         }
 
-                        // Restore selected values if they exist in the new options
-                        if (responsibleIds && responsibleIds.length > 0) {
-                            $('#responsible_ids').val(responsibleIds);
+                        if (savedResponsibleIds.length > 0) {
+                            $('#responsible_ids').val(savedResponsibleIds);
                         }
-                        if (observersIds && observersIds.length > 0) {
-                            $('#observers').val(observersIds);
+                        if (savedObserversIds.length > 0) {
+                            $('#observers').val(savedObserversIds);
                         }
 
-                        // Refresh Select2
                         $('#responsible_ids, #observers').trigger('change.select2');
-
-                        // Enable selects
                         $('#responsible_ids, #observers').prop('disabled', false);
                     },
                     error: function(xhr, status, error) {
-                        console.error('Error fetching users by departments:', error);
-                        // Enable selects
-                        $('#responsible_ids, #observers').prop('disabled', false);
+                        console.error('Error fetching users by departments:', status, error);
+                        $('#responsible_ids, #observers').empty().prop('disabled', false).trigger('change');
+                        if (status === 'timeout') {
+                            alert('Не удалось загрузить список сотрудников (таймаут). Обновите страницу или проверьте сеть.');
+                        }
                     }
                 });
             }
@@ -758,6 +781,37 @@
             });
             $posSelect.select2({ width: '100%', allowClear: true, placeholder: 'Выберите должность' });
 
+            if ($('#responsible_subdivision_id').length) {
+                $('#responsible_subdivision_id').select2({ width: '100%', allowClear: true, placeholder: 'Подразделение' });
+            }
+
+            function updateResponsibleRequired() {
+                var mode = $('#schedule_mode').val();
+                var pos = $('#responsible_position').val();
+                var optional = (mode === 'from_1c_schedule' && pos);
+                $('#responsible_ids').prop('required', !optional);
+            }
+
+            function syncSchedule1cUi(mode) {
+                mode = mode || ($('#schedule_mode').length ? $('#schedule_mode').val() : '');
+                if (mode === 'from_1c_schedule') {
+                    $('#responsible-subdivision-wrapper').show();
+                    $('#assign_by_position').prop('checked', true);
+                    $('#position-select-wrapper').show();
+                } else {
+                    $('#responsible-subdivision-wrapper').hide();
+                }
+                updateResponsibleRequired();
+            }
+
+            $(document).on('scheduleModeChanged', function(ev, mode) {
+                syncSchedule1cUi(mode);
+            });
+            $('#schedule_mode').on('change select2:select select2:clear', function() {
+                syncSchedule1cUi($(this).val());
+            });
+            syncSchedule1cUi($('#schedule_mode').val());
+
             // Labels (legends) multi-select with color rendering
             function formatLabel(state) {
                 if (!state.id) return state.text;
@@ -773,6 +827,10 @@
             });
 
             $('#assign_by_position').on('change', function() {
+                if ($('#schedule_mode').val() === 'from_1c_schedule') {
+                    $('#position-select-wrapper').show();
+                    return;
+                }
                 if ($(this).is(':checked')) {
                     $('#position-select-wrapper').slideDown();
                 } else {
@@ -782,6 +840,7 @@
             });
 
             $posSelect.on('change', function() {
+                updateResponsibleRequired();
                 var position = $(this).val();
                 if (!position) {
                     $('#responsible_ids').val([]).trigger('change');

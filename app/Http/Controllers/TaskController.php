@@ -2,27 +2,27 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\TaskDelegated;
 use App\Http\Requests\TaskRequest;
 use App\Models\Department;
+use App\Models\InternalNotification;
 use App\Models\Task;
 use App\Models\User;
-use App\Models\InternalNotification;
+use App\Repositories\Task\TaskRepository;
 use App\Services\AccessSettingService;
 use App\Traits\SubdivisionAccess;
-use Illuminate\Http\Request;
-use App\Repositories\Task\TaskRepository;
-use Exception;
-use Illuminate\Support\Facades\View;
-use Illuminate\Validation\ValidationException;
-use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
-use App\Events\TaskDelegated;
+use Exception;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class TaskController extends Controller
 {
     use SubdivisionAccess;
 
     protected $taskRepository;
+
     protected $accessSettingService;
 
     public function __construct(TaskRepository $taskRepository, AccessSettingService $accessSettingService)
@@ -62,13 +62,12 @@ class TaskController extends Controller
 
     /**
      * Get users by department IDs
-     * 
-     * @param Request $request
+     *
      * @return \Illuminate\Http\JsonResponse
      */
     public function getUsersByDepartments(Request $request)
     {
-        $currentUser   = User::find(auth()->id());
+        $currentUser = User::find(auth()->id());
         $departmentIds = $request->input('department_ids', []);
 
         if (empty($departmentIds)) {
@@ -91,6 +90,7 @@ class TaskController extends Controller
 
         return response()->json(['users' => $users]);
     }
+
     public function create(Request $request)
     {
         $createData = $this->taskRepository->createData();
@@ -110,6 +110,7 @@ class TaskController extends Controller
     {
         try {
             $this->taskRepository->store($request);
+
             return redirect()->route('tasks.index')->with('success', 'Задача успешно создана');
         } catch (ValidationException $e) {
             return redirect()->back()->withErrors($e->errors())->withInput();
@@ -146,6 +147,20 @@ class TaskController extends Controller
             return true;
         }
 
+        $task->loadMissing('observers');
+        if ($task->observers->contains('id', $currentUser->id)) {
+            return true;
+        }
+
+        if ($currentUser->hasRole('Руководитель отдела') || $currentUser->hasRole('Руководитель компании')) {
+            $task->loadMissing('responsibles');
+            foreach ($task->responsibles as $user) {
+                if ($currentUser->isManagerOf($user)) {
+                    return true;
+                }
+            }
+        }
+
         return false;
     }
 
@@ -153,10 +168,12 @@ class TaskController extends Controller
     {
         if (! $this->canEditTask($task)) {
             $route = $task->cycling ? 'tasks.cycling' : 'tasks.index';
+
             return redirect()->route($route)->with('error', 'У вас нет прав на редактирование этой задачи');
         }
 
         $editData = $this->taskRepository->editData($task);
+
         return view('tasks.form', $editData);
     }
 
@@ -166,6 +183,7 @@ class TaskController extends Controller
 
         if (! $this->canEditTask($task)) {
             $route = $wasCycling ? 'tasks.cycling' : 'tasks.index';
+
             return redirect()->route($route)->with('error', 'У вас нет прав на редактирование этой задачи');
         }
 
@@ -192,6 +210,7 @@ class TaskController extends Controller
             if ($wasCycling) {
                 return redirect()->route('tasks.cycling')->with('success', 'Циклическая задача успешно обновлена');
             }
+
             return redirect()->route('tasks.index')->with('success', 'Задача успешно обновлена');
         } catch (ValidationException $e) {
             return redirect()->back()->withErrors($e->errors())->withInput();
@@ -202,6 +221,7 @@ class TaskController extends Controller
     {
         try {
             $this->taskRepository->destroy($id);
+
             return redirect()->route('tasks.index')->with('success', 'Задача успешно удалена');
         } catch (Exception $e) {
             return redirect()->back()->with('error', 'Не удалось удалить задачу');
@@ -215,6 +235,7 @@ class TaskController extends Controller
             if ($result) {
                 return redirect()->route('tasks.index')->with('success', 'Задача успешно завершена');
             }
+
             return redirect()->back()->with('error', 'Не удалось завершить задачу, У вас нет прав');
         } catch (Exception $e) {
             return redirect()->back()->with('error', 'Не удалось завершить задачу');
@@ -227,6 +248,7 @@ class TaskController extends Controller
     public function getTasks(Request $request)
     {
         $result = $this->taskRepository->getTasks($request);
+
         return response()->json($result);
     }
 
@@ -239,7 +261,7 @@ class TaskController extends Controller
             $request->validate([
                 'task_id' => 'required|exists:tasks,id',
                 'status' => 'required|in:created,in_progress,testing,waiting_after_resolution,completed,rejected',
-                'completion_status' => 'nullable|in:В срок,Просроч. до 1 дня,Просроч. > 1 дня'
+                'completion_status' => 'nullable|in:В срок,Просроч. до 1 дня,Просроч. > 1 дня',
             ]);
 
             // Check if the user has permission to complete tasks when status is 'completed'
@@ -247,27 +269,28 @@ class TaskController extends Controller
                 $currentUser = auth()->user();
                 $canComplete = $this->accessSettingService->userHasAccess($currentUser, 'complete_tasks');
 
-                if (!$canComplete) {
+                if (! $canComplete) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'У вас нет прав для выполнения задач'
+                        'message' => 'У вас нет прав для выполнения задач',
                     ], 403);
                 }
             }
 
             $result = $this->taskRepository->updateStatus($request->task_id, $request->status, $request->completion_status);
+
             return response()->json($result, $result['success'] ? 200 : 422);
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Ошибка валидации',
-                'errors' => $e->errors()
+                'errors' => $e->errors(),
             ], 422);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Ошибка при обновлении статуса',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -279,14 +302,14 @@ class TaskController extends Controller
     {
         $task->loadMissing(['responsible', 'responsibles', 'observers', 'departments', 'subtasks', 'user', 'labels']);
 
-        if (!$this->userCanViewTask($task)) {
+        if (! $this->userCanViewTask($task)) {
             if ($request->expectsJson()) {
                 return response()->json(['success' => false, 'message' => 'Нет доступа'], 403);
             }
             abort(403);
         }
 
-        if (!$request->expectsJson()) {
+        if (! $request->expectsJson()) {
             return redirect()->route('tasks.index', ['task_id' => $task->id]);
         }
 
@@ -332,17 +355,17 @@ class TaskController extends Controller
                 $taskData['waiting_after_resolution_at'] = $task->waiting_after_resolution_at ? $task->waiting_after_resolution_at->format('Y-m-d H:i:s') : null;
             }
 
-
             $taskData['can_edit'] = $canEdit;
             $taskData['is_admin'] = $isAdmin;
             $taskData['can_complete'] = $canComplete;
             $taskData['can_delegate'] = $canDelegate;
+
             return response()->json($taskData);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Ошибка при получении данных задачи',
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ], 500);
         }
     }
@@ -363,6 +386,7 @@ class TaskController extends Controller
         $currentUser = auth()->user();
         $scope = $request->get('scope', 'my');
         $result = $this->taskRepository->getCyclingTasks($request, $currentUser, $scope);
+
         return response()->json($result);
     }
 
@@ -377,6 +401,7 @@ class TaskController extends Controller
             if ($result['success']) {
                 return redirect()->route('tasks.cycling')->with('success', $result['message']);
             }
+
             return redirect()->back()->with('error', $result['message']);
         } catch (Exception $e) {
             return redirect()->back()->with('error', 'Не удалось удалить циклическую задачу');
@@ -386,7 +411,6 @@ class TaskController extends Controller
     /**
      * Get files associated with a task
      *
-     * @param Task $task
      * @return \Illuminate\Http\JsonResponse
      */
     public function getTaskFiles(Task $task)
@@ -407,12 +431,12 @@ class TaskController extends Controller
 
             return response()->json([
                 'success' => true,
-                'files' => $fileData
+                'files' => $fileData,
             ]);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ошибка при загрузке файлов: ' . $e->getMessage()
+                'message' => 'Ошибка при загрузке файлов: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -420,7 +444,6 @@ class TaskController extends Controller
     /**
      * Get custom department files associated with a task
      *
-     * @param Task $task
      * @return \Illuminate\Http\JsonResponse
      */
     public function getCustomDepartmentFiles(Task $task)
@@ -444,7 +467,7 @@ class TaskController extends Controller
             $department = $task->departments()
                 ->where('custom_uploader_enabled', true)
                 ->first();
-            
+
             if ($department) {
                 $label = $department->custom_uploader_label ?? 'Дополнительные файлы';
             }
@@ -452,12 +475,12 @@ class TaskController extends Controller
             return response()->json([
                 'success' => true,
                 'files' => $fileData,
-                'label' => $label
+                'label' => $label,
             ]);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ошибка при загрузке файлов: ' . $e->getMessage()
+                'message' => 'Ошибка при загрузке файлов: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -515,7 +538,7 @@ class TaskController extends Controller
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ошибка при загрузке пользователей: ' . $e->getMessage()
+                'message' => 'Ошибка при загрузке пользователей: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -532,12 +555,12 @@ class TaskController extends Controller
             if ($task->responsible_id !== $currentUser->id) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Только ответственный может делегировать задачу'
+                    'message' => 'Только ответственный может делегировать задачу',
                 ], 403);
             }
 
             $request->validate([
-                'new_responsible_id' => 'required|exists:users,id'
+                'new_responsible_id' => 'required|exists:users,id',
             ]);
 
             $newResponsible = User::with('departments')->find($request->new_responsible_id);
@@ -574,25 +597,25 @@ class TaskController extends Controller
             event(new TaskDelegated($task, $oldResponsible, $newResponsible));
 
             // Add current responsible to observers if not already there
-            if (!$task->observers()->where('user_id', $currentResponsible->id)->exists()) {
+            if (! $task->observers()->where('user_id', $currentResponsible->id)->exists()) {
                 $task->observers()->attach($currentResponsible->id);
             }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Задача успешно делегирована',
-                'new_responsible' => $newResponsible->name
+                'new_responsible' => $newResponsible->name,
             ]);
         } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Ошибка валидации',
-                'errors' => $e->errors()
+                'errors' => $e->errors(),
             ], 422);
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ошибка при делегировании задачи: ' . $e->getMessage()
+                'message' => 'Ошибка при делегировании задачи: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -615,7 +638,7 @@ class TaskController extends Controller
         $to = $request->input('to') ? Carbon::parse($request->input('to')) : now();
 
         $scheduleId = $task->schedule?->id;
-        if (!$scheduleId) {
+        if (! $scheduleId) {
             return back()->with('error', 'Задача не является циклической');
         }
 

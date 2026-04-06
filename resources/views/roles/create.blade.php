@@ -44,6 +44,23 @@
                                     <button type="button" class="btn btn-sm btn-outline-secondary" id="deselect-all-perms">Снять все</button>
                                 </div>
                                 @php
+                                    $permLabels = [
+                                        'view_tasks'            => 'Просмотр задач',
+                                        'create_tasks'          => 'Создание задач',
+                                        'edit_tasks'            => 'Редактирование задач',
+                                        'delete_tasks'          => 'Удаление задач',
+                                        'view_cycling'          => 'Просмотр циклических задач',
+                                        'create_cycling'        => 'Создание циклических задач',
+                                        'edit_cycling'          => 'Редактирование циклических задач',
+                                        'delete_cycling'        => 'Удаление циклических задач',
+                                        'view_analytics'        => 'Просмотр аналитики',
+                                        'view_schedule'         => 'Просмотр графика работы',
+                                        'manage_users'          => 'Управление пользователями',
+                                        'manage_subdivisions'   => 'Управление подразделениями',
+                                        'manage_roles'          => 'Управление ролями',
+                                        'manage_notifications'  => 'Управление уведомлениями',
+                                        'manage_access'         => 'Управление доступами',
+                                    ];
                                     $permissionGroups = $permissions->groupBy(function($p) {
                                         $parts = explode('_', $p->name, 2);
                                         $groupMap = [
@@ -64,7 +81,7 @@
                                                            id="perm_{{ $permission->id }}" name="permissions[]"
                                                            value="{{ $permission->id }}"
                                                            {{ in_array($permission->id, old('permissions', [])) ? 'checked' : '' }}>
-                                                    <label class="custom-control-label" for="perm_{{ $permission->id }}">{{ $permission->name }}</label>
+                                                    <label class="custom-control-label" for="perm_{{ $permission->id }}">{{ $permLabels[$permission->name] ?? $permission->name }}</label>
                                                 </div>
                                             @endforeach
                                         </div>
