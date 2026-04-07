@@ -250,9 +250,9 @@ class TaskRequest extends FormRequest
             if (! $skipResponsibleBoardCheck && $departmentIds !== [] && $responsibleIds !== []) {
                 foreach ($responsibleIds as $rid) {
                     $belongs = User::query()
-                        ->where('id', $rid)
+                        ->where('users.id', $rid)
                         ->whereHas('departments', function ($q) use ($departmentIds) {
-                            $q->whereIn('id', $departmentIds);
+                            $q->whereIn('departments.id', $departmentIds);
                         })
                         ->exists();
                     if (! $belongs) {
