@@ -3,17 +3,22 @@
 namespace App\Console\Commands;
 
 use App\Jobs\SendTelegramNotification;
+use App\Models\Subdivision;
 use App\Models\User;
 use App\Services\NotificationService;
+use App\Traits\SubdivisionBranch;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 class SendBirthdayNotifications extends Command
 {
+    use SubdivisionBranch;
+
     protected $signature = 'notify:birthdays';
 
     protected $description = 'Notify all employees about birthdays today and upcoming in 1 day';
+
+    private const SUBDIVISION_PARENT_CHAIN = 'subdivision.parent.parent.parent.parent.parent.parent.parent.parent.parent.parent';
 
     public function handle(NotificationService $service): void
     {
@@ -26,6 +31,7 @@ class SendBirthdayNotifications extends Command
         $birthdayUsers = User::whereNotNull('birth_date')
             ->whereMonth('birth_date', $date->month)
             ->whereDay('birth_date', $date->day)
+            ->with(self::SUBDIVISION_PARENT_CHAIN)
             ->get();
 
         if ($birthdayUsers->isEmpty()) {
@@ -34,21 +40,12 @@ class SendBirthdayNotifications extends Command
 
         $recipients = User::whereNotNull('telegram_id')
             ->where('telegram_id', '!=', '')
+            ->with(self::SUBDIVISION_PARENT_CHAIN)
             ->get()
             ->filter(fn ($u) => $service->userWantsNotification($u, 'birthday_notification'));
 
         if ($recipients->isEmpty()) {
             return;
-        }
-
-        $birthdayDeptIds = [];
-        foreach ($birthdayUsers as $bu) {
-            $birthdayDeptIds[$bu->id] = $bu->departments()->pluck('departments.id')->all();
-        }
-
-        $recipientDeptIds = [];
-        foreach ($recipients as $r) {
-            $recipientDeptIds[$r->id] = $r->departments()->pluck('departments.id')->all();
         }
 
         foreach ($birthdayUsers as $birthdayUser) {
@@ -64,7 +61,7 @@ class SendBirthdayNotifications extends Command
                 $text = "🎂 <b>Завтра день рождения!</b>\n\n🎁 <b>{$fullName}</b>{$position} — исполняется {$age} {$ageWord}";
             }
 
-            $buDepts = $birthdayDeptIds[$birthdayUser->id] ?? [];
+            $birthdayBranchId = $this->getBranchId($birthdayUser);
 
             foreach ($recipients as $recipient) {
                 if ($recipient->id === $birthdayUser->id && $label === 'завтра') {
@@ -78,30 +75,13 @@ class SendBirthdayNotifications extends Command
                     continue;
                 }
 
-                if (! $this->shouldReceiveNotice($recipient, $buDepts, $recipientDeptIds[$recipient->id] ?? [])) {
+                if (! $this->shouldReceiveBranchNotice($recipient, $birthdayBranchId)) {
                     continue;
                 }
 
                 SendTelegramNotification::dispatch($recipient->telegram_id, $text);
             }
         }
-    }
-
-    /**
-     * Same logic as dashboard widget: admins see all; others see colleagues
-     * from shared departments (boards).
-     */
-    private function shouldReceiveNotice(User $recipient, array $birthdayUserDeptIds, array $recipientDeptIds): bool
-    {
-        if ($recipient->hasRole('Super-Admin') || $recipient->hasRole('Администратор') || $recipient->hasRole('Руководитель компании')) {
-            return true;
-        }
-
-        if ($birthdayUserDeptIds === [] || $recipientDeptIds === []) {
-            return false;
-        }
-
-        return count(array_intersect($birthdayUserDeptIds, $recipientDeptIds)) > 0;
     }
 
     private function pluralizeYears(int $n): string

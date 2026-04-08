@@ -3,14 +3,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Holiday;
 use App\Models\User;
-use App\Traits\SubdivisionAccess;
+use App\Traits\SubdivisionBranch;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class EventController extends Controller
 {
-    use SubdivisionAccess;
+    use SubdivisionBranch;
 
     public function __construct()
     {
@@ -22,11 +22,7 @@ class EventController extends Controller
         $today = Carbon::today();
         $weekAhead = $today->copy()->addDays(7);
 
-        if ($this->isAdmin() || $this->hasGlobalTaskAndAnalyticsScope()) {
-            $visibleUserIds = null;
-        } else {
-            $visibleUserIds = $this->getCoBoardUserIds();
-        }
+        $visibleUserIds = $this->getBranchVisibleUserIds(auth()->user());
 
         $baseQuery = User::whereNotNull('birth_date');
         if ($visibleUserIds !== null) {
