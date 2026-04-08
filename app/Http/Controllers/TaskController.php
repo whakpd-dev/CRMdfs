@@ -114,6 +114,15 @@ class TaskController extends Controller
             return redirect()->route('tasks.index')->with('success', 'Задача успешно создана');
         } catch (ValidationException $e) {
             return redirect()->back()->withErrors($e->errors())->withInput();
+        } catch (\Throwable $e) {
+            Log::error('TaskController@store failed', [
+                'exception' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return redirect()->back()
+                ->with('error', 'Не удалось создать задачу. Проверьте данные и попробуйте снова.')
+                ->withInput();
         }
     }
 
@@ -195,7 +204,19 @@ class TaskController extends Controller
             'request_mode' => $request->input('mode'),
         ]);
 
-        $this->taskRepository->update($task, $request);
+        try {
+            $this->taskRepository->update($task, $request);
+        } catch (\Throwable $e) {
+            Log::error('TaskController@update failed', [
+                'task_id' => $task->id,
+                'exception' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            return redirect()->back()
+                ->with('error', 'Не удалось сохранить задачу. Проверьте данные и попробуйте снова. Если ошибка повторяется, сообщите администратору.')
+                ->withInput();
+        }
 
         // DEBUG: Log after update
         $task->refresh();
@@ -205,16 +226,11 @@ class TaskController extends Controller
             'has_schedule_now' => $task->schedule()->exists(),
         ]);
 
-        try {
-            // If it was a cycling task, redirect back to cycling page
-            if ($wasCycling) {
-                return redirect()->route('tasks.cycling')->with('success', 'Циклическая задача успешно обновлена');
-            }
-
-            return redirect()->route('tasks.index')->with('success', 'Задача успешно обновлена');
-        } catch (ValidationException $e) {
-            return redirect()->back()->withErrors($e->errors())->withInput();
+        if ($wasCycling) {
+            return redirect()->route('tasks.cycling')->with('success', 'Циклическая задача успешно обновлена');
         }
+
+        return redirect()->route('tasks.index')->with('success', 'Задача успешно обновлена');
     }
 
     public function destroy($id)

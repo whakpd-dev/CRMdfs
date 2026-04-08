@@ -230,12 +230,21 @@
                                     </div>
                                 </div>
 
+                                @php
+                                    $taskModeValue = old(
+                                        'task_mode',
+                                        isset($task)
+                                            ? ($task->task_mode ?? 'single')
+                                            : (isset($copySource) ? ($copySource->task_mode ?? 'single') : 'single'),
+                                    );
+                                @endphp
                                 <div class="form-group" id="task-mode-group">
                                     <label>Режим назначения</label>
                                     <select name="task_mode" id="task_mode" class="form-control select2">
-                                        <option value="single" {{ (isset($task) && $task->task_mode === 'multiple') ? '' : 'selected' }}>Общая задача</option>
-                                        <option value="multiple" {{ (isset($task) && $task->task_mode === 'multiple') ? 'selected' : '' }}>Создать отдельные задачи каждому</option>
+                                        <option value="single" {{ $taskModeValue === 'multiple' ? '' : 'selected' }}>Общая задача</option>
+                                        <option value="multiple" {{ $taskModeValue === 'multiple' ? 'selected' : '' }}>Создать отдельные задачи каждому</option>
                                     </select>
+                                    <div id="task-mode-hint" class="alert alert-info small py-2 px-3 mb-0 mt-2" role="status" style="display: none;"></div>
                                 </div>
 
                                 @include('form-inputs.user-multi-select', [
@@ -658,11 +667,30 @@
                     $('#task-mode-group').show();
                 } else {
                     $('#task-mode-group').hide();
-                    $('#task_mode').val('single');
+                    $('#task_mode').val('single').trigger('change');
                 }
             }
+            function updateTaskModeHint() {
+                var mode = $('#task_mode').val();
+                var resp = $('#responsible_ids').val() || [];
+                var $hint = $('#task-mode-hint');
+                if (resp.length > 1 && mode === 'multiple') {
+                    var lines = [
+                        'Для каждого ответственного будет своя задача с теми же полями, подзадачами и файлами. У циклических задач — отдельное расписание на каждого.'
+                    ];
+                    @if (isset($task))
+                    lines.push('При редактировании текущая задача остаётся за <strong>первым</strong> в списке ответственным; для остальных создаются новые задачи.');
+                    @endif
+                    $hint.html(lines.join('<br>')).show();
+                } else {
+                    $hint.hide().empty();
+                }
+            }
+            $('#task_mode').on('change select2:select select2:clear', updateTaskModeHint);
             $('#responsible_ids').on('change', updateTaskModeVisibility);
+            $('#responsible_ids').on('change', updateTaskModeHint);
             updateTaskModeVisibility();
+            updateTaskModeHint();
 
             // Ensure schedule sections visibility matches current Select2 value
             if (window.__updateScheduleSections) {
@@ -748,6 +776,12 @@
 
                         $('#responsible_ids, #observers').trigger('change.select2');
                         $('#responsible_ids, #observers').prop('disabled', false);
+                        if (typeof updateTaskModeVisibility === 'function') {
+                            updateTaskModeVisibility();
+                        }
+                        if (typeof updateTaskModeHint === 'function') {
+                            updateTaskModeHint();
+                        }
                     },
                     error: function(xhr, status, error) {
                         console.error('Error fetching users by departments:', status, error);
@@ -845,6 +879,7 @@
                 if (!position) {
                     $('#responsible_ids').val([]).trigger('change');
                     updateTaskModeVisibility();
+                    updateTaskModeHint();
                     return;
                 }
                 var matchIds = [];
@@ -856,6 +891,7 @@
                 });
                 $('#responsible_ids').val(matchIds).trigger('change');
                 updateTaskModeVisibility();
+                updateTaskModeHint();
             });
 
             // Form validation before submission
