@@ -3,20 +3,17 @@
 namespace App\Console\Commands;
 
 use App\Jobs\SendTelegramNotification;
-use App\Models\Subdivision;
 use App\Models\User;
 use App\Services\NotificationService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 class SendBirthdayNotifications extends Command
 {
     protected $signature = 'notify:birthdays';
 
     protected $description = 'Notify all employees about birthdays today and upcoming in 1 day';
-
-    /** Eager-load depth for subdivision.parent chain (org tree height). */
-    private const SUBDIVISION_PARENT_CHAIN = 'subdivision.parent.parent.parent.parent.parent.parent.parent.parent.parent.parent';
 
     public function handle(NotificationService $service): void
     {
@@ -29,7 +26,6 @@ class SendBirthdayNotifications extends Command
         $birthdayUsers = User::whereNotNull('birth_date')
             ->whereMonth('birth_date', $date->month)
             ->whereDay('birth_date', $date->day)
-            ->with(self::SUBDIVISION_PARENT_CHAIN)
             ->get();
 
         if ($birthdayUsers->isEmpty()) {
@@ -38,12 +34,21 @@ class SendBirthdayNotifications extends Command
 
         $recipients = User::whereNotNull('telegram_id')
             ->where('telegram_id', '!=', '')
-            ->with(self::SUBDIVISION_PARENT_CHAIN)
             ->get()
             ->filter(fn ($u) => $service->userWantsNotification($u, 'birthday_notification'));
 
         if ($recipients->isEmpty()) {
             return;
+        }
+
+        $birthdayDeptIds = [];
+        foreach ($birthdayUsers as $bu) {
+            $birthdayDeptIds[$bu->id] = $bu->departments()->pluck('departments.id')->all();
+        }
+
+        $recipientDeptIds = [];
+        foreach ($recipients as $r) {
+            $recipientDeptIds[$r->id] = $r->departments()->pluck('departments.id')->all();
         }
 
         foreach ($birthdayUsers as $birthdayUser) {
@@ -59,7 +64,7 @@ class SendBirthdayNotifications extends Command
                 $text = "🎂 <b>Завтра день рождения!</b>\n\n🎁 <b>{$fullName}</b>{$position} — исполняется {$age} {$ageWord}";
             }
 
-            $birthdayBranchId = $this->getBranchSubdivisionId($birthdayUser);
+            $buDepts = $birthdayDeptIds[$birthdayUser->id] ?? [];
 
             foreach ($recipients as $recipient) {
                 if ($recipient->id === $birthdayUser->id && $label === 'завтра') {
@@ -73,7 +78,7 @@ class SendBirthdayNotifications extends Command
                     continue;
                 }
 
-                if (! $this->shouldReceiveColleagueBirthdayNotice($recipient, $birthdayBranchId)) {
+                if (! $this->shouldReceiveNotice($recipient, $buDepts, $recipientDeptIds[$recipient->id] ?? [])) {
                     continue;
                 }
 
@@ -83,47 +88,20 @@ class SendBirthdayNotifications extends Command
     }
 
     /**
-     * Branch key: direct child of org root on the path from the user's subdivision upward.
-     * Colleagues under the same top-level branch (e.g. same network under one holding) get notices; sibling branches do not.
+     * Same logic as dashboard widget: admins see all; others see colleagues
+     * from shared departments (boards).
      */
-    private function getBranchSubdivisionId(User $user): ?int
+    private function shouldReceiveNotice(User $recipient, array $birthdayUserDeptIds, array $recipientDeptIds): bool
     {
-        $subdivision = $user->subdivision;
-        if (! $subdivision) {
-            return null;
-        }
-
-        return $this->branchKeyForSubdivision($subdivision);
-    }
-
-    private function branchKeyForSubdivision(Subdivision $subdivision): int
-    {
-        $current = $subdivision;
-        while (true) {
-            $parent = $current->parent;
-            if ($parent === null) {
-                return $current->id;
-            }
-            if ($parent->parent_id === null) {
-                return $current->id;
-            }
-            $current = $parent;
-        }
-    }
-
-    private function shouldReceiveColleagueBirthdayNotice(User $recipient, ?int $birthdayBranchId): bool
-    {
-        if ($recipient->hasRole('Super-Admin') || $recipient->hasRole('Администратор')) {
+        if ($recipient->hasRole('Super-Admin') || $recipient->hasRole('Администратор') || $recipient->hasRole('Руководитель компании')) {
             return true;
         }
 
-        if ($birthdayBranchId === null) {
+        if ($birthdayUserDeptIds === [] || $recipientDeptIds === []) {
             return false;
         }
 
-        $recipientBranchId = $this->getBranchSubdivisionId($recipient);
-
-        return $recipientBranchId !== null && $recipientBranchId === $birthdayBranchId;
+        return count(array_intersect($birthdayUserDeptIds, $recipientDeptIds)) > 0;
     }
 
     private function pluralizeYears(int $n): string
