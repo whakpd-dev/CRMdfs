@@ -28,7 +28,7 @@ class ManageScheduledTasks extends Command
     public function handle()
     {
         $service = app(RecurrenceService::class);
-        $schedules = Schedule::with(['task.observers', 'task.subtasks', 'task.departments'])->get();
+        $schedules = Schedule::with(['task.observers', 'task.responsibles', 'task.subtasks', 'task.departments'])->get();
 
         $cap = config('scheduling.max_catchup_per_schedule', 100) ?? 100;
         $latestOnly = (bool) $this->option('latest-only');

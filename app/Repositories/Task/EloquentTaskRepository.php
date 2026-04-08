@@ -8,7 +8,6 @@ use App\Http\Requests\TaskRequest;
 use App\Models\Department;
 use App\Models\Schedule;
 use App\Models\Subdivision;
-use App\Models\Subtask;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\FileUploadService;
@@ -177,6 +176,7 @@ class EloquentTaskRepository implements TaskRepository
                     $taskData = $data;
                     $taskData['responsible_id'] = (int) $rid;
                     $taskData['is_template'] = (bool) $normalized['mode'];
+                    $taskData['task_mode'] = 'single';
                     $task = Task::create($taskData);
 
                     if (! empty($files)) {
@@ -230,6 +230,7 @@ class EloquentTaskRepository implements TaskRepository
 
         // Set is_template flag automatically if schedule is provided
         $data['is_template'] = (bool) $normalized['mode'];
+        $data['task_mode'] = $taskMode;
 
         // Start transaction to ensure atomicity
         DB::beginTransaction();
@@ -404,13 +405,40 @@ class EloquentTaskRepository implements TaskRepository
         $observers = $observersPresent ? ($data['observers'] ?? []) : null;
         unset($data['observers']);
 
-        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete'], $data['task_mode']);
+        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete']);
 
         // Creator (poster) is not changed through this update path
         unset($data['user_id']);
 
+        $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
+
         $oldResponsibleId = $task->responsible_id;
         $oldResponsibleIds = $task->responsibles()->pluck('users.id')->toArray();
+
+        $taskMode = $data['task_mode'] ?? 'single';
+
+        if ($taskMode === 'multiple' && count($responsibleIds) > 1) {
+            unset($data['task_mode']);
+
+            return $this->updateSplitIntoPerResponsibleTasks(
+                $task,
+                $data,
+                $responsibleIds,
+                $departments,
+                $taskLabels,
+                $subtasks,
+                $observersPresent,
+                $observers,
+                $files,
+                $uploadedFileIds,
+                $customDepartmentFileIds,
+                $normalized,
+                $oldResponsibleId,
+                $oldResponsibleIds
+            );
+        }
+
+        $data['task_mode'] = $taskMode;
 
         // Now update the task with cleaned data
         $task->update($data);
@@ -452,88 +480,9 @@ class EloquentTaskRepository implements TaskRepository
             $task->responsibles()->detach();
         }
 
-        if (! empty($subtasks)) {
-            // Smart sync: update existing, create new, delete removed
-            $submittedIds = [];
+        $this->syncSubtasksForTaskOnUpdate($task, $subtasks);
 
-            foreach ($subtasks as $subtaskData) {
-                // Skip empty subtasks
-                if (empty($subtaskData['title'])) {
-                    continue;
-                }
-
-                if (! empty($subtaskData['id'])) {
-                    // Existing subtask - update it
-                    $existingSubtask = $task->subtasks()->find($subtaskData['id']);
-
-                    if ($existingSubtask) {
-                        // Update only the fields that can change
-                        $existingSubtask->update([
-                            'title' => $subtaskData['title'],
-                            'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
-                        ]);
-
-                        $submittedIds[] = $existingSubtask->id;
-                    }
-                } else {
-                    // New subtask - create it
-                    $newSubtask = $task->subtasks()->create([
-                        'title' => $subtaskData['title'],
-                        'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
-                    ]);
-
-                    $submittedIds[] = $newSubtask->id;
-                }
-            }
-
-            // Delete subtasks that were removed from the form
-            if (! empty($submittedIds)) {
-                $task->subtasks()->whereNotIn('id', $submittedIds)->delete();
-            } else {
-                // If no subtasks submitted, delete all
-                $task->subtasks()->delete();
-            }
-        } else {
-            // If subtasks array is empty, delete all existing subtasks
-            $task->subtasks()->delete();
-        }
-
-        // Upsert or delete schedule
-        $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
-
-        if ($normalized['mode']) {
-            $schedule = $task->schedule()->updateOrCreate(
-                ['task_id' => $task->id],
-                [
-                    'mode' => $normalized['mode'],
-                    'cycle' => $normalized['cycle'],
-                    'month_days' => $normalized['month_days'],
-                    'time' => $normalized['time'],
-                    'days_to_complete' => $normalized['days_to_complete'],
-                ]
-            );
-
-            // Replace schedule dates when in on_specific_dates mode; clear otherwise
-            $schedule->scheduleDates()->delete();
-            if ($normalized['mode'] === 'on_specific_dates' && ! empty($normalized['dates'])) {
-                $rows = [];
-                foreach ($normalized['dates'] as $d) {
-                    $rows[] = [
-                        'run_at' => $d['run_at_utc'],
-                        'selected' => $d['selected'],
-                    ];
-                }
-                $schedule->scheduleDates()->createMany($rows);
-            }
-        } else {
-            // If mode is null/empty, delete the schedule and convert to regular task
-            if ($task->schedule()->exists()) {
-                $schedule = $task->schedule;
-                $schedule->scheduleDates()->delete();
-                $schedule->delete();
-                $task->update(['cycling' => false]);
-            }
-        }
+        $this->syncScheduleOntoTask($task, $normalized);
 
         // Notify newly assigned responsibles
         $newResponsibleIds = ! empty($responsibleIds) ? array_map('intval', $responsibleIds) : [];
@@ -988,7 +937,10 @@ class EloquentTaskRepository implements TaskRepository
                         $q->where('selected', true)->orderBy('run_at');
                     },
                     'responsible',
+                    'responsibles:id,name,surname',
+                    'responsibleSubdivision:id,name',
                     'observers',
+                    'user',
                 ]);
 
             if ($scope === 'all' && ($isAdmin || $user->hasRole('Руководитель компании'))) {
@@ -1010,7 +962,17 @@ class EloquentTaskRepository implements TaskRepository
             }
 
             if ($request->filled('responsible_id')) {
-                $query->where('responsible_id', $request->input('responsible_id'));
+                $rid = (int) $request->input('responsible_id');
+                $query->where(function ($q) use ($rid) {
+                    $q->where('responsible_id', $rid)
+                        ->orWhereHas('responsibles', function ($rq) use ($rid) {
+                            $rq->where('users.id', $rid);
+                        });
+                });
+            }
+
+            if ($request->filled('creator_id')) {
+                $query->where('user_id', (int) $request->input('creator_id'));
             }
 
             if ($request->filled('priority')) {
@@ -1102,6 +1064,228 @@ class EloquentTaskRepository implements TaskRepository
                 'message' => 'Ошибка при удалении циклической задачи',
                 'error' => $e->getMessage(),
             ];
+        }
+    }
+
+    private function syncSubtasksForTaskOnUpdate(Task $task, array $subtasks): void
+    {
+        if (! empty($subtasks)) {
+            $submittedIds = [];
+
+            foreach ($subtasks as $subtaskData) {
+                if (empty($subtaskData['title'])) {
+                    continue;
+                }
+
+                if (! empty($subtaskData['id'])) {
+                    $existingSubtask = $task->subtasks()->find($subtaskData['id']);
+
+                    if ($existingSubtask) {
+                        $existingSubtask->update([
+                            'title' => $subtaskData['title'],
+                            'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
+                        ]);
+
+                        $submittedIds[] = $existingSubtask->id;
+                    }
+                } else {
+                    $newSubtask = $task->subtasks()->create([
+                        'title' => $subtaskData['title'],
+                        'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
+                    ]);
+
+                    $submittedIds[] = $newSubtask->id;
+                }
+            }
+
+            if (! empty($submittedIds)) {
+                $task->subtasks()->whereNotIn('id', $submittedIds)->delete();
+            } else {
+                $task->subtasks()->delete();
+            }
+        } else {
+            $task->subtasks()->delete();
+        }
+    }
+
+    private function syncScheduleOntoTask(Task $task, array $normalized): void
+    {
+        if ($normalized['mode']) {
+            $schedule = $task->schedule()->updateOrCreate(
+                ['task_id' => $task->id],
+                [
+                    'mode' => $normalized['mode'],
+                    'cycle' => $normalized['cycle'],
+                    'month_days' => $normalized['month_days'],
+                    'time' => $normalized['time'],
+                    'days_to_complete' => $normalized['days_to_complete'],
+                ]
+            );
+
+            $schedule->scheduleDates()->delete();
+            if ($normalized['mode'] === 'on_specific_dates' && ! empty($normalized['dates'])) {
+                $rows = [];
+                foreach ($normalized['dates'] as $d) {
+                    $rows[] = [
+                        'run_at' => $d['run_at_utc'],
+                        'selected' => $d['selected'],
+                    ];
+                }
+                $schedule->scheduleDates()->createMany($rows);
+            }
+        } else {
+            if ($task->schedule()->exists()) {
+                $schedule = $task->schedule;
+                $schedule->scheduleDates()->delete();
+                $schedule->delete();
+                $task->update(['cycling' => false]);
+            }
+        }
+    }
+
+    private function copyTaskMediaCollections(Task $source, Task $target): void
+    {
+        foreach (['tasks', 'custom_department_files'] as $collection) {
+            foreach ($source->getMedia($collection) as $media) {
+                $path = $media->getPath();
+                if ($path === '' || ! is_readable($path)) {
+                    continue;
+                }
+                $target->addMedia($path)
+                    ->usingFileName($media->file_name)
+                    ->toMediaCollection($collection);
+            }
+        }
+    }
+
+    /**
+     * Turn one shared task into N tasks (one primary responsible each), same as create with task_mode=multiple.
+     */
+    private function updateSplitIntoPerResponsibleTasks(
+        Task $task,
+        array $data,
+        array $responsibleIds,
+        array $departments,
+        array $taskLabels,
+        array $subtasks,
+        bool $observersPresent,
+        ?array $observers,
+        array $files,
+        array $uploadedFileIds,
+        array $customDepartmentFileIds,
+        array $normalized,
+        int $oldResponsibleId,
+        array $oldResponsibleIds,
+    ): Task {
+        $fileUploadService = app(FileUploadService::class);
+        $poster = $task->user;
+
+        DB::beginTransaction();
+        try {
+            $firstRid = (int) $responsibleIds[0];
+            $updatePayload = array_merge($data, [
+                'responsible_id' => $firstRid,
+                'task_mode' => 'single',
+                'is_template' => (bool) $normalized['mode'],
+            ]);
+            $task->update($updatePayload);
+
+            if (! empty($files)) {
+                foreach ($files as $file) {
+                    $task->addMedia($file)->toMediaCollection('tasks');
+                }
+            }
+            if (! empty($uploadedFileIds)) {
+                Log::info('Finalizing regular task files (split)', ['ids' => $uploadedFileIds, 'task_id' => $task->id]);
+                $fileUploadService->finalizeFiles($uploadedFileIds, $task, 'tasks');
+            }
+            if (! empty($customDepartmentFileIds)) {
+                Log::info('Finalizing custom department files (split)', ['ids' => $customDepartmentFileIds, 'task_id' => $task->id]);
+                $fileUploadService->finalizeFiles($customDepartmentFileIds, $task, 'custom_department_files');
+            }
+
+            if (! empty($departments)) {
+                $task->departments()->sync($departments);
+            }
+            $task->labels()->sync($taskLabels);
+            if ($observersPresent) {
+                $task->observers()->sync($observers ?? []);
+            }
+            $task->responsibles()->sync([$firstRid]);
+
+            $this->syncSubtasksForTaskOnUpdate($task, $subtasks);
+            $this->syncScheduleOntoTask($task, $normalized);
+
+            $newTasks = [];
+            foreach (array_slice($responsibleIds, 1) as $rid) {
+                $rid = (int) $rid;
+                $createPayload = array_merge($data, [
+                    'user_id' => $task->user_id,
+                    'responsible_id' => $rid,
+                    'task_mode' => 'single',
+                    'is_template' => (bool) $normalized['mode'],
+                ]);
+                $newTask = Task::create($createPayload);
+                $this->copyTaskMediaCollections($task, $newTask);
+
+                if (! empty($departments)) {
+                    $newTask->departments()->sync($departments);
+                }
+                $newTask->labels()->sync($taskLabels);
+                if ($observersPresent) {
+                    $newTask->observers()->sync($observers ?? []);
+                }
+                $newTask->responsibles()->sync([$rid]);
+
+                foreach ($subtasks as $subtaskData) {
+                    if (empty($subtaskData['title'])) {
+                        continue;
+                    }
+                    $newTask->subtasks()->create([
+                        'title' => $subtaskData['title'],
+                        'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
+                    ]);
+                }
+
+                $this->syncScheduleOntoTask($newTask, $normalized);
+                $newTasks[] = $newTask;
+            }
+
+            Log::info('Task split into per-responsible tasks', [
+                'kept_task_id' => $task->id,
+                'new_task_ids' => array_map(fn (Task $t) => $t->id, $newTasks),
+            ]);
+
+            $addedIds = array_diff([$firstRid], $oldResponsibleIds);
+            if ($firstRid !== $oldResponsibleId && $firstRid) {
+                $addedIds[] = $firstRid;
+                $addedIds = array_unique($addedIds);
+            }
+            if (! empty($addedIds)) {
+                $oldResponsible = User::find($oldResponsibleId) ?? $poster;
+                foreach ($addedIds as $newId) {
+                    $newUser = User::find($newId);
+                    if ($newUser) {
+                        event(new TaskDelegated($task, $oldResponsible, $newUser));
+                    }
+                }
+            }
+
+            if ($poster) {
+                foreach ($newTasks as $newTask) {
+                    $newUser = User::find($newTask->responsible_id);
+                    if ($newUser) {
+                        event(new TaskDelegated($newTask, $poster, $newUser));
+                    }
+                }
+            }
+
+            DB::commit();
+
+            return $task->fresh();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            throw $e;
         }
     }
 

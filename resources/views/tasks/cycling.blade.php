@@ -25,13 +25,18 @@
                         </div>
                     </div>
 
-                    <div class="row mb-3" id="cycling-filters">
-                        <div class="col-md-3 mb-2">
+                    <div class="row mb-3 g-2" id="cycling-filters">
+                        <div class="col-6 col-md-6 col-xl-2 mb-2">
                             <select id="cycling-filter-responsible" class="form-control select2" data-placeholder="Все ответственные">
                                 <option value="">Все ответственные</option>
                             </select>
                         </div>
-                        <div class="col-md-3 mb-2">
+                        <div class="col-6 col-md-6 col-xl-2 mb-2">
+                            <select id="cycling-filter-creator" class="form-control select2" data-placeholder="Все постановщики">
+                                <option value="">Все постановщики</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-6 col-xl-2 mb-2">
                             <select id="cycling-filter-priority" class="form-control select2">
                                 <option value="">Все приоритеты</option>
                                 <option value="low">Низкий</option>
@@ -39,7 +44,7 @@
                                 <option value="high">Высокий</option>
                             </select>
                         </div>
-                        <div class="col-md-3 mb-2">
+                        <div class="col-6 col-md-6 col-xl-2 mb-2">
                             <select id="cycling-filter-mode" class="form-control select2">
                                 <option value="">Все режимы</option>
                                 <option value="every_n_days">Каждые N дней</option>
@@ -48,9 +53,14 @@
                                 <option value="from_1c_schedule">По графику 1С</option>
                             </select>
                         </div>
-                        <div class="col-md-3 mb-2">
+                        <div class="col-12 col-xl-4 mb-2 d-flex align-items-end">
                             <button type="button" class="btn btn-outline-secondary btn-block" id="cycling-filters-reset">Сбросить фильтры</button>
                         </div>
+                    </div>
+
+                    <div class="alert alert-light border small mb-3" role="note">
+                        <strong>По графику 1С:</strong> в колонке «Назначение» зелёным блоком показано <em>правило</em> (должность и филиал <strong>смены в 1С</strong>).
+                        Список людей ниже — кого вы отметили в шаблоне; реальные экземпляры задач создаются только у тех, у кого в 1С есть рабочая смена на этом филиале в нужный день.
                     </div>
 
                     <div class="table-responsive">
@@ -59,7 +69,7 @@
                                 <tr>
                                     <th>Название задачи</th>
                                     <th>Расписание</th>
-                                    <th>Ответственный</th>
+                                    <th>Назначение</th>
                                     <th>Наблюдатели</th>
                                     <th>Приоритет</th>
                                     <th>Дата создания</th>
@@ -185,20 +195,22 @@
         flex-shrink: 0;
     }
 
-    /* Col 2: Ответственный */
+    /* Col 2: Назначение (правило 1С / ответственный) */
     #cyclingTasksTable tbody td:nth-child(3) {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
+        flex-wrap: wrap;
         font-size: 0.88rem;
         color: #444;
-        margin-bottom: 4px;
+        margin-bottom: 8px;
+        line-height: 1.45;
     }
     #cyclingTasksTable tbody td:nth-child(3)::before {
-        content: '👤 Ответственный: ';
+        content: 'Назначение: ';
         color: #888;
         font-size: 0.82rem;
         margin-right: 4px;
-        white-space: nowrap;
+        flex-shrink: 0;
     }
 
     /* Col 3: Наблюдатели — hide */

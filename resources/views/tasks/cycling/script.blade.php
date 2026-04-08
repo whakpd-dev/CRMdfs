@@ -1,5 +1,56 @@
 <script>
     $(function() {
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function buildAssignmentCell(task) {
+            const sched = task.schedule;
+            if (sched && sched.mode === 'from_1c_schedule') {
+                const sub = task.responsible_subdivision;
+                const subName = sub && sub.name
+                    ? sub.name
+                    : (task.responsible_subdivision_id
+                        ? ('подразделение #' + task.responsible_subdivision_id)
+                        : 'все подразделения (фильтр не задан)');
+                const pos = task.responsible_position;
+                let html = '<div class="cycling-1c-rule border-left border-success pl-2 mb-2" style="border-width:3px!important">';
+                html += '<div class="mb-1"><span class="badge badge-success">Правило 1С</span></div>';
+                if (pos) {
+                    html += '<div class="small font-weight-bold text-body">Должность в смене: ' + escapeHtml(pos) + '</div>';
+                    html += '<div class="small text-muted">Филиал по <u>строке графика</u> 1С: ' + escapeHtml(subName) + '</div>';
+                } else {
+                    html += '<div class="small text-body">Смены в подразделении: <strong>' + escapeHtml(subName) + '</strong></div>';
+                    html += '<div class="small text-muted">Без фильтра по должности — исполнители берутся из графика.</div>';
+                }
+                html += '</div>';
+                let names = [];
+                if (task.responsibles && task.responsibles.length) {
+                    names = task.responsibles.map(function(u) {
+                        return (u.name + ' ' + (u.surname || '')).trim();
+                    });
+                } else if (task.responsible) {
+                    names = [(task.responsible.name + ' ' + (task.responsible.surname || '')).trim()];
+                }
+                const namesStr = names.length ? names.map(escapeHtml).join(', ') : '—';
+                html += '<div class="small text-muted border-top pt-2 mt-1">';
+                html += '<span class="d-block mb-1"><strong class="text-secondary">В шаблоне отмечено:</strong> ' + namesStr + '</span>';
+                html += '<span class="d-block" style="font-size:0.78rem;line-height:1.35">Это не список «на кого уже выдана задача сегодня». ';
+                html += 'Экземпляры появляются только у тех, у кого в 1С есть рабочая смена на указанном филиале в день запуска.</span>';
+                html += '</div>';
+                return html;
+            }
+            if (task.responsible) {
+                return escapeHtml((task.responsible.name + ' ' + (task.responsible.surname || '')).trim());
+            }
+            return '<span class="text-muted">—</span>';
+        }
+
         function buildScheduleSummary(schedule) {
             if (!schedule) return '';
             const mode = schedule.mode;
@@ -44,17 +95,18 @@
         });
 
         // Initialize filter selects
-        $('#cycling-filter-responsible, #cycling-filter-priority, #cycling-filter-mode').select2({
+        $('#cycling-filter-responsible, #cycling-filter-creator, #cycling-filter-priority, #cycling-filter-mode').select2({
             allowClear: true,
             width: '100%'
         });
 
-        $('#cycling-filter-responsible, #cycling-filter-priority, #cycling-filter-mode').on('change', function() {
+        $('#cycling-filter-responsible, #cycling-filter-creator, #cycling-filter-priority, #cycling-filter-mode').on('change', function() {
             dataTable.ajax.reload();
         });
 
         $('#cycling-filters-reset').on('click', function() {
             $('#cycling-filter-responsible').val('').trigger('change');
+            $('#cycling-filter-creator').val('').trigger('change');
             $('#cycling-filter-priority').val('').trigger('change');
             $('#cycling-filter-mode').val('').trigger('change');
         });
@@ -85,6 +137,7 @@
                 data: function(d) {
                     d.scope = currentScope;
                     d.responsible_id = $('#cycling-filter-responsible').val() || '';
+                    d.creator_id = $('#cycling-filter-creator').val() || '';
                     d.priority = $('#cycling-filter-priority').val() || '';
                     d.mode = $('#cycling-filter-mode').val() || '';
                 },
@@ -94,17 +147,36 @@
                         const currentUserId = json.current_user_id;
 
                         // Populate responsible filter dropdown from loaded data
-                        var currentVal = $('#cycling-filter-responsible').val();
-                        var seen = {};
-                        var options = '<option value="">Все ответственные</option>';
+                        var currentResponsible = $('#cycling-filter-responsible').val();
+                        var seenResp = {};
+                        var respOptions = '<option value="">Все ответственные</option>';
                         json.tasks.forEach(function(t) {
-                            if (t.responsible && !seen[t.responsible.id]) {
-                                seen[t.responsible.id] = true;
-                                var label = t.responsible.name + ' ' + (t.responsible.surname || '');
-                                options += '<option value="' + t.responsible.id + '">' + label.trim() + '</option>';
+                            var addOpt = function(u) {
+                                if (u && u.id && !seenResp[u.id]) {
+                                    seenResp[u.id] = true;
+                                    var rlabel = (u.name + ' ' + (u.surname || '')).trim();
+                                    respOptions += '<option value="' + u.id + '">' + rlabel + '</option>';
+                                }
+                            };
+                            if (t.responsibles && t.responsibles.length) {
+                                t.responsibles.forEach(addOpt);
+                            } else {
+                                addOpt(t.responsible);
                             }
                         });
-                        $('#cycling-filter-responsible').html(options).val(currentVal).trigger('change.select2');
+                        $('#cycling-filter-responsible').html(respOptions).val(currentResponsible).trigger('change.select2');
+
+                        var currentCreator = $('#cycling-filter-creator').val();
+                        var seenCreator = {};
+                        var creatorOptions = '<option value="">Все постановщики</option>';
+                        json.tasks.forEach(function(t) {
+                            if (t.user && !seenCreator[t.user.id]) {
+                                seenCreator[t.user.id] = true;
+                                var clabel = t.user.name + ' ' + (t.user.surname || '');
+                                creatorOptions += '<option value="' + t.user.id + '">' + clabel.trim() + '</option>';
+                            }
+                        });
+                        $('#cycling-filter-creator').html(creatorOptions).val(currentCreator).trigger('change.select2');
 
                         return json.tasks.map(function(task) {
                             const priority = {
@@ -155,7 +227,7 @@
                             return {
                                 title: `<a href="/tasks/cycling/${task.id}/detail">${task.title}</a>`,
                                 schedule_summary: scheduleSummary,
-                                responsible: task.responsible ? task.responsible.name + ' ' + (task.responsible.surname || '') : '',
+                                responsible: buildAssignmentCell(task),
                                 observers: task.observers ? task.observers.map(o => o.name + ' ' + (o.surname || ''))
                                     .join(', ') : '',
                                 priority: priority[task.priority] || '',
@@ -182,7 +254,16 @@
                     }
                 },
                 {
-                    data: 'responsible'
+                    data: 'responsible',
+                    render: function(data, type) {
+                        if (type === 'display') {
+                            return data;
+                        }
+                        if (type === 'filter' || type === 'sort') {
+                            return $('<div>').html(data).text();
+                        }
+                        return data;
+                    }
                 },
                 {
                     data: 'observers'
