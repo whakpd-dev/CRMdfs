@@ -115,14 +115,15 @@ class RecurrenceService
 
                 $subdivisionIds = $subdivisionId ? $this->getSubdivisionIdsWithDescendants($subdivisionId) : [];
 
+                // Subdivision filter must match the 1C work row (where the shift is), not users.subdivision_id.
                 if ($position) {
-                    $query->whereHas('user', function ($q) use ($position, $subdivisionIds) {
+                    $query->whereHas('user', function ($q) use ($position) {
                         $q->whereNull('deleted_at')
                             ->where('position', $position);
-                        if (! empty($subdivisionIds)) {
-                            $q->whereIn('subdivision_id', $subdivisionIds);
-                        }
                     });
+                    if (! empty($subdivisionIds)) {
+                        $query->whereIn('subdivision_id', $subdivisionIds);
+                    }
                 } elseif (! empty($subdivisionIds)) {
                     $query->whereIn('subdivision_id', $subdivisionIds);
                 }
@@ -201,6 +202,8 @@ class RecurrenceService
             ? $template->observers->pluck('id')->all()
             : $template->observers()->pluck('users.id')->all();
 
+        $templateResponsibleIds = $this->templateResponsibleUserIds($template);
+
         foreach ($occurrences as $occurrenceUtc) {
             $tz = $schedule->timezone ?: config('app.timezone');
             $scheduledDate = $occurrenceUtc->copy()->setTimezone($tz)->format('Y-m-d');
@@ -209,33 +212,53 @@ class RecurrenceService
                 $responsibleUserIds = $this->findWorkingUsersByPositionOnDate(
                     $scheduledDate, $position, $subdivisionId
                 );
+                if (! empty($templateResponsibleIds)) {
+                    $responsibleUserIds = array_values(array_intersect($responsibleUserIds, $templateResponsibleIds));
+                }
                 if (empty($responsibleUserIds)) {
-                    Log::warning('Scheduled task skipped (1C): no responsible users by position', [
-                        'schedule_id' => $schedule->id,
-                        'task_id' => $template->id,
-                        'scheduled_date' => $scheduledDate,
-                        'responsible_position' => $position,
-                        'responsible_subdivision_id' => $subdivisionId,
-                    ]);
+                    Log::warning(empty($templateResponsibleIds)
+                        ? 'Scheduled task skipped (1C): no responsible users by position'
+                        : 'Scheduled task skipped (1C): no template responsibles on work schedule for date (by position)', [
+                            'schedule_id' => $schedule->id,
+                            'task_id' => $template->id,
+                            'scheduled_date' => $scheduledDate,
+                            'responsible_position' => $position,
+                            'responsible_subdivision_id' => $subdivisionId,
+                            'template_responsible_ids' => $templateResponsibleIds,
+                        ]);
 
                     continue;
                 }
             } elseif ($is1cMode && ! $position && $subdivisionId) {
                 $subdivisionIds = $this->getSubdivisionIdsWithDescendants($subdivisionId);
-                $wsQuery = WorkSchedule::where('date', $scheduledDate)
+                $workingUserIds = WorkSchedule::query()
+                    ->where('date', $scheduledDate)
                     ->whereNotNull('user_id')
                     ->where('shift_type', '!=', 'day_off')
-                    ->whereIn('subdivision_id', $subdivisionIds);
-                $workEntry = $wsQuery->first();
-                $responsibleUserIds = $workEntry ? [$workEntry->user_id] : [];
+                    ->whereIn('subdivision_id', $subdivisionIds)
+                    ->orderBy('id')
+                    ->pluck('user_id')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if (! empty($templateResponsibleIds)) {
+                    $responsibleUserIds = array_values(array_intersect($workingUserIds, $templateResponsibleIds));
+                } else {
+                    $responsibleUserIds = ! empty($workingUserIds) ? [$workingUserIds[0]] : [];
+                }
+
                 if (empty($responsibleUserIds)) {
-                    Log::warning('Scheduled task skipped (1C): no work schedule row in subdivision tree', [
-                        'schedule_id' => $schedule->id,
-                        'task_id' => $template->id,
-                        'scheduled_date' => $scheduledDate,
-                        'responsible_position' => null,
-                        'responsible_subdivision_id' => $subdivisionId,
-                    ]);
+                    Log::warning(empty($templateResponsibleIds)
+                        ? 'Scheduled task skipped (1C): no work schedule row in subdivision tree'
+                        : 'Scheduled task skipped (1C): no template responsibles on work schedule for date (subdivision)', [
+                            'schedule_id' => $schedule->id,
+                            'task_id' => $template->id,
+                            'scheduled_date' => $scheduledDate,
+                            'responsible_position' => null,
+                            'responsible_subdivision_id' => $subdivisionId,
+                            'template_responsible_ids' => $templateResponsibleIds,
+                        ]);
 
                     continue;
                 }
@@ -328,24 +351,45 @@ class RecurrenceService
     }
 
     /**
-     * Find all non-deleted users working on a given date with the specified position
-     * and optionally in the specified subdivision.
+     * Users explicitly chosen on the template (multi-select + primary responsible).
+     * When non-empty in from_1c_schedule mode, only these users can receive generated tasks,
+     * and only if they appear on the 1C work schedule for that date.
+     */
+    private function templateResponsibleUserIds(Task $template): array
+    {
+        $ids = $template->relationLoaded('responsibles')
+            ? $template->responsibles->pluck('id')->all()
+            : $template->responsibles()->pluck('users.id')->all();
+
+        if ($template->responsible_id) {
+            $ids[] = $template->responsible_id;
+        }
+
+        return array_values(array_unique(array_filter($ids)));
+    }
+
+    /**
+     * Users on a work day with the given position. If $subdivisionId is set, only rows whose
+     * work_schedules.subdivision_id falls in that branch (1C shift location) — not users.subdivision_id.
      */
     private function findWorkingUsersByPositionOnDate(string $date, string $position, ?int $subdivisionId): array
     {
         $subdivisionIds = $subdivisionId ? $this->getSubdivisionIdsWithDescendants($subdivisionId) : [];
 
-        return WorkSchedule::where('date', $date)
+        $query = WorkSchedule::query()
+            ->where('date', $date)
             ->whereNotNull('user_id')
             ->where('shift_type', '!=', 'day_off')
-            ->whereHas('user', function ($q) use ($position, $subdivisionIds) {
+            ->whereHas('user', function ($q) use ($position) {
                 $q->whereNull('deleted_at')
                     ->where('position', $position);
-                if (! empty($subdivisionIds)) {
-                    $q->whereIn('subdivision_id', $subdivisionIds);
-                }
-            })
-            ->pluck('user_id')
+            });
+
+        if (! empty($subdivisionIds)) {
+            $query->whereIn('subdivision_id', $subdivisionIds);
+        }
+
+        return $query->pluck('user_id')
             ->unique()
             ->values()
             ->all();

@@ -219,6 +219,7 @@
                                     @endphp
                                     <div id="responsible-subdivision-wrapper" class="mt-2" style="display:none;">
                                         <label for="responsible_subdivision_id" class="d-block">Подразделение (фильтр по графику 1С)</label>
+                                        <p class="text-muted small mb-1">Учитывается <strong>филиал смены в строке графика 1С</strong>, а не подразделение из карточки сотрудника в CRM.</p>
                                         <select name="responsible_subdivision_id" id="responsible_subdivision_id" class="form-control select2">
                                             <option value="">— Все подразделения —</option>
                                             @foreach ($subdivisions ?? [] as $sub)
