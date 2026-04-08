@@ -12,7 +12,8 @@
             right: 20px !important;
             z-index: 12;
             font-size: 22px;
-            top: 2px;
+            top: 50%;
+            transform: translateY(-50%);
             color: #666c8a;
         }
     </style>
