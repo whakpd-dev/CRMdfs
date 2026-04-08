@@ -1006,6 +1006,36 @@ class EloquentTaskRepository implements TaskRepository
                 }
             }
 
+            $today = Carbon::today($tz)->toDateString();
+            $oneCTasks = $tasks->filter(fn ($t) => $t->schedule && $t->schedule->mode === 'from_1c_schedule');
+
+            if ($oneCTasks->isNotEmpty()) {
+                $allRespIds = $oneCTasks->pluck('responsibles')->flatten()->pluck('id')
+                    ->merge($oneCTasks->pluck('responsible_id'))
+                    ->filter()->unique()->values()->all();
+
+                $workingToday = \App\Models\WorkSchedule::where('date', $today)
+                    ->whereIn('user_id', $allRespIds)
+                    ->where('shift_type', '!=', 'day_off')
+                    ->get()
+                    ->groupBy('user_id')
+                    ->map(fn ($rows) => $rows->first()->subdivision_id);
+
+                foreach ($oneCTasks as $task) {
+                    $respIds = $task->responsibles->pluck('id')->all();
+                    if (empty($respIds) && $task->responsible_id) {
+                        $respIds = [$task->responsible_id];
+                    }
+                    $shiftInfo = [];
+                    foreach ($respIds as $rid) {
+                        $shiftInfo[$rid] = $workingToday->has($rid)
+                            ? ['working' => true, 'subdivision_id' => $workingToday[$rid]]
+                            : ['working' => false];
+                    }
+                    $task->setAttribute('shift_today', $shiftInfo);
+                }
+            }
+
             return [
                 'success' => true,
                 'tasks' => $tasks,

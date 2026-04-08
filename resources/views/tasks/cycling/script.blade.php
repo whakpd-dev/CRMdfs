@@ -29,19 +29,41 @@
                     html += '<div class="small text-muted">Без фильтра по должности — исполнители берутся из графика.</div>';
                 }
                 html += '</div>';
-                let names = [];
+
+                var users = [];
                 if (task.responsibles && task.responsibles.length) {
-                    names = task.responsibles.map(function(u) {
-                        return (u.name + ' ' + (u.surname || '')).trim();
-                    });
+                    users = task.responsibles;
                 } else if (task.responsible) {
-                    names = [(task.responsible.name + ' ' + (task.responsible.surname || '')).trim()];
+                    users = [task.responsible];
                 }
-                const namesStr = names.length ? names.map(escapeHtml).join(', ') : '—';
-                html += '<div class="small text-muted border-top pt-2 mt-1">';
-                html += '<span class="d-block mb-1"><strong class="text-secondary">В шаблоне отмечено:</strong> ' + namesStr + '</span>';
-                html += '<span class="d-block" style="font-size:0.78rem;line-height:1.35">Это не список «на кого уже выдана задача сегодня». ';
-                html += 'Экземпляры появляются только у тех, у кого в 1С есть рабочая смена на указанном филиале в день запуска.</span>';
+
+                var shifts = task.shift_today || {};
+                html += '<div class="small border-top pt-2 mt-1">';
+                html += '<div class="mb-1"><strong class="text-secondary">Ответственные в шаблоне:</strong></div>';
+                if (users.length) {
+                    users.forEach(function(u) {
+                        var uid = u.id;
+                        var name = escapeHtml((u.name + ' ' + (u.surname || '')).trim());
+                        var info = shifts[uid];
+                        if (info && info.working) {
+                            html += '<div class="d-flex align-items-center mb-1">';
+                            html += '<span class="text-success mr-1" title="Есть смена сегодня">&#9679;</span> ';
+                            html += '<span>' + name + '</span>';
+                            html += '<span class="badge badge-soft-success ml-1" style="font-size:0.7rem">смена</span>';
+                            html += '</div>';
+                        } else {
+                            html += '<div class="d-flex align-items-center mb-1">';
+                            html += '<span class="text-muted mr-1" title="Нет смены сегодня">&#9675;</span> ';
+                            html += '<span class="text-muted">' + name + '</span>';
+                            html += '</div>';
+                        }
+                    });
+                } else {
+                    html += '<div class="text-muted">—</div>';
+                }
+                html += '<div class="mt-1" style="font-size:0.75rem;line-height:1.3;color:#999">';
+                html += '&#9679; — есть рабочая смена сегодня, &#9675; — нет смены. ';
+                html += 'Задача создаётся только при наличии смены.</div>';
                 html += '</div>';
                 return html;
             }
