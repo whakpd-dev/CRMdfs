@@ -207,28 +207,6 @@
                                             <option value="">Выберите должность</option>
                                         </select>
                                     </div>
-                                    @php
-                                        $subdivisionDefault = old(
-                                            'responsible_subdivision_id',
-                                            isset($task)
-                                                ? $task->responsible_subdivision_id
-                                                : (isset($copySource)
-                                                    ? $copySource->responsible_subdivision_id
-                                                    : null),
-                                        );
-                                    @endphp
-                                    <div id="responsible-subdivision-wrapper" class="mt-2" style="display:none;">
-                                        <label for="responsible_subdivision_id" class="d-block">Подразделение (фильтр по графику 1С)</label>
-                                        <p class="text-muted small mb-1">Учитывается <strong>филиал смены в строке графика 1С</strong>, а не подразделение из карточки сотрудника в CRM.</p>
-                                        <select name="responsible_subdivision_id" id="responsible_subdivision_id" class="form-control select2">
-                                            <option value="">— Все подразделения —</option>
-                                            @foreach ($subdivisions ?? [] as $sub)
-                                                @php $indent = str_repeat('— ', max(0, ($sub->level ?? 1) - 1)); @endphp
-                                                <option value="{{ $sub->id }}" {{ (string) $subdivisionDefault === (string) $sub->id ? 'selected' : '' }}>
-                                                    {{ $indent }}{{ $sub->name }}</option>
-                                            @endforeach
-                                        </select>
-                                    </div>
                                 </div>
 
                                 @php
@@ -495,6 +473,29 @@
 
                                         <div id="section-1c-schedule" class="schedule-mode-section" style="display:none">
                                             <p class="text-muted small mb-2">Укажите должность и при необходимости подразделение — ответственные подставятся из планового графика 1С. Если в смене несколько человек с этой должностью, для каждого будет создана отдельная задача.</p>
+
+                                            @php
+                                                $subdivisionDefault = old(
+                                                    'responsible_subdivision_id',
+                                                    isset($task)
+                                                        ? $task->responsible_subdivision_id
+                                                        : (isset($copySource)
+                                                            ? $copySource->responsible_subdivision_id
+                                                            : null),
+                                                );
+                                            @endphp
+                                            <div id="responsible-subdivision-wrapper" class="mt-2">
+                                                <label for="responsible_subdivision_id" class="d-block">Подразделение (фильтр по графику 1С)</label>
+                                                <p class="text-muted small mb-1">Учитывается <strong>филиал смены в строке графика 1С</strong>, а не подразделение из карточки сотрудника в CRM.</p>
+                                                <select name="responsible_subdivision_id" id="responsible_subdivision_id" class="form-control select2">
+                                                    <option value="">— Все подразделения —</option>
+                                                    @foreach ($subdivisions ?? [] as $sub)
+                                                        @php $indent = str_repeat('— ', max(0, ($sub->level ?? 1) - 1)); @endphp
+                                                        <option value="{{ $sub->id }}" {{ (string) $subdivisionDefault === (string) $sub->id ? 'selected' : '' }}>
+                                                            {{ $indent }}{{ $sub->name }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
                                         </div>
                                     </div>
 
@@ -830,11 +831,8 @@
             function syncSchedule1cUi(mode) {
                 mode = mode || ($('#schedule_mode').length ? $('#schedule_mode').val() : '');
                 if (mode === 'from_1c_schedule') {
-                    $('#responsible-subdivision-wrapper').show();
                     $('#assign_by_position').prop('checked', true);
                     $('#position-select-wrapper').show();
-                } else {
-                    $('#responsible-subdivision-wrapper').hide();
                 }
                 updateResponsibleRequired();
             }
