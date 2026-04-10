@@ -44,6 +44,9 @@ class SendDailyDigest extends Command
         $totalActive = (clone $myTasks)->count();
 
         if ($totalActive === 0) {
+            $text = "📊 <b>Доброе утро! Ваша сводка:</b>\n\n✅ Активных задач нет — хорошего дня!";
+            SendTelegramNotification::dispatch($user->telegram_id, $text);
+
             return;
         }
 
