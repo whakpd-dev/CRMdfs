@@ -557,7 +557,8 @@
                                     `${comment.user.name} <small class="text-muted">(удалён)</small>` :
                                     comment.user.name) :
                                 'Удалённый пользователь';
-                            const isAuthor = userId === currentUserId;
+                        const isAuthor = userId === currentUserId;
+                        const isDeleted = comment.is_deleted === true;
 
                             // Get media attachments for this comment
                             let mediaHtml = '';
@@ -566,7 +567,7 @@
                                 comment.mediaItems.forEach(media => {
                                     // Show delete button only for comment author
                                     let deleteBtn = '';
-                                    if (isAuthor) {
+                                if (isAuthor && !isDeleted) {
                                         deleteBtn = `<button class="btn btn-sm btn-link text-danger p-0 ml-2 delete-media-btn" 
                                             data-comment-id="${comment.id}" 
                                             data-media-id="${media.id}" 
@@ -607,7 +608,7 @@
                             // Show edit/delete/reply buttons
                             let editButton = '';
                             let deleteButton = '';
-                            if (isAuthor) {
+                        if (isAuthor && !isDeleted) {
                                 editButton =
                                     `<button class="btn btn-sm btn-link text-muted p-0 ml-2 edit-comment-btn" data-comment-id="${comment.id}" title="Редактировать"><i data-feather="edit-2" class="icon-xs"></i></button>`;
                                 deleteButton =

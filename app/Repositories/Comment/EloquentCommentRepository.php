@@ -102,7 +102,12 @@ class EloquentCommentRepository implements CommentRepository
      */
     public function destroy($id)
     {
-        $comment = Comment::findOrFail($id);
+        $comment = Comment::withTrashed()->findOrFail($id);
+
+        // Idempotent delete: if already soft-deleted, treat as success.
+        if ($comment->trashed()) {
+            return true;
+        }
 
         if (!$this->canModifyComment($comment)) {
             return false;
