@@ -98,11 +98,7 @@ class WorkScheduleController extends Controller
         foreach ($users as $user) {
             $totalMinutes = 0;
             foreach ($schedules->where('user_id', $user->id) as $entry) {
-                if ($entry->shift_start && $entry->shift_end) {
-                    $start = Carbon::parse($entry->shift_start);
-                    $end = Carbon::parse($entry->shift_end);
-                    $totalMinutes += $end->diffInMinutes($start);
-                }
+                $totalMinutes += $this->calculateShiftMinutes($entry->shift_start, $entry->shift_end);
             }
             $userHours[$user->id] = round($totalMinutes / 60, 1);
         }
@@ -207,9 +203,7 @@ class WorkScheduleController extends Controller
                         $cell = substr($entry->shift_start, 0, 5);
                         if ($entry->shift_end) {
                             $cell .= '-' . substr($entry->shift_end, 0, 5);
-                            $start = Carbon::parse($entry->shift_start);
-                            $end = Carbon::parse($entry->shift_end);
-                            $totalMinutes += $end->diffInMinutes($start);
+                            $totalMinutes += $this->calculateShiftMinutes($entry->shift_start, $entry->shift_end);
                         }
                         $branch = $entry->subdivision?->name ?? $entry->subdivision_name;
                         if ($branch) {
@@ -529,5 +523,24 @@ class WorkScheduleController extends Controller
         }
 
         return $map;
+    }
+
+    /**
+     * Calculate shift duration in minutes.
+     * Handles overnight shifts (e.g., 21:00-07:00) by rolling end time to next day.
+     */
+    private function calculateShiftMinutes(?string $shiftStart, ?string $shiftEnd): int
+    {
+        if (! $shiftStart || ! $shiftEnd) {
+            return 0;
+        }
+
+        $start = Carbon::parse($shiftStart);
+        $end = Carbon::parse($shiftEnd);
+        if ($end->lessThanOrEqualTo($start)) {
+            $end = $end->addDay();
+        }
+
+        return $start->diffInMinutes($end);
     }
 }
