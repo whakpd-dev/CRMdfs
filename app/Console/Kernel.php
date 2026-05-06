@@ -21,7 +21,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('notify:work-anniversaries')->dailyAt('09:30');
         $schedule->command('notify:holidays')->dailyAt('10:00');
         $schedule->command('files:cleanup-pending --orphans')->hourly();
-        $schedule->command('onec:sync-schedule')->dailyAt('00:00');
+        // Refresh 1C schedules three times a day.
+        $schedule->command('onec:sync-schedule')->cron('0 0,8,16 * * *');
     }
 
     /**
