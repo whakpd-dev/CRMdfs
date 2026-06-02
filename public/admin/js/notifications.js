@@ -22,13 +22,14 @@
             <div style="cursor: pointer;" class="dropdown-item  ${readClass}" data-id="${item.id}" data-task-id="${item.data.task_id ?? ''}" data-task-url="${taskUrl}">
                 <div class="icon"><i data-feather="alert-circle"></i></div>
                 <div class="content">
-                    <div>${titleHtml}</div>
+                    <div class="notification-title" style="white-space: pre-line;">${titleHtml}</div>
                     <p class="sub-text text-muted">${item.ago}</p>
                 </div>
             </div>`;
     }
 
     function updateDropdown(data) {
+        notifyAboutNewItems(data.items || []);
         const count = data.unread_count;
         const $countIndicator = $('#notif-count');
         if (count > 0) {
@@ -64,24 +65,141 @@
             .fail(() => console.error('Failed to load notifications'));
     }
 
-    $(document).on('click', '.notif-item', function (e) {
-        e.preventDefault();
-        const id = $(this).data('id');
-        const taskId = $(this).data('task-id');
-        if (!id) return;
-        $.ajax({
-            url: `${baseURl}/notifications/${id}/read`,
-            method: 'POST',
-            headers: { 'X-CSRF-TOKEN': csrfToken },
-        }).always(() => {
-            window.location.href = `${baseURl}/tasks?task_id=${taskId}`;
-        });
-    });
+    function showToast(options) {
+        if (!window.Swal) return;
 
-    // Redirect to task URL from parsed title (fallback to task_id)
+        Swal.fire(Object.assign({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 4500,
+            timerProgressBar: true,
+            didOpen: enableSwipeToDismiss,
+        }, options));
+    }
+
+    function enableSwipeToDismiss(popup) {
+        if (!popup) return;
+
+        let startX = 0;
+        let startY = 0;
+        const threshold = 50;
+
+        popup.style.touchAction = 'pan-y';
+        popup.style.transition = 'transform 0.15s ease, opacity 0.15s ease';
+
+        popup.addEventListener('touchstart', function (e) {
+            const touch = e.changedTouches[0];
+            startX = touch.clientX;
+            startY = touch.clientY;
+        }, { passive: true });
+
+        popup.addEventListener('touchmove', function (e) {
+            const touch = e.changedTouches[0];
+            const dx = touch.clientX - startX;
+            const dy = touch.clientY - startY;
+
+            if (Math.abs(dx) > Math.abs(dy) && dx > 0) {
+                popup.style.transform = 'translateX(' + dx + 'px)';
+                popup.style.opacity = String(Math.max(0.25, 1 - dx / 180));
+            } else if (dy < 0 && Math.abs(dy) > Math.abs(dx)) {
+                popup.style.transform = 'translateY(' + dy + 'px)';
+                popup.style.opacity = String(Math.max(0.25, 1 + dy / 180));
+            }
+        }, { passive: true });
+
+        popup.addEventListener('touchend', function (e) {
+            const touch = e.changedTouches[0];
+            const dx = touch.clientX - startX;
+            const dy = touch.clientY - startY;
+            const swipeRight = dx > threshold && Math.abs(dx) > Math.abs(dy);
+            const swipeUp = dy < -threshold && Math.abs(dy) > Math.abs(dx);
+
+            if (swipeRight || swipeUp) {
+                Swal.close();
+                return;
+            }
+
+            popup.style.transform = '';
+            popup.style.opacity = '';
+        }, { passive: true });
+    }
+
+    function notifyAboutNewItems(items) {
+        if (!items.length) return;
+
+        const storageKey = 'lastSeenNotificationId';
+        const previousMax = parseInt(localStorage.getItem(storageKey) || '0', 10);
+        const maxId = Math.max.apply(null, items.map(item => parseInt(item.id, 10) || 0));
+        const newItems = previousMax > 0
+            ? items.filter(item => (parseInt(item.id, 10) || 0) > previousMax && !item.read_at)
+            : [];
+
+        if (maxId > previousMax) {
+            localStorage.setItem(storageKey, String(maxId));
+        }
+
+        if (!newItems.length) return;
+
+        const latest = newItems[0];
+        const titleHtml = latest?.data?.title || 'Новое уведомление';
+        const plainTitle = $('<div>').html(titleHtml).text().trim();
+
+        if (window.Swal) {
+            showToast({
+                icon: 'info',
+                html: `<div style="white-space: pre-line; text-align: left;">${$('<div>').text(plainTitle).html()}</div>`,
+                target: document.body,
+            });
+        }
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('Новое действие по задаче', { body: plainTitle });
+        } else if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+
+        window.dispatchEvent(new CustomEvent('tasker:new-notifications', {
+            detail: { items: newItems }
+        }));
+    }
+
+    // Redirect to task URL from parsed title (fallback to task_id) + preserve return url
     $(document).on('click', '#notif-list .dropdown-item', function (e) {
         let url = $(this).data('task-url');
+        const id = $(this).data('id');
         const taskId = $(this).data('task-id');
+        const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+
+        const navigate = function (targetUrl) {
+            if (!targetUrl) return;
+
+            const taskIdFromUrl = (function (url) {
+                const match = String(url).match(/(?:[?&]task_id=|\/tasks\/)(\d+)/);
+                return match ? match[1] : null;
+            })(targetUrl);
+
+            if (taskIdFromUrl && typeof openTaskModalFromPage === 'function' && typeof isDashboardPage === 'function' && isDashboardPage()) {
+                openTaskModalFromPage(taskIdFromUrl);
+                return;
+            }
+
+            const glue = targetUrl.includes('?') ? '&' : '?';
+            window.location.href = `${targetUrl}${glue}return_to=${encodeURIComponent(returnTo)}`;
+        };
+
+        const markRead = function (onDone) {
+            if (!id) {
+                onDone();
+                return;
+            }
+            $.ajax({
+                url: `${baseURl}/notifications/${id}/read`,
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': csrfToken },
+            }).always(onDone);
+        };
+
         // Normalize bare /tasks/{id} paths to query-param form so the kanban page opens
         if (url) {
             const match = url.match(/\/tasks\/(\d+)\s*$/);
@@ -89,10 +207,10 @@
                 url = `${baseURl}/tasks?task_id=${match[1]}`;
             }
             e.preventDefault();
-            window.location.href = url;
+            markRead(() => navigate(url));
         } else if (taskId) {
             e.preventDefault();
-            window.location.href = `${baseURl}/tasks?task_id=${taskId}`;
+            markRead(() => navigate(`${baseURl}/tasks?task_id=${taskId}`));
         }
     });
 
@@ -112,32 +230,18 @@
         })
             .done(() => {
                 loadNotifications();
-                if (window.Swal) {
-                    Swal.fire({
-                        toast: true,
-                        position: 'top-end',
-                        icon: 'success',
-                        title: 'Все уведомления отмечены как прочитанные',
-                        showConfirmButton: false,
-                        timer: 1500,
-                        timerProgressBar: true,
-                    });
-                }
+                showToast({
+                    icon: 'success',
+                    title: 'Все уведомления отмечены как прочитанные',
+                    timer: 1500,
+                });
             })
             .fail(() => {
-                if (window.Swal) {
-                    Swal.fire({
-                        toast: true,
-                        position: 'top-end',
-                        icon: 'error',
-                        title: 'Не удалось отметить уведомления',
-                        showConfirmButton: false,
-                        timer: 2000,
-                        timerProgressBar: true,
-                    });
-                } else {
-                    console.error('Failed to mark all as read');
-                }
+                showToast({
+                    icon: 'error',
+                    title: 'Не удалось отметить уведомления',
+                    timer: 2000,
+                });
             })
             .always(() => {
                 $btn.prop('disabled', false).removeClass('disabled');
@@ -146,6 +250,6 @@
 
     $(document).ready(function () {
         loadNotifications();
-        setInterval(loadNotifications, 60000); // 60s
+        setInterval(loadNotifications, 15000);
     });
 })(jQuery);

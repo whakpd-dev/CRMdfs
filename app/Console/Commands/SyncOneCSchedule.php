@@ -247,6 +247,7 @@ class SyncOneCSchedule extends Command
                         $subdivisionAssigned++;
                     }
                 }
+                $this->backfillScheduleUserIds($refKey, $existingMapping->user_id);
                 $mapped++;
 
                 continue;
@@ -276,6 +277,7 @@ class SyncOneCSchedule extends Command
                     $existingUser->update(['subdivision_id' => $crmSubdivisionId]);
                     $subdivisionAssigned++;
                 }
+                $this->backfillScheduleUserIds($refKey, $existingUser->id);
                 $mapped++;
                 $this->line("  Mapped: {$name} -> User #{$existingUser->id}");
 
@@ -324,6 +326,7 @@ class SyncOneCSchedule extends Command
         $totalEntries = 0;
         $synced = 0;
         $skipped = 0;
+        $purged = 0;
 
         foreach ($documents as $doc) {
             $docKey = $doc['Ref_Key'];
@@ -331,6 +334,7 @@ class SyncOneCSchedule extends Command
             $subdivisionName = $subdivisions[$subdivisionKey] ?? 'Unknown';
             $crmSubdivisionId = $subdivisionMap[$subdivisionKey] ?? null;
             $isNewFormat = $doc['НовыйФормат'] ?? false;
+            $syncedKeys = [];
 
             $this->info("\n  #{$doc['Number']} {$subdivisionName} (sub_id: {$crmSubdivisionId}, format: ".($isNewFormat ? 'new' : 'old').')');
 
@@ -353,6 +357,7 @@ class SyncOneCSchedule extends Command
                     $shiftEnd = Carbon::parse($row['ВремяОкончания'])->format('H:i');
 
                     $totalEntries++;
+                    $syncedKeys[] = $this->makeScheduleRowKey($employeeKey, $date->format('Y-m-d'), $shiftStart);
 
                     if ($this->option('dry-run')) {
                         continue;
@@ -384,6 +389,7 @@ class SyncOneCSchedule extends Command
                         $date = Carbon::create($year, $month, $day);
                         $shiftStart = Carbon::parse($row['ВремяНачала'])->format('H:i');
                         $shiftEnd = Carbon::parse($row['ВремяОкончания'])->format('H:i');
+                        $syncedKeys[] = $this->makeScheduleRowKey($employeeKey, $date->format('Y-m-d'), $shiftStart);
 
                         if ($this->option('dry-run')) {
                             continue;
@@ -399,10 +405,62 @@ class SyncOneCSchedule extends Command
                     }
                 }
             }
+
+            if (! $this->option('dry-run') && $crmSubdivisionId !== null) {
+                $purged += $this->purgeStaleScheduleRows($crmSubdivisionId, $month, $year, $syncedKeys);
+            }
         }
 
         $this->info("\n=== Schedule sync complete ===");
-        $this->info("Total: {$totalEntries}, Synced: {$synced}, Errors: {$skipped}");
+        $this->info("Total: {$totalEntries}, Synced: {$synced}, Purged: {$purged}, Errors: {$skipped}");
+    }
+
+    private function makeScheduleRowKey(string $employeeKey, string $date, string $shiftStart): string
+    {
+        return $employeeKey.'|'.$date.'|'.Carbon::parse($shiftStart)->format('H:i');
+    }
+
+    private function purgeStaleScheduleRows(int $subdivisionId, int $month, int $year, array $syncedKeys): int
+    {
+        $monthStart = Carbon::create($year, $month, 1)->startOfMonth();
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $syncedSet = array_fill_keys($syncedKeys, true);
+        $deleted = 0;
+
+        $existing = WorkSchedule::where('source', '1c')
+            ->where('subdivision_id', $subdivisionId)
+            ->whereBetween('date', [$monthStart->format('Y-m-d'), $monthEnd->format('Y-m-d')])
+            ->get();
+
+        foreach ($existing as $row) {
+            if (! $row->external_employee_id || ! $row->shift_start) {
+                continue;
+            }
+
+            $key = $this->makeScheduleRowKey(
+                $row->external_employee_id,
+                $row->date->format('Y-m-d'),
+                $row->shift_start
+            );
+
+            if (! isset($syncedSet[$key])) {
+                $row->delete();
+                $deleted++;
+            }
+        }
+
+        if ($deleted > 0) {
+            $this->line("    Purged {$deleted} stale row(s)");
+        }
+
+        return $deleted;
+    }
+
+    private function backfillScheduleUserIds(string $externalEmployeeId, int $userId): void
+    {
+        WorkSchedule::where('external_employee_id', $externalEmployeeId)
+            ->whereNull('user_id')
+            ->update(['user_id' => $userId]);
     }
 
     private function upsertScheduleRow(

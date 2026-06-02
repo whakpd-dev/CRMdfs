@@ -67,6 +67,28 @@
         transform: translateY(-2px);
     }
 
+    /* Keep footer hit area stable — card lift causes cursor flicker on Windows */
+    .task-card:has(.task-users-footer:hover) {
+        transform: none;
+    }
+
+    .task-action-indicator {
+        border: 0;
+        background: #fff5f5;
+        color: #d9480f;
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 0.8rem;
+        line-height: 1.4;
+        box-shadow: 0 1px 4px rgba(217, 72, 15, 0.18);
+    }
+
+    .task-number-link {
+        color: inherit;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
     /* Disable hover transform during drag so SortableJS calculates positions correctly */
     .sortable-dragging .task-card:hover {
         transform: none;
@@ -207,6 +229,19 @@
     .task-users-footer {
         padding-top: 8px;
         margin-top: 8px;
+        cursor: default;
+        position: relative;
+        z-index: 2;
+        isolation: isolate;
+    }
+
+    .task-users-footer,
+    .task-users-footer .user-avatar-container {
+        cursor: default;
+    }
+
+    .task-users-footer .copy-task-btn {
+        cursor: pointer;
     }
 
     .copy-task-btn {
@@ -228,21 +263,29 @@
 
     .user-avatar-container {
         position: relative;
-        cursor: pointer;
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+    }
+
+    .user-avatar-container:hover {
+        z-index: 10;
     }
 
     .user-avatar {
+        display: block;
         width: 24px;
         height: 24px;
+        box-sizing: border-box;
         border-radius: 50%;
         object-fit: cover;
         border: 2px solid #ffffff;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-        transition: all 0.2s ease;
+        transition: box-shadow 0.2s ease;
+        pointer-events: none;
     }
 
-    .user-avatar:hover {
-        transform: scale(1.1);
+    .user-avatar-container:hover .user-avatar {
         box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
     }
 
@@ -267,6 +310,8 @@
         height: 16px;
         color: #6c757d;
         opacity: 0.7;
+        pointer-events: none;
+        flex-shrink: 0;
     }
 
     /* Audi-style user group cluster */
@@ -308,6 +353,10 @@
     }
 
     /* Tooltip styling improvements */
+    .tooltip {
+        pointer-events: none !important;
+    }
+
     .tooltip-inner {
         background-color: #333;
         color: #fff;

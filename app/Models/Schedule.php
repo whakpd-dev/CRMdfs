@@ -12,15 +12,19 @@ class Schedule extends Model
         'task_id',
         'mode',
         'month_days',
+        'week_days',
         'time',
         'timezone',
         'days_to_complete',
+        'single_per_branch',
     ];
 
     protected $casts = [
         'month_days' => 'array',
+        'week_days' => 'array',
         'cycle' => 'integer',
         'days_to_complete' => 'integer',
+        'single_per_branch' => 'boolean',
     ];
 
     public function task()

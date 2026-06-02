@@ -23,6 +23,10 @@ class TaskFilter extends QueryFilter
             $this->builder->where(function ($q) use ($searchValue) {
                 $q->where('title', 'like', "%{$searchValue}%")
                     ->orWhere('description', 'like', "%{$searchValue}%");
+                $number = preg_replace('/\D+/', '', (string) $searchValue);
+                if ($number !== '') {
+                    $q->orWhere('task_number', (int) $number);
+                }
             });
         }
     }
@@ -69,6 +73,23 @@ class TaskFilter extends QueryFilter
             $this->builder->whereHas('departments', function ($query) use ($value) {
                 $query->where('departments.id', $value);
             });
+        }
+    }
+
+    public function taskNumber($value)
+    {
+        if (!empty($value)) {
+            $number = preg_replace('/\D+/', '', (string) $value);
+            if ($number !== '') {
+                $this->builder->where('task_number', (int) $number);
+            }
+        }
+    }
+
+    public function title($value)
+    {
+        if (!empty($value)) {
+            $this->builder->where('title', 'like', '%'.$value.'%');
         }
     }
 

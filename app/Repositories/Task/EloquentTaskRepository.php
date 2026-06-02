@@ -6,6 +6,7 @@ use App\Events\TaskDelegated;
 use App\Filters\TaskFilter;
 use App\Http\Requests\TaskRequest;
 use App\Models\Department;
+use App\Models\InternalNotification;
 use App\Models\Schedule;
 use App\Models\Subdivision;
 use App\Models\Task;
@@ -154,12 +155,14 @@ class EloquentTaskRepository implements TaskRepository
             'month_days' => $data['month_days'] ?? null,
             'dates' => $data['dates'] ?? null,
             'days_to_complete' => $data['days_to_complete'] ?? null,
+            'week_days' => $data['week_days'] ?? null,
+            'single_per_branch' => $data['single_per_branch'] ?? false,
         ];
         // Extract observers from data before creating the task
         $observers = $data['observers'] ?? [];
         unset($data['observers']);
 
-        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text']);
+        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete'], $data['week_days'], $data['single_per_branch']);
 
         // VALIDATE SCHEDULE FIRST - before creating any task
         $normalized = app(ScheduleConfigValidator::class)->validateAndNormalize($scheduleInput);
@@ -195,7 +198,8 @@ class EloquentTaskRepository implements TaskRepository
                     }
                     $task->responsibles()->sync([(int) $rid]);
                     if (! empty($subtasks)) {
-                        foreach ($subtasks as $subtask) {
+                        foreach ($subtasks as $index => $subtask) {
+                            $subtask['sort_order'] = $index + 1;
                             $task->subtasks()->create($subtask);
                         }
                     }
@@ -204,6 +208,8 @@ class EloquentTaskRepository implements TaskRepository
                             'mode' => $normalized['mode'],
                             'cycle' => $normalized['cycle'],
                             'month_days' => $normalized['month_days'],
+                            'week_days' => $normalized['week_days'] ?: null,
+                            'single_per_branch' => $normalized['single_per_branch'] ?? false,
                             'time' => $normalized['time'],
                             'days_to_complete' => $normalized['days_to_complete'],
                         ]);
@@ -270,7 +276,8 @@ class EloquentTaskRepository implements TaskRepository
                 $task->responsibles()->sync($responsibleIds);
             }
             if (! empty($subtasks)) {
-                foreach ($subtasks as $subtask) {
+                foreach ($subtasks as $index => $subtask) {
+                    $subtask['sort_order'] = $index + 1;
                     $task->subtasks()->create($subtask);
                 }
             }
@@ -281,6 +288,8 @@ class EloquentTaskRepository implements TaskRepository
                     'mode' => $normalized['mode'],
                     'cycle' => $normalized['cycle'],
                     'month_days' => $normalized['month_days'],
+                    'week_days' => $normalized['week_days'] ?: null,
+                    'single_per_branch' => $normalized['single_per_branch'] ?? false,
                     'time' => $normalized['time'],
                     'days_to_complete' => $normalized['days_to_complete'],
                 ]);
@@ -399,13 +408,15 @@ class EloquentTaskRepository implements TaskRepository
             'month_days' => $data['month_days'] ?? null,
             'dates' => $data['dates'] ?? null,
             'days_to_complete' => $data['days_to_complete'] ?? null,
+            'week_days' => $data['week_days'] ?? null,
+            'single_per_branch' => $data['single_per_branch'] ?? false,
         ];
         // Observers: only sync when the client sent the key (empty multiselect often omits it — do not wipe pivot)
         $observersPresent = array_key_exists('observers', $data);
         $observers = $observersPresent ? ($data['observers'] ?? []) : null;
         unset($data['observers']);
 
-        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete']);
+        unset($data['mode'], $data['cycle'], $data['every_n_days_time'], $data['month_time'], $data['default_time'], $data['month_days'], $data['dates'], $data['month_days_text'], $data['days_to_complete'], $data['week_days'], $data['single_per_branch']);
 
         // Creator (poster) is not changed through this update path
         unset($data['user_id']);
@@ -664,8 +675,17 @@ class EloquentTaskRepository implements TaskRepository
             $accessSettingService = app(\App\Services\AccessSettingService::class);
             $canComplete = $accessSettingService->userHasAccess($currentUser, 'complete_tasks');
 
+            $notificationActions = InternalNotification::where('user_id', $currentUser->id)
+                ->whereNull('read_at')
+                // "Completed" still sends notifications, but should not show fire indicator on cards.
+                ->where('type_code', '!=', 'task_completed')
+                ->whereIn('data->task_id', $tasks->pluck('id')->all())
+                ->latest()
+                ->get()
+                ->groupBy(fn ($notification) => (int) ($notification->data['task_id'] ?? 0));
+
             // Transform tasks to include HTML
-            $transformedTasks = $tasks->map(function ($task) use ($showCompleted, $canComplete, $currentUser, $isAdmin) {
+            $transformedTasks = $tasks->map(function ($task) use ($showCompleted, $canComplete, $currentUser, $isAdmin, $notificationActions) {
                 $canChangeStatus =
                     $currentUser->hasRole('Super-Admin') ||
                     $currentUser->hasRole('Администратор') ||
@@ -681,8 +701,18 @@ class EloquentTaskRepository implements TaskRepository
                     }
                 }
 
+                $recentActions = $notificationActions->get($task->id, collect())->take(5)->values();
+                $task->setAttribute('unread_actions_count', $recentActions->count());
+                $task->setAttribute('recent_actions', $recentActions->map(fn ($notification) => [
+                    'id' => $notification->id,
+                    'title' => $notification->data['title'] ?? $notification->type_code,
+                    'ago' => $notification->created_at->diffForHumans(),
+                ])->all());
+
                 $data = [
                     'id' => $task->id,
+                    'task_number' => $task->task_number,
+                    'display_number' => $task->display_number,
                     'title' => $task->title,
                     'status' => $task->status,
                     'priority' => $task->priority,
@@ -762,13 +792,6 @@ class EloquentTaskRepository implements TaskRepository
                 ];
             }
 
-            // Check if task is part of a schedule
-            if ($task->schedule()->exists()) {
-                return [
-                    'success' => false,
-                    'message' => 'Нельзя изменить статус задачи, связанной с графиком',
-                ];
-            }
 
             // Check if all subtasks are completed when trying to complete the task
             if ($status === 'completed') {
@@ -985,7 +1008,27 @@ class EloquentTaskRepository implements TaskRepository
                 });
             }
 
+            if ($request->filled('subdivision_id')) {
+                $subdivisionId = (int) $request->input('subdivision_id');
+                $query->where(function ($q) use ($subdivisionId) {
+                    $q->where('responsible_subdivision_id', $subdivisionId)
+                        ->orWhereHas('responsible', fn ($rq) => $rq->where('subdivision_id', $subdivisionId))
+                        ->orWhereHas('responsibles', fn ($rq) => $rq->where('subdivision_id', $subdivisionId));
+                });
+            }
+
             $tasks = $query->latest()->get();
+
+            if ($request->filled('period')) {
+                $period = $request->input('period');
+                $tasks = $tasks->filter(function ($task) {
+                    return $this->cyclingTaskIsActiveToday($task);
+                });
+                if ($period === 'inactive_today') {
+                    $activeIds = $tasks->pluck('id')->all();
+                    $tasks = $query->latest()->get()->reject(fn ($task) => in_array($task->id, $activeIds, true));
+                }
+            }
 
             $tz = 'Asia/Omsk';
             foreach ($tasks as $task) {
@@ -1051,6 +1094,41 @@ class EloquentTaskRepository implements TaskRepository
         }
     }
 
+    private function cyclingTaskIsActiveToday(Task $task): bool
+    {
+        $schedule = $task->schedule;
+        if (! $schedule) {
+            return false;
+        }
+
+        $today = Carbon::today('Asia/Omsk');
+
+        return match ($schedule->mode) {
+            'every_n_days' => $schedule->cycle
+                ? $task->created_at->copy()->setTimezone('Asia/Omsk')->startOfDay()->diffInDays($today) % max(1, (int) $schedule->cycle) === 0
+                : true,
+            'on_month_days' => in_array($today->day, array_map('intval', (array) $schedule->month_days), true),
+            'on_specific_dates' => $schedule->scheduleDates
+                ->where('selected', true)
+                ->contains(fn ($row) => Carbon::parse($row->getRawOriginal('run_at'), 'UTC')->setTimezone('Asia/Omsk')->isSameDay($today)),
+            'from_1c_schedule' => $this->cycling1cTaskIsActiveToday($schedule, $today),
+            default => false,
+        };
+    }
+
+    private function cycling1cTaskIsActiveToday(\App\Models\Schedule $schedule, Carbon $today): bool
+    {
+        $weekDays = $schedule->week_days;
+        if (! empty($weekDays)) {
+            $weekDays = array_map('intval', (array) $weekDays);
+            if (! in_array((int) $today->dayOfWeek, $weekDays, true)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     /**
      * Delete a schedule and all its generated tasks
      */
@@ -1074,19 +1152,20 @@ class EloquentTaskRepository implements TaskRepository
                 ];
             }
 
-            // Count generated tasks before deletion
-            $generatedCount = $schedule->scheduledTasks()->count();
-
-            DB::transaction(function () use ($schedule) {
-                // Delete all tasks generated from this schedule
-                $schedule->scheduledTasks()->delete();
-                // Delete the schedule itself (cascade removes schedule_dates)
+            DB::transaction(function () use ($schedule, $task) {
+                // Delete the schedule (cascade removes schedule_dates).
+                // Generated tasks keep their schedule_id but no new ones will be created.
                 $schedule->delete();
+
+                // Soft-delete the template task so it disappears from all lists.
+                if ($task) {
+                    $task->delete();
+                }
             });
 
             return [
                 'success' => true,
-                'message' => 'Удалено '.$generatedCount.' сгенерированных задач; расписание удалено',
+                'message' => 'Циклическая задача удалена из списка; уже созданные задачи оставлены без изменений',
             ];
         } catch (Exception $e) {
             return [
@@ -1102,7 +1181,7 @@ class EloquentTaskRepository implements TaskRepository
         if (! empty($subtasks)) {
             $submittedIds = [];
 
-            foreach ($subtasks as $subtaskData) {
+            foreach ($subtasks as $index => $subtaskData) {
                 if (empty($subtaskData['title'])) {
                     continue;
                 }
@@ -1113,6 +1192,7 @@ class EloquentTaskRepository implements TaskRepository
                     if ($existingSubtask) {
                         $existingSubtask->update([
                             'title' => $subtaskData['title'],
+                            'sort_order' => $subtaskData['sort_order'] ?? ($index + 1),
                             'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
                         ]);
 
@@ -1121,6 +1201,7 @@ class EloquentTaskRepository implements TaskRepository
                 } else {
                     $newSubtask = $task->subtasks()->create([
                         'title' => $subtaskData['title'],
+                        'sort_order' => $subtaskData['sort_order'] ?? ($index + 1),
                         'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
                     ]);
 
@@ -1147,6 +1228,8 @@ class EloquentTaskRepository implements TaskRepository
                     'mode' => $normalized['mode'],
                     'cycle' => $normalized['cycle'],
                     'month_days' => $normalized['month_days'],
+                    'week_days' => $normalized['week_days'] ?: null,
+                    'single_per_branch' => $normalized['single_per_branch'] ?? false,
                     'time' => $normalized['time'],
                     'days_to_complete' => $normalized['days_to_complete'],
                 ]
@@ -1267,12 +1350,13 @@ class EloquentTaskRepository implements TaskRepository
                 }
                 $newTask->responsibles()->sync([$rid]);
 
-                foreach ($subtasks as $subtaskData) {
+                foreach ($subtasks as $index => $subtaskData) {
                     if (empty($subtaskData['title'])) {
                         continue;
                     }
                     $newTask->subtasks()->create([
                         'title' => $subtaskData['title'],
+                        'sort_order' => $subtaskData['sort_order'] ?? ($index + 1),
                         'requires_media_confirmation' => $subtaskData['requires_media_confirmation'] ?? false,
                     ]);
                 }

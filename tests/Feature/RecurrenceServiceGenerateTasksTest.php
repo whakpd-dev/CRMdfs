@@ -284,4 +284,92 @@ class RecurrenceServiceGenerateTasksTest extends TestCase
         $this->assertNotNull($child);
         $this->assertSame($atLermontovShift->id, (int) $child->responsible_id);
     }
+
+    /** @test */
+    public function from_1c_schedule_with_selected_responsible_ignores_position_string_mismatch(): void
+    {
+        $creator = $this->makeUser(400);
+        $manager = $this->makeUser(401, null, 'Управляющий'); // differs from template position label
+
+        $date = '2026-06-12'; // Friday
+        WorkSchedule::query()->create([
+            'user_id' => $manager->id,
+            'date' => $date,
+            'shift_type' => 'work',
+        ]);
+
+        $template = Task::query()->create([
+            'title' => 'Manager checklist',
+            'user_id' => $creator->id,
+            'responsible_id' => $manager->id,
+            'status' => 'created',
+            'priority' => 'low',
+            'is_template' => true,
+            'responsible_position' => 'Управляющий DFS',
+            'responsible_subdivision_id' => null,
+        ]);
+        $template->responsibles()->sync([$manager->id]);
+
+        $schedule = Schedule::query()->create([
+            'task_id' => $template->id,
+            'cycle' => 1,
+            'mode' => 'from_1c_schedule',
+            'time' => '09:00',
+            'timezone' => 'UTC',
+        ]);
+        $template->update(['schedule_id' => $schedule->id]);
+
+        $service = app(RecurrenceService::class);
+        Carbon::setTestNow(Carbon::parse("{$date} 10:00:00", 'UTC'));
+
+        $occurrences = $service->computeDueOccurrences($schedule);
+        $this->assertNotEmpty($occurrences, 'Expected occurrence when selected user is on 1C schedule');
+
+        $created = $service->generateTasksFor($schedule, $occurrences);
+        $this->assertSame(1, $created);
+
+        Carbon::setTestNow();
+    }
+
+    /** @test */
+    public function generated_task_gets_unique_task_number_when_template_has_one(): void
+    {
+        $creator = $this->makeUser(50);
+        $responsible = $this->makeUser(51);
+
+        $template = Task::query()->create([
+            'title' => 'Checklist template',
+            'user_id' => $creator->id,
+            'responsible_id' => $responsible->id,
+            'status' => 'created',
+            'priority' => 'low',
+            'is_template' => true,
+            'task_number' => 99999,
+        ]);
+        $template->responsibles()->sync([$responsible->id]);
+
+        $schedule = Schedule::query()->create([
+            'task_id' => $template->id,
+            'cycle' => 1,
+            'mode' => 'every_n_days',
+            'time' => '09:00',
+            'timezone' => 'UTC',
+        ]);
+        $template->update(['schedule_id' => $schedule->id]);
+
+        $service = app(RecurrenceService::class);
+        $created = $service->generateTasksFor($schedule, [
+            Carbon::parse('2026-05-01 09:00:00', 'UTC'),
+        ]);
+
+        $this->assertSame(1, $created);
+
+        $child = Task::query()->where('schedule_id', $schedule->id)
+            ->where('is_template', false)
+            ->first();
+
+        $this->assertNotNull($child);
+        $this->assertNotSame(99999, $child->task_number);
+        $this->assertNotNull($child->task_number);
+    }
 }

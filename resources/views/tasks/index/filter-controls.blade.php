@@ -8,100 +8,121 @@
         <i data-feather="chevron-down" class="icon-sm ml-1" id="filter-toggle-icon"></i>
     </button>
 
-    <form id="filter-form" class="row mb-3" id="filter-form-content">
+    <form id="filter-form" class="mb-3">
 
-        <div class="col-6 col-md-2 mb-3 mb-md-0">
-            <div class="form-group mb-0">
-                <select class="form-control s2" id="department_id" name="department_id">
-                    <option value="">Доски задач</option>
-                    @foreach ($departments as $department)
-                        <option value="{{ $department->id }}">{{ $department->name }}</option>
-                    @endforeach
-                </select>
+        <div class="row align-items-center mb-md-3">
+            <div class="col-6 col-md-6 col-lg mb-3 mb-lg-0">
+                <div class="form-group mb-0">
+                    <select class="form-control s2" id="department_id" name="department_id">
+                        <option value="">Доски задач</option>
+                        @foreach ($departments as $department)
+                            <option value="{{ $department->id }}">{{ $department->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div class="col-6 col-md-6 col-lg mb-3 mb-lg-0">
+                <div class="form-group mb-0">
+                    <select class="form-control s2" id="responsible_id" name="responsible_id">
+                        <option value="">Ответственный</option>
+                        @foreach ($users as $user)
+                            <option value="{{ $user->id }}">
+                                @php
+                                    $roleNames = $user->position;
+                                    $displayName = $user->name . ' ' . $user->surname . ' ';
+                                    $displayName .= $roleNames ? $roleNames : '';
+                                @endphp
+                                {{ $displayName }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-6 col-lg mb-3 mb-lg-0">
+                <div class="form-group mb-0">
+                    <select class="form-control s2" id="user_id" name="user_id">
+                        <option value="">Постановщик</option>
+                        @foreach ($users as $user)
+                            <option value="{{ $user->id }}">
+                                @php
+                                    $roleNames = $user->position;
+                                    $displayName = $user->name . ' ' . $user->surname . ' ';
+                                    $displayName .= $roleNames ? $roleNames : '';
+                                @endphp
+                                {{ $displayName }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+
+            <div class="col-6 col-md-6 col-lg mb-3 mb-lg-0">
+                <div class="form-group mb-0">
+                    <select class="form-control s2" id="observer_id" name="observer_id">
+                        <option value="">Наблюдатель</option>
+                        @foreach ($users as $user)
+                            <option value="{{ $user->id }}">
+                                @php
+                                    $roleNames = $user->position;
+                                    $displayName = $user->name . ' ' . $user->surname . ' ';
+                                    $displayName .= $roleNames ? $roleNames : '';
+                                @endphp
+                                {{ $displayName }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
+            <div class="col-6 col-md-6 col-lg-auto mb-3 mb-lg-0 pl-lg-3 d-flex align-items-center">
+
+                <div class="custom-control custom-checkbox  ">
+                    <input type="checkbox" class="custom-control-input" id="show_completed" name="show_completed">
+                    <label class="custom-control-label" for="show_completed">Архив</label>
+                </div>
             </div>
         </div>
-        <div class="col-6 col-md-2 mb-3 mb-md-0">
-            <div class="form-group mb-0">
-                <select class="form-control s2" id="responsible_id" name="responsible_id">
-                    <option value="">Ответственный</option>
-                    @foreach ($users as $user)
-                        <option value="{{ $user->id }}">
-                            @php
-                                $roleNames = $user->position;
-                                $displayName = $user->name . ' ' . $user->surname . ' ';
-                                $displayName .= $roleNames ? $roleNames : '';
-                            @endphp
-                            {{ $displayName }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
 
-        <div class="col-6 col-md-2 mb-3 mb-md-0">
-            <div class="form-group mb-0">
-                <select class="form-control s2" id="user_id" name="user_id">
-                    <option value="">Постановщик</option>
-                    @foreach ($users as $user)
-                        <option value="{{ $user->id }}">
-                            @php
-                                $roleNames = $user->position;
-                                $displayName = $user->name . ' ' . $user->surname . ' ';
-                                $displayName .= $roleNames ? $roleNames : '';
-                            @endphp
-                            {{ $displayName }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-
-        <div class="col-6 col-md-2 mb-3 mb-md-0">
-            <div class="form-group mb-0">
-                <select class="form-control s2" id="observer_id" name="observer_id">
-                    <option value="">Наблюдатель</option>
-                    @foreach ($users as $user)
-                        <option value="{{ $user->id }}">
-                            @php
-                                $roleNames = $user->position;
-                                $displayName = $user->name . ' ' . $user->surname . ' ';
-                                $displayName .= $roleNames ? $roleNames : '';
-                            @endphp
-                            {{ $displayName }}
-                        </option>
-                    @endforeach
-                </select>
-            </div>
-        </div>
-        <div class="col-6 col-md-2 mb-3 mb-md-0 d-flex align-items-center">
-
-            <div class="custom-control custom-checkbox  ">
-                <input type="checkbox" class="custom-control-input" id="show_completed" name="show_completed">
-                <label class="custom-control-label" for="show_completed">Архив</label>
+        <div class="task-filter-search card border-0 bg-light mb-3">
+            <div class="card-body py-3 px-3 px-md-4">
+                <div class="small text-muted text-uppercase font-weight-semibold mb-2">Поиск</div>
+                <div class="row">
+                    <div class="col-12 col-md-6 mb-2 mb-md-0">
+                        <label for="task_number_search" class="small text-muted mb-1 d-block">Номер задачи</label>
+                        <input type="text" class="form-control" id="task_number_search" name="task_number"
+                            placeholder="Например, 13294" autocomplete="off">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label for="task_title_search" class="small text-muted mb-1 d-block">Название задачи</label>
+                        <input type="text" class="form-control" id="task_title_search" name="title"
+                            placeholder="Введите фрагмент названия…" autocomplete="off">
+                    </div>
+                </div>
             </div>
         </div>
 
         <!-- Sorting controls -->
-        <div class="col-12 col-md-6 my-3 mb-md-0">
-            <div class="d-flex align-items-center gap-3">
-                <span class="text-muted small">Сортировка:</span>
-                <button type="button" class="btn btn-link p-0 sort-btn" id="sort-completion-date"
-                    data-sort="completion_date" data-state="off">
-                    <i data-feather="calendar" class="icon-sm mr-1"></i>
-                    <span>Плановая дата завершения</span>
-                    <i class="sort-icon ml-1" data-feather="minus" style="display: none;"></i>
-                </button>
-                <button type="button" class="btn btn-link p-0 sort-btn" id="sort-priority" data-sort="priority"
-                    data-state="off">
-                    <i data-feather="flag" class="icon-sm mr-1"></i>
-                    <span>Приоритет</span>
-                    <i class="sort-icon ml-1" data-feather="minus" style="display: none;"></i>
-                </button>
+        <div class="row mb-2">
+            <div class="col-12 col-md-auto mb-3 mb-md-0 mr-md-auto">
+                <div class="d-flex align-items-center flex-wrap gap-3">
+                    <span class="text-muted small">Сортировка:</span>
+                    <button type="button" class="btn btn-link p-0 sort-btn" id="sort-completion-date"
+                        data-sort="completion_date" data-state="off">
+                        <i data-feather="calendar" class="icon-sm mr-1"></i>
+                        <span>Плановая дата завершения</span>
+                        <i class="sort-icon ml-1" data-feather="minus" style="display: none;"></i>
+                    </button>
+                    <button type="button" class="btn btn-link p-0 sort-btn" id="sort-priority" data-sort="priority"
+                        data-state="off">
+                        <i data-feather="flag" class="icon-sm mr-1"></i>
+                        <span>Приоритет</span>
+                        <i class="sort-icon ml-1" data-feather="minus" style="display: none;"></i>
+                    </button>
+                </div>
             </div>
-        </div>
 
-        <!-- Date range filter row - only visible in completed mode -->
-        <div class="col-12" id="date-range-filter-row" style="display: none;">
+            <!-- Date range filter row - only visible in completed mode -->
+            <div class="col-12" id="date-range-filter-row" style="display: none;">
             <div class="row">
                 <div class="col-md-4 mb-3 mb-md-0">
                     <div class="form-group mb-0">
@@ -140,6 +161,7 @@
                         Очистить даты
                     </button>
                 </div>
+            </div>
             </div>
         </div>
     </form>
@@ -430,11 +452,20 @@
          * @param {function} callback - Optional callback to execute after users are loaded
          */
         function updateUserSelects(departmentId, callback) {
+            const preserved = {
+                responsible: captureSelectedOption('#responsible_id'),
+                user: captureSelectedOption('#user_id'),
+                observer: captureSelectedOption('#observer_id')
+            };
+
             // If no department selected – restore original options
             if (!departmentId) {
                 $('#responsible_id').html(initialResponsibleOptions);
                 $('#user_id').html(initialUserOptions);
                 $('#observer_id').html(initialObserverOptions);
+                restorePreservedSelection('#responsible_id', preserved.responsible);
+                restorePreservedSelection('#user_id', preserved.user);
+                restorePreservedSelection('#observer_id', preserved.observer);
                 $('#responsible_id, #user_id, #observer_id').prop('disabled', false).trigger('change.select2');
                 if (typeof callback === 'function') {
                     callback();
@@ -476,6 +507,9 @@
                     }
 
                     // Re-enable and refresh Select2
+                    restorePreservedSelection('#responsible_id', preserved.responsible);
+                    restorePreservedSelection('#user_id', preserved.user);
+                    restorePreservedSelection('#observer_id', preserved.observer);
                     $('#responsible_id, #user_id, #observer_id').prop('disabled', false).trigger(
                         'change.select2');
 
@@ -492,6 +526,32 @@
                     }
                 }
             });
+        }
+
+        function captureSelectedOption(selector) {
+            const $select = $(selector);
+            const value = $select.val();
+            if (!value) {
+                return null;
+            }
+
+            return {
+                value: String(value),
+                text: $select.find('option:selected').text()
+            };
+        }
+
+        function restorePreservedSelection(selector, selected) {
+            if (!selected || !selected.value) {
+                return;
+            }
+
+            const $select = $(selector);
+            const escapedValue = selected.value.replace(/"/g, '\\"');
+            if (!$select.find('option[value="' + escapedValue + '"]').length) {
+                $select.append('<option value="' + selected.value + '">' + selected.text + '</option>');
+            }
+            $select.val(selected.value);
         }
     </script>
 @endpush
@@ -538,6 +598,11 @@
         .d-flex.gap-3>*:last-child {
             margin-right: 0;
         }
+
+        .task-filter-search {
+            border-radius: 0.35rem;
+            box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+        }
     </style>
 @endpush
 
@@ -574,6 +639,8 @@ $(function() {
         if ($('#responsible_id').val()) count++;
         if ($('#user_id').val()) count++;
         if ($('#observer_id').val()) count++;
+        if ($('#task_number_search').val()) count++;
+        if ($('#task_title_search').val()) count++;
         if ($('#show_completed').is(':checked')) count++;
         if (count > 0) {
             $badge.text(count).removeClass('d-none');
@@ -583,6 +650,7 @@ $(function() {
     }
 
     $('#department_id, #responsible_id, #user_id, #observer_id').on('change', updateActiveFiltersCount);
+    $('#task_number_search, #task_title_search').on('input', updateActiveFiltersCount);
     $('#show_completed').on('change', updateActiveFiltersCount);
     setTimeout(updateActiveFiltersCount, 500);
 

@@ -33,6 +33,7 @@ return [
 
     'telegram' => [
         'bot_token' => env('TELEGRAM_BOT_TOKEN', '8669898824:AAGn6YVHWf7_aWiDrVEDF0jaE1t0o9jVzoQ'),
+        'bot_username' => env('TELEGRAM_BOT_USERNAME', 'TaskerMainBot'),
     ],
 
     '1c' => [

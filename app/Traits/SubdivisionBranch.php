@@ -77,7 +77,7 @@ trait SubdivisionBranch
         return $this->collectSubdivisionUserIds($branch);
     }
 
-    private function collectSubdivisionUserIds(Subdivision $node): array
+    protected function collectSubdivisionUserIds(Subdivision $node): array
     {
         $ids = $node->users()->pluck('id')->all();
 

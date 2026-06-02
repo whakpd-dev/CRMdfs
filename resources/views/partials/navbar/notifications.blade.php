@@ -16,7 +16,7 @@
             <p class="text-muted small px-3 mb-2" id="notif-empty">Нет уведомлений</p>
         </div>
         <div class="dropdown-footer d-flex align-items-center justify-content-center">
-            <a href="{{ route('notifications.index') }}">Посмотреть все</a>
+            <a href="{{ route('index') }}">Посмотреть на главной</a>
         </div>
     </div>
 </li>

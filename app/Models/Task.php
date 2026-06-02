@@ -28,6 +28,7 @@ class Task extends Model implements HasMedia
     ];
 
     protected $fillable = [
+        'task_number',
         'title',
         'user_id',
         'responsible_id',
@@ -60,6 +61,7 @@ class Task extends Model implements HasMedia
     ];
 
     protected $casts = [
+        'task_number' => 'integer',
         'completion_date' => 'datetime',
         'scheduled_for' => 'datetime',
         'completed_at' => 'datetime',
@@ -74,6 +76,20 @@ class Task extends Model implements HasMedia
         'is_template' => 'boolean',
         'closed_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Task $task) {
+            if (! $task->task_number) {
+                $task->task_number = ((int) static::withTrashed()->max('task_number')) + 1;
+            }
+        });
+    }
+
+    public function getDisplayNumberAttribute(): string
+    {
+        return '№'.($this->task_number ?: $this->id);
+    }
 
     public function user()
     {
@@ -110,7 +126,7 @@ class Task extends Model implements HasMedia
 
     public function subtasks()
     {
-        return $this->hasMany(Subtask::class, 'task_id');
+        return $this->hasMany(Subtask::class, 'task_id')->orderBy('sort_order')->orderBy('id');
     }
 
     public function departments()

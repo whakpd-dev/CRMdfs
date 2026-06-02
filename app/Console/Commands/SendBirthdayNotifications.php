@@ -3,35 +3,28 @@
 namespace App\Console\Commands;
 
 use App\Jobs\SendTelegramNotification;
-use App\Models\Subdivision;
 use App\Models\User;
-use App\Services\NotificationService;
-use App\Traits\SubdivisionBranch;
+use App\Services\BirthdayVisibilityService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 class SendBirthdayNotifications extends Command
 {
-    use SubdivisionBranch;
-
     protected $signature = 'notify:birthdays';
 
     protected $description = 'Notify all employees about birthdays today and upcoming in 1 day';
 
-    private const SUBDIVISION_PARENT_CHAIN = 'subdivision.parent.parent.parent.parent.parent.parent.parent.parent.parent.parent';
-
-    public function handle(NotificationService $service): void
+    public function handle(BirthdayVisibilityService $birthdayVisibility): void
     {
-        $this->notifyBirthdaysOn(Carbon::today(), 'сегодня', $service);
-        $this->notifyBirthdaysOn(Carbon::tomorrow(), 'завтра', $service);
+        $this->notifyBirthdaysOn(Carbon::today(), 'сегодня', $birthdayVisibility);
+        $this->notifyBirthdaysOn(Carbon::tomorrow(), 'завтра', $birthdayVisibility);
     }
 
-    private function notifyBirthdaysOn(Carbon $date, string $label, NotificationService $service): void
+    private function notifyBirthdaysOn(Carbon $date, string $label, BirthdayVisibilityService $birthdayVisibility): void
     {
         $birthdayUsers = User::whereNotNull('birth_date')
             ->whereMonth('birth_date', $date->month)
             ->whereDay('birth_date', $date->day)
-            ->with(self::SUBDIVISION_PARENT_CHAIN)
             ->get();
 
         if ($birthdayUsers->isEmpty()) {
@@ -40,9 +33,7 @@ class SendBirthdayNotifications extends Command
 
         $recipients = User::whereNotNull('telegram_id')
             ->where('telegram_id', '!=', '')
-            ->with(self::SUBDIVISION_PARENT_CHAIN)
-            ->get()
-            ->filter(fn ($u) => $service->userWantsNotification($u, 'birthday_notification'));
+            ->get();
 
         if ($recipients->isEmpty()) {
             return;
@@ -61,8 +52,6 @@ class SendBirthdayNotifications extends Command
                 $text = "🎂 <b>Завтра день рождения!</b>\n\n🎁 <b>{$fullName}</b>{$position} — исполняется {$age} {$ageWord}";
             }
 
-            $birthdayBranchId = $this->getBranchId($birthdayUser);
-
             foreach ($recipients as $recipient) {
                 if ($recipient->id === $birthdayUser->id && $label === 'завтра') {
                     continue;
@@ -75,7 +64,7 @@ class SendBirthdayNotifications extends Command
                     continue;
                 }
 
-                if (! $this->shouldReceiveBranchNotice($recipient, $birthdayBranchId)) {
+                if (! $birthdayVisibility->shouldNotifyAbout($recipient, $birthdayUser)) {
                     continue;
                 }
 

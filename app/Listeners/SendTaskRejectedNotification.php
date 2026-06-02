@@ -5,10 +5,11 @@ namespace App\Listeners;
 use App\Events\TaskRejected;
 use App\Jobs\SendTelegramNotification;
 use App\Services\NotificationService;
+use App\Services\TaskNotificationTextService;
 
 class SendTaskRejectedNotification
 {
-    public function __construct(private NotificationService $service) {}
+    public function __construct(private NotificationService $service, private TaskNotificationTextService $textService) {}
 
     public function handle(TaskRejected $event): void
     {
@@ -23,10 +24,7 @@ class SendTaskRejectedNotification
 
         $recipients = $this->service->filterUsers($users, 'task_rejected');
 
-        $rejectedBy = auth()->user();
-        $rejectedByName = $rejectedBy ? "{$rejectedBy->name} {$rejectedBy->surname}" : 'Руководитель';
-
-        $text = "❌ Задача отклонена: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nОтклонил: {$rejectedByName}";
+        $text = $this->textService->rejected($task, auth()->user());
 
         \inotify($recipients, 'task_rejected', [
             'task_id' => $task->id,

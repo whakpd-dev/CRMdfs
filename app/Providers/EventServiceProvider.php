@@ -45,7 +45,10 @@ class EventServiceProvider extends ServiceProvider
     {
         // Register TaskCreated event with delayed listener to avoid race condition
         Event::listen(\App\Events\TaskCreated::class, function ($event) {
-            $listener = new \App\Listeners\SendTaskCreatedNotification(app(\App\Services\NotificationService::class));
+            $listener = new \App\Listeners\SendTaskCreatedNotification(
+                app(\App\Services\NotificationService::class),
+                app(\App\Services\TaskNotificationTextService::class)
+            );
             dispatch(function () use ($listener, $event) {
                 $listener->handle($event);
             })->delay(now()->addMilliseconds(300));

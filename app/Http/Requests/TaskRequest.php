@@ -102,7 +102,7 @@ class TaskRequest extends FormRequest
     {
         $mode = $this->input('mode');
         $hasPosition = $this->filled('responsible_position');
-        $responsibleIdsRule = ($mode === 'from_1c_schedule' && $hasPosition)
+        $responsibleIdsRule = (in_array($mode, ['from_1c_schedule', 'on_month_days']) && $hasPosition)
             ? 'nullable|array'
             : 'required|array|min:1';
 
@@ -135,6 +135,7 @@ class TaskRequest extends FormRequest
             'subtasks' => 'nullable|array',
             'subtasks.*.id' => 'nullable|integer|exists:subtasks,id',
             'subtasks.*.title' => 'required|string|min:1',
+            'subtasks.*.sort_order' => 'nullable|integer|min:0',
             'subtasks.*.requires_media_confirmation' => 'nullable|boolean',
             // Scheduling fields
             'task_mode' => 'nullable|in:single,multiple',
@@ -151,6 +152,9 @@ class TaskRequest extends FormRequest
             'dates.*.time' => 'nullable|date_format:H:i',
             'dates.*.selected' => 'nullable|boolean',
             'days_to_complete' => 'nullable|integer|min:0|max:365',
+            'week_days' => 'nullable|array',
+            'week_days.*' => 'integer|min:0|max:6',
+            'single_per_branch' => 'nullable|boolean',
             'user_id' => 'nullable|exists:users,id',
             'task_labels' => 'nullable|array',
             'task_labels.*' => 'nullable|integer|exists:task_labels,id',
@@ -245,7 +249,7 @@ class TaskRequest extends FormRequest
                 (array) $this->input('responsible_ids', [])
             )));
             $mode = $this->input('mode');
-            $skipResponsibleBoardCheck = $mode === 'from_1c_schedule' && $this->filled('responsible_position');
+            $skipResponsibleBoardCheck = in_array($mode, ['from_1c_schedule', 'on_month_days']) && $this->filled('responsible_position');
 
             if (! $skipResponsibleBoardCheck && $departmentIds !== [] && $responsibleIds !== []) {
                 foreach ($responsibleIds as $rid) {

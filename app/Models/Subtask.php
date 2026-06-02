@@ -10,6 +10,7 @@ class Subtask extends Model
     protected $fillable = [
         'title',
         'task_id',
+        'sort_order',
         'is_completed',
         'requires_media_confirmation',
     ];

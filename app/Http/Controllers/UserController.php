@@ -32,7 +32,14 @@ class UserController extends Controller
         }
 
         $subdivisions = $this->getVisibleSubdivisions();
-        return view('users.index', compact('departments', 'subdivisions', 'isAdmin'));
+        $positions = User::withTrashed()
+            ->whereNotNull('position')
+            ->where('position', '!=', '')
+            ->distinct()
+            ->orderBy('position')
+            ->pluck('position');
+
+        return view('users.index', compact('departments', 'subdivisions', 'positions', 'isAdmin'));
     }
 
     /**
@@ -279,6 +286,8 @@ class UserController extends Controller
         $middle_name = $request->get('middle_name', null);
         $department_id = $request->get('department_id', null);
         $subdivision_id = $request->get('subdivision_id', null);
+        $position = $request->get('position', null);
+        $show_fired = filter_var($request->get('show_fired', false), FILTER_VALIDATE_BOOLEAN);
         $page = $start / $length + 1;
         $per_page = $length;
 
@@ -331,7 +340,12 @@ class UserController extends Controller
             ->when($subdivision_id, function ($query) use ($subdivision_id) {
                 $query->where('subdivision_id', $subdivision_id);
             })
-            ->withTrashed()
+            ->when($position, function ($query) use ($position) {
+                $query->where('position', $position);
+            })
+            ->when($show_fired, function ($query) {
+                $query->withTrashed();
+            })
             ->when(Auth::check(), function ($query) {
                 $visibleUserIds = $this->getVisibleUserIds();
                 if ($visibleUserIds !== null) {

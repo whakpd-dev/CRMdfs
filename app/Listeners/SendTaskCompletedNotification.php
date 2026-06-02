@@ -5,10 +5,11 @@ namespace App\Listeners;
 use App\Events\TaskCompleted;
 use App\Jobs\SendTelegramNotification;
 use App\Services\NotificationService;
+use App\Services\TaskNotificationTextService;
 
 class SendTaskCompletedNotification
 {
-    public function __construct(private NotificationService $service) {}
+    public function __construct(private NotificationService $service, private TaskNotificationTextService $textService) {}
 
     public function handle(TaskCompleted $event): void
     {
@@ -22,9 +23,7 @@ class SendTaskCompletedNotification
 
         $recipients = $this->service->filterUsers($users, 'task_completed');
 
-        // Build plain text similar to Telegram message (without HTML)
-        // $plainText = "Выполнена задача: {$task->title}. Ответственный: {$task->responsible?->name}.";
-        $text = "✅ Выполнена задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id, 'completed' => true]) . "\"><b>{$task->title}</b></a>.\nОтветственный: {$task->responsible?->name} {$task->responsible?->surname} {$task->responsible?->position}.";
+        $text = $this->textService->completed($task);
 
         // Internal notification
         \inotify($recipients, 'task_completed', [

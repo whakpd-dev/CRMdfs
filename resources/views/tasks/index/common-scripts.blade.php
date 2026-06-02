@@ -1,15 +1,48 @@
 <script>
+    function isMobileTaskModalViewport() {
+        return window.matchMedia('(max-width: 768px)').matches;
+    }
+
+    function stabilizeTaskModalOnMobile() {
+        if (!isMobileTaskModalViewport()) {
+            return;
+        }
+
+        // Bootstrap recalculates modal position on resize — iOS keyboard triggers jitter.
+        $(window).off('resize.bs.modal');
+    }
+
+    // Prevent Bootstrap enforceFocus from fighting TinyMCE iframe focus on mobile.
+    $(document).on('focusin.taskModalMobile', function (e) {
+        if (!isMobileTaskModalViewport()) {
+            return;
+        }
+
+        if ($(e.target).closest('#taskShowModal, .tox-tinymce-aux, .tox-dialog, .moxman-window, .tam-assetmanager-root').length) {
+            e.stopImmediatePropagation();
+        }
+    });
+
     // Initialize modal event handlers
     $(document).ready(function() {
+        $('#taskShowModal').on('shown.bs.modal', stabilizeTaskModalOnMobile);
+
         // When the task modal is fully hidden, remove task_id from URL if exists
         $('#taskShowModal').on('hidden.bs.modal', function() {
             // Get current URL
             let url = new URL(window.location.href);
+            const returnTo = url.searchParams.get('return_to');
+            const hadTaskId = url.searchParams.has('task_id');
+
+            if (returnTo && hadTaskId) {
+                window.location.href = returnTo;
+                return;
+            }
 
             // Check if task_id parameter exists
-            if (url.searchParams.has('task_id')) {
-                // Remove task_id parameter
+            if (url.searchParams.has('task_id') || url.searchParams.has('return_to')) {
                 url.searchParams.delete('task_id');
+                url.searchParams.delete('return_to');
 
                 // Update browser history without reloading the page
                 window.history.pushState({}, '', url);
@@ -66,13 +99,14 @@
                 });
             }
 
-            // Clear task comment TinyMCE content
+            // Clear task comment editor
             if (typeof tinymce !== 'undefined') {
                 var taskCommentEditor = tinymce.get('task-comment-input');
                 if (taskCommentEditor) {
-                    taskCommentEditor.setContent('');
+                    taskCommentEditor.destroy();
                 }
             }
+            $('#task-comment-input').val('').show().css({ visibility: 'visible', minHeight: '' });
 
             // Reset modal content to loading state
             $('#task-comments-container').html('');
@@ -83,6 +117,69 @@
     // Abort previous task modal request to avoid stale data overwriting current task
     var taskModalRequest = null;
     var taskModalRequestedId = null;
+
+    function isDashboardPage() {
+        const path = window.location.pathname.replace(/\/+$/, '') || '/';
+
+        return path === '' || path === '/';
+    }
+
+    function openTaskModalFromPage(taskId) {
+        if (!taskId || typeof openAndPopulateTaskModal !== 'function') {
+            return false;
+        }
+
+        const url = new URL(window.location.href);
+        url.searchParams.set('task_id', taskId);
+        url.searchParams.delete('return_to');
+        window.history.pushState({}, '', url);
+        openAndPopulateTaskModal(taskId);
+
+        return true;
+    }
+
+    function extractTaskIdFromUrl(url) {
+        if (!url) {
+            return null;
+        }
+
+        const match = String(url).match(/(?:[?&]task_id=|\/tasks\/)(\d+)/);
+
+        return match ? match[1] : null;
+    }
+
+    function clearTaskModalUrlParams() {
+        const url = new URL(window.location.href);
+        let changed = false;
+
+        if (url.searchParams.has('task_id')) {
+            url.searchParams.delete('task_id');
+            changed = true;
+        }
+
+        if (url.searchParams.has('return_to')) {
+            url.searchParams.delete('return_to');
+            changed = true;
+        }
+
+        if (changed) {
+            window.history.replaceState({}, '', url);
+        }
+    }
+
+    function refreshTasksAfterStatusChange() {
+        clearTaskModalUrlParams();
+
+        if ($('#taskShowModal').hasClass('show')) {
+            $('#taskShowModal').modal('hide');
+        }
+
+        if (typeof window.debouncedLoadTasks === 'function') {
+            window.debouncedLoadTasks();
+        } else {
+            location.reload();
+        }
+    }
 
     // Global function to open and populate task modal
     function openAndPopulateTaskModal(taskId) {
@@ -100,8 +197,9 @@
             });
             var taskCommentEditor = tinymce.get('task-comment-input');
             if (taskCommentEditor) {
-                taskCommentEditor.setContent('');
+                taskCommentEditor.destroy();
             }
+            $('#task-comment-input').val('').show().css({ visibility: 'visible', minHeight: '' });
         }
 
         // Clear previous content so old text/observers/description never show through
@@ -154,8 +252,11 @@
                 $('.task-loading').addClass('d-none');
                 $('.task-modal-content').removeClass('d-none');
 
+                const taskTitlePrefix = response.display_number ? response.display_number + ' ' : '';
+                const taskShareUrl = response.share_url || (window.location.origin + '{{ route('tasks.show', '') }}/' + response.id);
+
                 // Update modal content with task details
-                $('#task-title').text(response.title).data('task-id', response.id)
+                $('#task-title').text(taskTitlePrefix + response.title).data('task-id', response.id)
                     .attr('data-needs-review', response.needs_review)
                     .attr('data-is-admin', response.is_admin ? 'true' : 'false')
                     .attr('data-user-id', response.user_id)
@@ -171,6 +272,7 @@
                 // Show copy button and set its URL
                 const copyUrl = "{{ route('tasks.create') }}?copy_from=" + response.id;
                 $('#task-copy-btn').attr('href', copyUrl).removeClass('d-none');
+                $('#task-share-link').val(taskShareUrl);
 
                 // Show or hide change responsible button based on can_delegate flag
                 if (response.can_delegate) {
@@ -459,6 +561,14 @@
                 if (typeof loadTaskComments === 'function') {
                     loadTaskComments(response.id);
                 }
+
+                if (typeof window.initTaskCommentEditor === 'function') {
+                    window.initTaskCommentEditor();
+                }
+
+                // Hide unread action marker immediately after opening the task.
+                $(`.task-card[data-id="${response.id}"] .task-action-indicator`).remove();
+                $(`.completed-task-row[data-id="${response.id}"] .task-action-indicator`).remove();
             },
             error: function(xhr, status) {
                 if (status === 'abort') {
@@ -471,6 +581,9 @@
                 $('.task-loading').addClass('d-none');
                 $('.task-modal-content').removeClass('d-none');
                 $('#task-modal-error').removeClass('d-none').text('Не удалось загрузить данные задачи.');
+                if (typeof window.initTaskCommentEditor === 'function') {
+                    window.initTaskCommentEditor();
+                }
             }
         });
     }
@@ -953,4 +1066,28 @@
     function updateTaskStatusWithCompletion(taskId, status, completionStatus, successCallback, errorCallback) {
         updateTaskStatus(taskId, status, successCallback, errorCallback, completionStatus);
     }
+
+    $(document).on('click', '#task-share-copy-btn', function() {
+        const value = $('#task-share-link').val();
+        if (!value) return;
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(value);
+        } else {
+            const input = document.getElementById('task-share-link');
+            input.select();
+            document.execCommand('copy');
+        }
+
+        if (window.Swal) {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Ссылка скопирована',
+                showConfirmButton: false,
+                timer: 1500
+            });
+        }
+    });
 </script>

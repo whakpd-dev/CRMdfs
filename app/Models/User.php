@@ -207,6 +207,14 @@ class User extends Authenticatable implements HasMedia
         return $this->hasMany(UserNotificationSetting::class);
     }
 
+    /**
+     * Top-level org branches whose birthdays the user wants to see / be notified about.
+     */
+    public function birthdayBranches(): BelongsToMany
+    {
+        return $this->belongsToMany(Subdivision::class, 'user_birthday_branches');
+    }
+
     public function accessSettings(): HasMany
     {
         return $this->hasMany(AccessSetting::class);

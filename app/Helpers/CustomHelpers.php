@@ -8,7 +8,15 @@ if (!function_exists('customAsset')) {
      */
     function customAsset($path)
     {
-        $url = env('APP_URL') . '/' . ltrim($path, '/');
+        $path = ltrim($path, '/');
+
+        if (! app()->runningInConsole() && request()) {
+            $base = rtrim(request()->getSchemeAndHttpHost(), '/');
+        } else {
+            $base = rtrim((string) config('app.url', ''), '/');
+        }
+
+        $url = ($base !== '' ? $base.'/' : '/').$path;
 
         // Add version parameter for JS and CSS files to help with cache busting
         $extension = pathinfo($path, PATHINFO_EXTENSION);

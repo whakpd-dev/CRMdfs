@@ -5,10 +5,11 @@ namespace App\Listeners;
 use App\Events\TaskCreated;
 use App\Jobs\SendTelegramNotification;
 use App\Services\NotificationService;
+use App\Services\TaskNotificationTextService;
 
 class SendTaskCreatedNotification
 {
-    public function __construct(private NotificationService $service) {}
+    public function __construct(private NotificationService $service, private TaskNotificationTextService $textService) {}
 
     public function handle(TaskCreated $event): void
     {
@@ -23,11 +24,7 @@ class SendTaskCreatedNotification
         $users = collect([$task->responsible])->merge($task->responsibles)->merge($task->observers)->unique('id')->filter();
         $recipients = $this->service->filterUsers($users, 'task_created');
 
-        $priorityText = \App\Models\Task::PRIORITIES[$task->priority] ?? $task->priority;
-        // Build plain text for internal notification (similar to Telegram but without HTML)
-        $deadline = $task->completion_date?->format('d.m H:i') ?? '—';
-        // $plainText = "Создана новая задача: {$task->title}. Приоритет: {$priorityText}. Дедлайн: {$deadline}";
-        $text = "🆕 Создана новая задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nПриоритет: {$priorityText}.\nДедлайн: {$task->completion_date?->format('d.m H:i')}";
+        $text = $this->textService->created($task);
 
         // Internal notification
         \inotify($recipients, 'task_created', [

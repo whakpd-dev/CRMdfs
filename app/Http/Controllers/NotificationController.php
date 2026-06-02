@@ -95,6 +95,47 @@ class NotificationController extends Controller
     }
 
     /**
+     * Paginated notifications for the dashboard widget.
+     */
+    public function dashboard(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $page = max(1, (int) $request->get('page', 1));
+        $perPage = min(20, max(5, (int) $request->get('per_page', 8)));
+
+        $query = InternalNotification::where('user_id', $user->id);
+        $total = $query->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+
+        if ($page > $lastPage) {
+            $page = $lastPage;
+        }
+
+        $items = (clone $query)
+            ->latest()
+            ->forPage($page, $perPage)
+            ->get()
+            ->map(fn (InternalNotification $notification) => [
+                'id' => $notification->id,
+                'title' => $notification->data['title'] ?? $notification->type_code,
+                'task_id' => $notification->data['task_id'] ?? null,
+                'task_url' => isset($notification->data['task_id'])
+                    ? route('index', ['task_id' => $notification->data['task_id']])
+                    : null,
+                'read_at' => $notification->read_at?->toDateTimeString(),
+                'ago' => $notification->created_at->diffForHumans(),
+            ]);
+
+        return response()->json([
+            'items' => $items,
+            'page' => $page,
+            'per_page' => $perPage,
+            'total' => $total,
+            'last_page' => $lastPage,
+        ]);
+    }
+
+    /**
      * Mark a single notification as read.
      */
     public function markRead(InternalNotification $notification, Request $request): JsonResponse

@@ -99,12 +99,6 @@
                 ])
             @endrole
 
-            @include('partials.sidebar.navItem', [
-                'name' => 'Уведомления',
-                'routeName' => 'notifications.index',
-                'icon' => 'inbox',
-            ])
-
             @role('Super-Admin|Администратор')
                 @include('partials.sidebar.navItem', [
                     'name' => 'Настройки доступов',

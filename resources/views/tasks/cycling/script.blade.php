@@ -117,12 +117,12 @@
         });
 
         // Initialize filter selects
-        $('#cycling-filter-responsible, #cycling-filter-creator, #cycling-filter-priority, #cycling-filter-mode').select2({
+        $('#cycling-filter-responsible, #cycling-filter-creator, #cycling-filter-priority, #cycling-filter-mode, #cycling-filter-period, #cycling-filter-subdivision').select2({
             allowClear: true,
             width: '100%'
         });
 
-        $('#cycling-filter-responsible, #cycling-filter-creator, #cycling-filter-priority, #cycling-filter-mode').on('change', function() {
+        $('#cycling-filter-responsible, #cycling-filter-creator, #cycling-filter-priority, #cycling-filter-mode, #cycling-filter-period, #cycling-filter-subdivision').on('change', function() {
             dataTable.ajax.reload();
         });
 
@@ -131,6 +131,8 @@
             $('#cycling-filter-creator').val('').trigger('change');
             $('#cycling-filter-priority').val('').trigger('change');
             $('#cycling-filter-mode').val('').trigger('change');
+            $('#cycling-filter-period').val('').trigger('change');
+            $('#cycling-filter-subdivision').val('').trigger('change');
         });
 
         const dataTable = $('#cyclingTasksTable').DataTable({
@@ -162,6 +164,8 @@
                     d.creator_id = $('#cycling-filter-creator').val() || '';
                     d.priority = $('#cycling-filter-priority').val() || '';
                     d.mode = $('#cycling-filter-mode').val() || '';
+                    d.period = $('#cycling-filter-period').val() || '';
+                    d.subdivision_id = $('#cycling-filter-subdivision').val() || '';
                 },
                 dataSrc: function(json) {
                     if (json.success && json.tasks) {

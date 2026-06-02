@@ -53,7 +53,20 @@
                     <i data-feather="check" class="icon icon-sm text-white"></i>
                 </div>
             </div>
-            <div>{{ $task->title }}</div>
+            <div>
+                <a href="{{ route('tasks.show', $task) }}" class="font-weight-bold">
+                    {{ $task->display_number }}
+                </a>
+                <span>{{ $task->title }}</span>
+                @if (($task->unread_actions_count ?? 0) > 0)
+                    <button type="button" class="task-action-indicator ml-2" onclick="event.stopPropagation();"
+                        data-toggle="popover" data-html="true" data-trigger="manual" data-placement="top"
+                        title="Новые действия"
+                        data-content="{!! e(collect($task->recent_actions ?? [])->map(fn($action) => '<div class=\"small mb-2\">'.strip_tags($action['title']).'<br><span class=\"text-muted\">'.$action['ago'].'</span></div>')->join('')) !!}">
+                        🔥 <span class="badge badge-danger">{{ $task->unread_actions_count }}</span>
+                    </button>
+                @endif
+            </div>
         </div>
     </td>
     <td>

@@ -2,25 +2,43 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\BirthdayVisibilityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class ProfileController extends Controller
 {
-    public function __construct()
-    {
+    public function __construct(
+        private readonly BirthdayVisibilityService $birthdayVisibility
+    ) {
         $this->middleware('auth');
     }
 
     public function edit()
     {
         $user = auth()->user();
-        $user->load('notificationSettings');
+        $user->load(['notificationSettings', 'birthdayBranches']);
 
         $notificationTypes = \App\Models\NotificationType::all();
+        $canConfigureBirthdayBranches = $this->birthdayVisibility->canConfigureBirthdayBranches($user);
+        $branchSelectionTree = $canConfigureBirthdayBranches
+            ? $this->birthdayVisibility->getBranchSelectionTree()
+            : collect();
+        $selectedBranchIds = $user->birthdayBranches->pluck('id')->all();
+        $allowedBranchIds = $canConfigureBirthdayBranches
+            ? $this->birthdayVisibility->getSelectableSubdivisionIds()
+            : [];
 
-        return view('profile.settings', compact('user', 'notificationTypes'));
+        return view('profile.settings', compact(
+            'user',
+            'notificationTypes',
+            'canConfigureBirthdayBranches',
+            'branchSelectionTree',
+            'selectedBranchIds',
+            'allowedBranchIds'
+        ));
     }
 
     public function update(Request $request)
@@ -35,7 +53,22 @@ class ProfileController extends Controller
             'avatar' => 'nullable|image|mimes:jpeg,png|max:5120',
             'current_password' => 'nullable|required_with:new_password',
             'new_password' => ['nullable', 'confirmed', Password::min(6)],
+            'birthday_branch_ids' => 'nullable|array',
+            'birthday_branch_ids.*' => [
+                'integer',
+                Rule::exists('subdivisions', 'id'),
+            ],
         ]);
+
+        $allowedBranchIds = $this->birthdayVisibility->getSelectableSubdivisionIds();
+        $branchIds = $this->birthdayVisibility->canConfigureBirthdayBranches($user)
+            ? collect($request->input('birthday_branch_ids', []))
+                ->map(fn ($id) => (int) $id)
+                ->filter(fn ($id) => in_array($id, $allowedBranchIds, true))
+                ->unique()
+                ->values()
+                ->all()
+            : [];
 
         $user->name = $request->input('name');
         $user->surname = $request->input('surname');
@@ -67,6 +100,8 @@ class ProfileController extends Controller
                 );
             }
         }
+
+        $user->birthdayBranches()->sync($branchIds);
 
         return back()->with('success', 'Настройки профиля обновлены');
     }

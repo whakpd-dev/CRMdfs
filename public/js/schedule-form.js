@@ -21,6 +21,7 @@
             var s = qs('#section-every'); if (s) s.style.display = '';
         } else if (mode === 'on_month_days') {
             var s2 = qs('#section-monthdays'); if (s2) s2.style.display = '';
+            var s2b = qs('#section-1c-schedule'); if (s2b) s2b.style.display = '';
         } else if (mode === 'on_specific_dates') {
             var s3 = qs('#section-dates'); if (s3) s3.style.display = '';
         } else if (mode === 'from_1c_schedule') {

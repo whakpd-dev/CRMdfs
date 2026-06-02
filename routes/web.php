@@ -181,6 +181,7 @@ Route::middleware(['auth'])
         Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
         Route::get('notifications/list', [NotificationController::class, 'list'])->name('notifications.list');
         Route::get('notifications/dropdown', [NotificationController::class, 'dropdown'])->name('notifications.dropdown');
+        Route::get('notifications/dashboard', [NotificationController::class, 'dashboard'])->name('notifications.dashboard');
         Route::post('notifications/{notification}/read', [NotificationController::class, 'markRead'])->name('notifications.read');
         Route::post('notifications/read-all', [NotificationController::class, 'markAllRead'])->name('notifications.read_all');
         Route::get('access/roles-list', [\App\Http\Controllers\AccessSettingsController::class, 'getRolesList'])->name('access.roles.list');

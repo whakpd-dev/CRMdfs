@@ -22,7 +22,7 @@
 </div> --}}
 
 <div class="row">
-    <div class="form-group mb-2 col-12 col-md-6">
+    <div class="form-group mb-2 col-12 col-md-4">
         <select name="department_id" id="department_filter" class="form-select">
             <option value="">Все доски задач</option>
             @foreach ($departments ?? [] as $department)
@@ -34,7 +34,7 @@
         </select>
     </div>
 
-    <div class="form-group mb-2 col-12 col-md-6">
+    <div class="form-group mb-2 col-12 col-md-4">
         <select name="subdivision_id" id="subdivision_filter" class="form-select">
             <option value="">Все подразделения</option>
             @foreach ($subdivisions ?? [] as $subdivision)
@@ -44,6 +44,25 @@
                 </option>
             @endforeach
         </select>
+    </div>
+
+    <div class="form-group mb-2 col-12 col-md-4">
+        <select name="position" id="position_filter" class="form-select">
+            <option value="">Все должности</option>
+            @foreach ($positions ?? [] as $position)
+                <option value="{{ $position }}" {{ request('position') === $position ? 'selected' : '' }}>
+                    {{ $position }}
+                </option>
+            @endforeach
+        </select>
+    </div>
+
+    <div class="form-group mb-2 col-12">
+        <div class="custom-control custom-checkbox">
+            <input type="checkbox" class="custom-control-input" id="show_fired_filter" name="show_fired"
+                {{ request()->boolean('show_fired') ? 'checked' : '' }}>
+            <label class="custom-control-label" for="show_fired_filter">Показывать уволенных</label>
+        </div>
     </div>
 </div>
 

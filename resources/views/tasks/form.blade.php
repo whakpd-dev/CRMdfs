@@ -16,6 +16,46 @@
             transform: translateY(-50%);
             color: #666c8a;
         }
+
+        .week-days-picker {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .week-day-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 0;
+            padding: 6px 10px;
+            border: 1px solid #d8dbe6;
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+            white-space: nowrap;
+            user-select: none;
+        }
+
+        .week-day-option:hover {
+            border-color: #727cf5;
+            background: #f8f9ff;
+        }
+
+        .week-day-option input[type="checkbox"] {
+            position: static;
+            margin: 0;
+            flex-shrink: 0;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+
+        .week-day-option span {
+            line-height: 1;
+            font-size: 13px;
+            font-weight: 500;
+        }
     </style>
 @endpush
 
@@ -484,7 +524,55 @@
                                                             ? $copySource->responsible_subdivision_id
                                                             : null),
                                                 );
+                                                $weekDaysDefault = old(
+                                                    'week_days',
+                                                    isset($task) && $task->schedule
+                                                        ? $task->schedule->week_days
+                                                        : (isset($copySource) && $copySource->schedule
+                                                            ? $copySource->schedule->week_days
+                                                            : []),
+                                                );
+                                                $weekDaysDefault = is_array($weekDaysDefault) ? $weekDaysDefault : [];
+                                                $singlePerBranchDefault = old(
+                                                    'single_per_branch',
+                                                    isset($task) && $task->schedule
+                                                        ? $task->schedule->single_per_branch
+                                                        : (isset($copySource) && $copySource->schedule
+                                                            ? $copySource->schedule->single_per_branch
+                                                            : false),
+                                                );
                                             @endphp
+
+                                            <div class="mt-2">
+                                                <label class="d-block">Дни недели (если не выбрано — каждый рабочий день)</label>
+                                                <div class="week-days-picker">
+                                                    @foreach ([1 => 'Пн', 2 => 'Вт', 3 => 'Ср', 4 => 'Чт', 5 => 'Пт', 6 => 'Сб', 0 => 'Вс'] as $dayNum => $dayName)
+                                                        <label class="week-day-option">
+                                                            <input type="checkbox" name="week_days[]" value="{{ $dayNum }}"
+                                                                {{ in_array($dayNum, array_map('intval', $weekDaysDefault), true) ? 'checked' : '' }}>
+                                                            <span>{{ $dayName }}</span>
+                                                        </label>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+
+                                            <div class="mt-2">
+                                                @include('form-inputs.input', [
+                                                    'inputName' => 'default_time',
+                                                    'attrName' => 'default_time',
+                                                    'attrValue' => old(
+                                                        'default_time',
+                                                        isset($task) && $task->schedule?->time
+                                                            ? $task->schedule->time
+                                                            : (isset($copySource) && $copySource->schedule?->time
+                                                                ? $copySource->schedule->time
+                                                                : '09:00'),
+                                                    ),
+                                                    'label' => 'Время создания задачи',
+                                                    'placeholder' => 'HH:MM',
+                                                ])
+                                            </div>
+
                                             <div id="responsible-subdivision-wrapper" class="mt-2">
                                                 <label for="responsible_subdivision_id" class="d-block">Подразделение (фильтр по графику 1С)</label>
                                                 <p class="text-muted small mb-1">Учитывается <strong>филиал смены в строке графика 1С</strong>, а не подразделение из карточки сотрудника в CRM.</p>
@@ -496,6 +584,15 @@
                                                             {{ $indent }}{{ $sub->name }}</option>
                                                     @endforeach
                                                 </select>
+                                            </div>
+
+                                            <div class="mt-2">
+                                                <label class="form-check mb-0">
+                                                    <input type="hidden" name="single_per_branch" value="0">
+                                                    <input type="checkbox" name="single_per_branch" value="1" class="form-check-input"
+                                                        {{ $singlePerBranchDefault ? 'checked' : '' }}>
+                                                    <span class="form-check-label">Одна задача на филиал (общая для всех в смене)</span>
+                                                </label>
                                             </div>
                                         </div>
                                     </div>
@@ -825,13 +922,13 @@
             function updateResponsibleRequired() {
                 var mode = $('#schedule_mode').val();
                 var pos = $('#responsible_position').val();
-                var optional = (mode === 'from_1c_schedule' && pos);
+                var optional = ((mode === 'from_1c_schedule' || mode === 'on_month_days') && pos);
                 $('#responsible_ids').prop('required', !optional);
             }
 
             function syncSchedule1cUi(mode) {
                 mode = mode || ($('#schedule_mode').length ? $('#schedule_mode').val() : '');
-                if (mode === 'from_1c_schedule') {
+                if (mode === 'from_1c_schedule' || mode === 'on_month_days') {
                     $('#assign_by_position').prop('checked', true);
                     $('#position-select-wrapper').show();
                 }

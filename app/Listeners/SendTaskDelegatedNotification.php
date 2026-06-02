@@ -3,10 +3,11 @@ namespace App\Listeners;
 use App\Events\TaskDelegated;
 use App\Jobs\SendTelegramNotification;
 use App\Services\NotificationService;
+use App\Services\TaskNotificationTextService;
 
 class SendTaskDelegatedNotification
 {
-    public function __construct(private NotificationService $service) {}
+    public function __construct(private NotificationService $service, private TaskNotificationTextService $textService) {}
 
     public function handle(TaskDelegated $event): void
     {
@@ -15,8 +16,8 @@ class SendTaskDelegatedNotification
         
         $recipients = $this->service->filterUsers([$newResponsible], 'task_delegated');
         
-        $deadline = $task->completion_date?->format('d.m H:i') ?? '—';
-        $text = "📋 Вам назначена задача: <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>{$task->title}</b></a>.\nДедлайн: {$deadline}";
+        $task->loadMissing(['user', 'responsible', 'responsibles']);
+        $text = $this->textService->delegated($task);
         
         \inotify($recipients, 'task_delegated', [
             'task_id' => $task->id,

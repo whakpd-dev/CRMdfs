@@ -11,7 +11,8 @@
 
     function saveKanbanFilters(filters) {
         const hasAny = filters.department_id || filters.responsible_id || filters.user_id || filters.observer_id ||
-            filters.showCompleted || filters.sort_field || filters.sort_direction;
+            filters.showCompleted || filters.sort_field || filters.sort_direction || filters.task_number ||
+            filters.title;
         if (hasAny) {
             localStorage.setItem('kanbanTaskFilters', JSON.stringify(filters));
         } else {
@@ -31,6 +32,19 @@
             timeout = setTimeout(later, wait);
         };
     }
+
+    window.initTaskAvatarTooltips = function() {
+        $('.user-avatar-container[data-toggle="tooltip"]').each(function() {
+            const $el = $(this);
+            $el.tooltip('dispose');
+            $el.tooltip({
+                container: 'body',
+                boundary: 'window',
+                trigger: 'hover',
+                delay: { show: 350, hide: 100 }
+            });
+        });
+    };
 
     // Global flag to prevent loadTasks during initialization
     let isInitializingFilters = true;
@@ -92,6 +106,9 @@
                 }
             }
 
+            $('#task_number_search').val(savedFilters.task_number || '');
+            $('#task_title_search').val(savedFilters.title || '');
+
             // Restore show completed checkbox (without triggering change)
             if (typeof savedFilters.showCompleted !== 'undefined') {
                 $('#show_completed').prop('checked', savedFilters.showCompleted);
@@ -141,8 +158,89 @@
         // Make debouncedLoadTasks globally accessible
         window.debouncedLoadTasks = debouncedLoadTasks;
 
+        function initTaskActionPopovers() {
+            const isTouchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+            const $indicators = $('.task-action-indicator');
+
+            // Dispose previous instances to prevent duplicate handlers and flicker.
+            $indicators.popover('dispose');
+
+            $indicators.popover({
+                container: 'body',
+                sanitize: false,
+                trigger: 'manual',
+                html: true,
+                placement: 'top'
+            });
+
+            $(document).off('.taskActionPopover');
+
+            if (isTouchDevice) {
+                $(document).on('click.taskActionPopover', '.task-action-indicator', function(e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const $this = $(this);
+                    $('.task-action-indicator').not($this).popover('hide');
+                    $this.popover('toggle');
+                });
+
+                $(document).on('click.taskActionPopover', function(e) {
+                    if (!$(e.target).closest('.task-action-indicator, .popover').length) {
+                        $('.task-action-indicator').popover('hide');
+                    }
+                });
+
+                return;
+            }
+
+            $(document).on('mouseenter.taskActionPopover focusin.taskActionPopover', '.task-action-indicator', function() {
+                const $this = $(this);
+                clearTimeout($this.data('popoverHideTimer'));
+                $('.task-action-indicator').not($this).popover('hide');
+                $this.popover('show');
+            });
+
+            $(document).on('mouseleave.taskActionPopover focusout.taskActionPopover', '.task-action-indicator', function() {
+                const $this = $(this);
+                const timer = setTimeout(function() {
+                    $this.popover('hide');
+                }, 140);
+                $this.data('popoverHideTimer', timer);
+            });
+
+            $(document).on('mouseenter.taskActionPopover', '.popover', function() {
+                const id = $(this).attr('id');
+                if (!id) return;
+                const trigger = $(`[aria-describedby="${id}"]`);
+                clearTimeout(trigger.data('popoverHideTimer'));
+            });
+
+            $(document).on('mouseleave.taskActionPopover', '.popover', function() {
+                const id = $(this).attr('id');
+                if (!id) return;
+                const trigger = $(`[aria-describedby="${id}"]`);
+                trigger.popover('hide');
+            });
+        }
+
+        window.addEventListener('tasker:new-notifications', function() {
+            if ($('.task-action-indicator[aria-describedby]').length > 0) {
+                return;
+            }
+            if (!isInitializingFilters) {
+                debouncedLoadTasks();
+            }
+        });
+
         // Save filters on any change (with debounced reload)
         $('#department_id, #responsible_id, #user_id, #observer_id, #show_completed').on('change', function() {
+            saveCurrentFilters();
+            if (!isInitializingFilters) {
+                debouncedLoadTasks();
+            }
+        });
+
+        $('#task_number_search, #task_title_search').on('input', function() {
             saveCurrentFilters();
             if (!isInitializingFilters) {
                 debouncedLoadTasks();
@@ -173,6 +271,8 @@
                 responsible_id: $('#responsible_id').val() || null,
                 user_id: $('#user_id').val() || null,
                 observer_id: $('#observer_id').val() || null,
+                task_number: $('#task_number_search').val() || null,
+                title: $('#task_title_search').val() || null,
                 showCompleted: $('#show_completed').is(':checked'),
                 sort_field: sortField,
                 sort_direction: sortDirection
@@ -243,7 +343,7 @@
                 chosenClass: 'task-card-chosen',
                 dragClass: 'task-card-drag',
                 fallbackClass: 'task-card-fallback',
-                filter: '.task-status-locked',
+                filter: '.task-status-locked, .user-avatar-container, .copy-task-btn, .task-number-link, .task-action-indicator, .status-circle-clickable',
                 preventOnFilter: false,
                 onMove: function(evt) {
                     const canChangeStatus = evt.dragged.getAttribute(
@@ -414,6 +514,8 @@
                 responsible_id: $('#responsible_id').val(),
                 user_id: $('#user_id').val(),
                 observer_id: $('#observer_id').val(),
+                task_number: $('#task_number_search').val(),
+                title: $('#task_title_search').val(),
                 showCompleted: showCompleted,
                 sort_by: sortBy,
                 sort_direction_new: sortDirection
@@ -466,7 +568,7 @@
                         } else {
                             // No completed tasks found
                             $('#completed-tasks-tbody').html(
-                                '<tr><td colspan="4" class="text-center py-3">Нет завершенных задач</td></tr>'
+                                '<tr><td colspan="9" class="text-center py-3">Нет завершенных задач</td></tr>'
                             );
                         }
                     } else {
@@ -530,7 +632,8 @@
                     feather.replace();
 
                     // Initialize tooltips for user avatars
-                    $('[data-toggle="tooltip"]').tooltip();
+                    window.initTaskAvatarTooltips();
+                    initTaskActionPopovers();
 
                     if (!showCompleted) {
                         requestAnimationFrame(function() {

@@ -12,8 +12,9 @@
             <div class="modal-body">
                 <p>Для привязки Telegram аккаунта к вашему профилю, перейдите в бот и следуйте инструкциям:</p>
                 <div class="text-center mt-3">
-                    <a href="https://t.me/TaskerMainBot" target="_blank" class="btn btn-primary">
-                        <i data-feather="send" class="mr-2"></i>Перейти в бот @TaskerMainBot
+                    @php($telegramBotUsername = ltrim((string) config('services.telegram.bot_username'), '@'))
+                    <a href="https://t.me/{{ $telegramBotUsername }}" target="_blank" class="btn btn-primary">
+                        <i data-feather="send" class="mr-2"></i>Перейти в бот @{{ $telegramBotUsername }}
                     </a>
                 </div>
                 <div class="mt-4" id="tokenContainer">

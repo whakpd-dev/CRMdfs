@@ -29,6 +29,8 @@ class ScheduleConfigValidator
         $defaultTime = $data['default_time'] ?? null;
         $dates = $data['dates'] ?? null;
         $daysToComplete = $data['days_to_complete'] ?? null;
+        $weekDays = $data['week_days'] ?? null;
+        $singlePerBranch = (bool) ($data['single_per_branch'] ?? false);
         // Timezone is fixed to app timezone (Asia/Omsk per project decision)
         $timezone = config('app.timezone', 'Asia/Omsk');
         // Default mode if legacy input with only cycle is provided
@@ -48,6 +50,8 @@ class ScheduleConfigValidator
                 'timezone' => $timezone,
                 'cycle' => null,
                 'month_days' => [],
+                'week_days' => [],
+                'single_per_branch' => false,
                 'time' => null,
                 'dates' => [],
                 'days_to_complete' => null,
@@ -133,7 +137,21 @@ class ScheduleConfigValidator
                 usort($normalizedDates, fn($a, $b) => $a['run_at_utc']->getTimestamp() <=> $b['run_at_utc']->getTimestamp());
             }
         } elseif ($mode === 'from_1c_schedule') {
-            // No extra fields needed; schedule is driven by 1C WorkSchedule data
+            if (is_array($weekDays)) {
+                $weekDays = array_values(array_unique(array_map('intval', $weekDays)));
+                foreach ($weekDays as $wd) {
+                    if ($wd < 0 || $wd > 6) {
+                        $errors['week_days'][] = 'Each weekday must be between 0 (Sun) and 6 (Sat).';
+                        break;
+                    }
+                }
+            } else {
+                $weekDays = [];
+            }
+            $defaultTimeValue = $defaultTime ?: config('scheduling.default_time', '09:00');
+            if (! $this->isValidTime($defaultTimeValue)) {
+                $errors['default_time'][] = 'Invalid time format. Expected HH:MM (24-hour).';
+            }
         } elseif ($mode === 'on_month_days') {
             if (!is_array($monthDays)) {
                 $errors['month_days'][] = 'month_days must be an array of integers.';
@@ -163,9 +181,17 @@ class ScheduleConfigValidator
             'timezone' => $timezone,
             'cycle' => $mode === 'every_n_days' ? $cycle : null,
             'month_days' => $mode === 'on_month_days' ? $monthDays : [],
+            'week_days' => $mode === 'from_1c_schedule' ? ($weekDays ?: []) : [],
+            'single_per_branch' => $singlePerBranch,
             'time' => $mode === 'on_specific_dates'
                 ? ($defaultTime ?: config('scheduling.default_time', '14:00'))
-                : ($mode === 'on_month_days' ? $monthTimeValue : ($mode === 'every_n_days' ? ($everyNDaysTime ?: config('scheduling.default_time', '14:00')) : null)),
+                : ($mode === 'on_month_days'
+                    ? $monthTimeValue
+                    : ($mode === 'every_n_days'
+                        ? ($everyNDaysTime ?: config('scheduling.default_time', '14:00'))
+                        : ($mode === 'from_1c_schedule'
+                            ? ($defaultTime ?: config('scheduling.default_time', '09:00'))
+                            : null))),
             'dates' => $mode === 'on_specific_dates' ? $normalizedDates : [],
             'days_to_complete' => $daysToComplete,
         ];

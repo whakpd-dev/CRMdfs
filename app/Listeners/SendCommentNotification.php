@@ -5,10 +5,11 @@ namespace App\Listeners;
 use App\Events\CommentAdded;
 use App\Jobs\SendTelegramNotification;
 use App\Services\NotificationService;
+use App\Services\TaskNotificationTextService;
 
 class SendCommentNotification
 {
-    public function __construct(private NotificationService $service) {}
+    public function __construct(private NotificationService $service, private TaskNotificationTextService $textService) {}
 
     public function handle(CommentAdded $event): void
     {
@@ -50,11 +51,7 @@ class SendCommentNotification
         //     $plainText = "Добавлен комментарий к подзадаче {$task?->title}.";
         // }
 
-        if ($isTask) {
-            $text = "💬 Добавлен комментарий к задаче <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>" . ($commentable->title ?? '') . "</b></a>.";
-        } else {
-            $text = "💬 Добавлен комментарий к подзадаче <a href=\"" . route('tasks.index', ['task_id' => $task->id]) . "\"><b>" . ($task->title ?? '') . "</b></a>.";
-        }
+        $text = $task ? $this->textService->comment($task, ! $isTask) : '💬 Добавлен комментарий';
 
         // Internal notification
         \inotify($recipients, $typeCode, [

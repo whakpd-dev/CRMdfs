@@ -53,6 +53,21 @@
                                 <option value="from_1c_schedule">По графику 1С</option>
                             </select>
                         </div>
+                        <div class="col-6 col-md-6 col-xl-2 mb-2">
+                            <select id="cycling-filter-period" class="form-control select2">
+                                <option value="">Все периоды</option>
+                                <option value="active_today">Активны сегодня</option>
+                                <option value="inactive_today">Не активны сегодня</option>
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-6 col-xl-2 mb-2">
+                            <select id="cycling-filter-subdivision" class="form-control select2">
+                                <option value="">Все подразделения</option>
+                                @foreach($subdivisions ?? [] as $subdivision)
+                                    <option value="{{ $subdivision->id }}">{{ $subdivision->ancestor_names }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="col-12 col-xl-4 mb-2 d-flex align-items-end">
                             <button type="button" class="btn btn-outline-secondary btn-block" id="cycling-filters-reset">Сбросить фильтры</button>
                         </div>

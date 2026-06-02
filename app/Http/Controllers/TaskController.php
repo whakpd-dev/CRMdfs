@@ -317,6 +317,7 @@ class TaskController extends Controller
     public function show(Request $request, Task $task)
     {
         $task->loadMissing(['responsible', 'responsibles', 'observers', 'departments', 'subtasks', 'user', 'labels']);
+        $currentUser = auth()->user();
 
         if (! $this->userCanViewTask($task)) {
             if ($request->expectsJson()) {
@@ -325,12 +326,18 @@ class TaskController extends Controller
             abort(403);
         }
 
+        // Opening a task means the user has seen task actions; clear unread markers for this task.
+        InternalNotification::where('user_id', $currentUser->id)
+            ->whereNull('read_at')
+            ->where('data->task_id', $task->id)
+            ->update(['read_at' => now()]);
+
         if (! $request->expectsJson()) {
             return redirect()->route('tasks.index', ['task_id' => $task->id]);
         }
 
         try {
-            $currentUser = User::find(auth()->id());
+            $currentUser = User::find($currentUser->id);
             $isAdmin = $this->isAdmin();
 
             $canEdit = $this->canEditTask($task, $currentUser);
@@ -375,6 +382,8 @@ class TaskController extends Controller
             $taskData['is_admin'] = $isAdmin;
             $taskData['can_complete'] = $canComplete;
             $taskData['can_delegate'] = $canDelegate;
+            $taskData['display_number'] = $task->display_number;
+            $taskData['share_url'] = route('tasks.show', $task);
 
             return response()->json($taskData);
         } catch (Exception $e) {
@@ -391,7 +400,9 @@ class TaskController extends Controller
      */
     public function cycling()
     {
-        return view('tasks.cycling');
+        $subdivisions = $this->getVisibleSubdivisions();
+
+        return view('tasks.cycling', compact('subdivisions'));
     }
 
     /**

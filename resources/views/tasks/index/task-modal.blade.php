@@ -99,6 +99,18 @@
                             <!-- Task Metadata -->
                             <div class="">
                                 <div class="mb-3 task-modal-list-item">
+                                    <p class="text-muted mb-0">Ссылка на задачу:</p>
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" class="form-control" id="task-share-link" readonly>
+                                        <div class="input-group-append">
+                                            <button type="button" class="btn btn-outline-primary" id="task-share-copy-btn">
+                                                Копировать
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3 task-modal-list-item">
                                     <p class="text-muted mb-0">Доски задач:</p>
                                     <p id="task-departments" class="mb-0"></p>
                                 </div>
@@ -164,7 +176,7 @@
                         </div>
 
                         <div class="col-md-12">
-                            <div class="mb-4">
+                            <div class="mb-4 task-comment-compose">
                                 <h6 class="text-muted mb-3">Комментарии к задаче</h6>
                                 <div id="task-comments-container" class="mb-3">
                                     <!-- Task comments will be loaded here -->
@@ -183,19 +195,21 @@
                                     <div id="task-reply-to-text" class="small text-secondary mt-1" style="max-height: 40px; overflow: hidden; text-overflow: ellipsis;"></div>
                                 </div>
                                 <input type="hidden" id="task-comment-parent-id" value="">
-                                <div class="form-group position-relative">
+                                <div class="form-group mb-2">
                                     <textarea class="form-control tinymce2" id="task-comment-input" rows="3"
                                         placeholder="Введите ваш комментарий"></textarea>
-                                    <button type="button" class="btn btn-link position-absolute"
-                                        style="right: 5px; top: 5px; z-index: 112312;"
-                                        id="task-comment-attachment-btn">
-                                        <i data-feather="paperclip" class="icon-sm text-muted"></i>
-                                    </button>
+                                    <div class="d-flex justify-content-end mt-2">
+                                        <button type="button" class="btn btn-link btn-sm px-2 comment-attach-btn"
+                                            id="task-comment-attachment-btn">
+                                            <i data-feather="paperclip" class="icon-sm text-muted"></i>
+                                            <span class="ml-1">Прикрепить</span>
+                                        </button>
+                                    </div>
                                     <input type="file" id="task-comment-attachment" class="d-none" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.zip,.rar">
                                     <input type="hidden" id="task-comment-media-ids" value="">
                                     <div id="task-attachment-preview" class="mt-2 d-none"></div>
                                 </div>
-                                <button class="btn btn-primary btn-block" id="task-comment-submit">Отправить
+                                <button type="button" class="btn btn-primary btn-block" id="task-comment-submit">Отправить
                                     комментарий</button>
                             </div>
                         </div>

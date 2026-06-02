@@ -116,15 +116,53 @@
                                 @foreach($notificationTypes as $type)
                                     <div class="col-md-6 mb-2">
                                         <div class="custom-control custom-switch">
-                                            <input type="checkbox" class="custom-control-input"
+                                            <input type="checkbox" class="custom-control-input notification-type-switch"
                                                    id="notif_{{ $type->id }}" name="notifications[]"
                                                    value="{{ $type->id }}"
+                                                   data-type-code="{{ $type->code }}"
                                                    {{ ($userSettings[$type->id]->enabled ?? true) ? 'checked' : '' }}>
                                             <label class="custom-control-label" for="notif_{{ $type->id }}">{{ $type->name }}</label>
                                         </div>
                                     </div>
                                 @endforeach
                             </div>
+
+                            @if($canConfigureBirthdayBranches && $branchSelectionTree->isNotEmpty())
+                                <div class="mt-4" id="birthday-branches-section">
+                                    <h6 class="mb-2">Дни рождения: интересующие подразделения</h6>
+                                    <p class="text-muted small mb-2">
+                                        Отметьте подразделения, сотрудники которых указаны в учётной записи именно с этим подразделением.
+                                        Дни рождения будут показаны на главной и приходить в Telegram (если уведомление включено).
+                                        Если ничего не выбрано — коллеги из вашей ветки, как раньше.
+                                    </p>
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="birthday-branches-select-all">Выбрать все</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="birthday-branches-clear">Сбросить</button>
+                                    </div>
+                                    <div id="birthday-branches-list">
+                                        @foreach($branchSelectionTree as $group)
+                                            @php $branch = $group['subdivision']; @endphp
+                                            <div class="birthday-branch-group border rounded p-3 mb-3">
+                                                <div class="custom-control custom-checkbox mb-2">
+                                                    <input type="checkbox" class="custom-control-input birthday-branch-checkbox"
+                                                           id="birthday_branch_{{ $branch->id }}"
+                                                           name="birthday_branch_ids[]"
+                                                           value="{{ $branch->id }}"
+                                                           {{ in_array($branch->id, old('birthday_branch_ids', $selectedBranchIds), true) ? 'checked' : '' }}>
+                                                    <label class="custom-control-label font-weight-bold" for="birthday_branch_{{ $branch->id }}">{{ $branch->name }}</label>
+                                                </div>
+                                                @if(!empty($group['children']))
+                                                    @include('profile.partials.birthday-branch-tree', [
+                                                        'nodes' => $group['children'],
+                                                        'depth' => 1,
+                                                        'selectedBranchIds' => $selectedBranchIds,
+                                                    ])
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         @endif
 
                         <div class="mt-4">
@@ -168,6 +206,14 @@ $(function(){
             }.bind(this);
             reader.readAsDataURL(this.files[0]);
         }
+    });
+
+    $('#birthday-branches-select-all').on('click', function() {
+        $('.birthday-branch-checkbox').prop('checked', true);
+    });
+
+    $('#birthday-branches-clear').on('click', function() {
+        $('.birthday-branch-checkbox').prop('checked', false);
     });
 });
 </script>
